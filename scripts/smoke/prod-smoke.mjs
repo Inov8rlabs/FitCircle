@@ -1062,6 +1062,22 @@ async function authedChecks(token, fxIn) {
     });
     return `${d.length} entr${d.length === 1 ? 'y' : 'ies'} (total ${json.pagination.total})`;
   });
+  // iOS sends ISO8601DateFormatter instants as the range (FoodLogService.syncFromRemote,
+  // HomePro month fetch); strict YYYY-MM-DD validation 400'd them (2026-11, 111 users/week).
+  {
+    const end = new Date();
+    const start = new Date(end.getTime() - 30 * 86400000);
+    const iso = (t) => t.toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const range = `start_date=${encodeURIComponent(iso(start))}&end_date=${encodeURIComponent(iso(end))}`;
+    await run('/api/mobile/food-log with ISO-instant range (iOS)', `/api/mobile/food-log?page=1&limit=100&entry_type=all&${range}`, (d) => {
+      assert(Array.isArray(d), 'data is not an array');
+      return `${d.length} entr${d.length === 1 ? 'y' : 'ies'} in the last 30 days`;
+    });
+    await run('/api/mobile/beverages with ISO-instant range (iOS)', `/api/mobile/beverages?page=1&limit=100&${range}`, (d) => {
+      assert(Array.isArray(d), 'data is not an array');
+      return `${d.length} beverage(s) in the last 30 days`;
+    });
+  }
   await run('/api/mobile/food-log/stats (nutrition summary, Android)', `/api/mobile/food-log/stats?start_date=${addDays(today, -7)}&end_date=${today}`, (d) => {
     assert(isObj(d), `data is ${typeOf(d)}, want object`);
     return Object.keys(d).slice(0, 6).join(',');
