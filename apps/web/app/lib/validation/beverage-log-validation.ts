@@ -5,6 +5,8 @@
 
 import { z } from 'zod';
 
+import { QueryDaySchema } from './query-day';
+
 /**
  * Beverage categories
  */
@@ -273,8 +275,8 @@ export const BeverageLogQuerySchema = z.object({
     ])
     .optional()
     .nullable(),
-  start_date: z.string().date().optional().nullable(),
-  end_date: z.string().date().optional().nullable(),
+  start_date: QueryDaySchema.optional().nullable(),
+  end_date: QueryDaySchema.optional().nullable(),
   favorites_only: z
     .string()
     .transform((val) => val === 'true')

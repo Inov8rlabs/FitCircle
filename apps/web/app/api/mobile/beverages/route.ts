@@ -13,7 +13,7 @@ import { StreakClaimingService } from '@/lib/services/streak-claiming-service';
 import { requestShowsStreakCelebration } from '@/lib/streaks/celebration';
 import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
 import { createAdminSupabase } from '@/lib/supabase-admin';
-import { resolveEntryDate } from '@/lib/utils/entry-date';
+import { queryDaysIn, resolveEntryDate } from '@/lib/utils/entry-date';
 import {
   CreateBeverageLogSchema,
   BeverageLogQuerySchema,
@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
     };
 
     const validatedQuery = BeverageLogQuerySchema.parse(queryParams);
+    const days = await queryDaysIn(request, validatedQuery, user.id, supabase, user);
 
     // Get entries from service (convert null to undefined)
     const result = await BeverageLogService.getEntries(
@@ -60,8 +61,8 @@ export async function GET(request: NextRequest) {
         page: validatedQuery.page ?? undefined,
         limit: validatedQuery.limit ?? undefined,
         category: validatedQuery.category ?? undefined,
-        start_date: validatedQuery.start_date ?? undefined,
-        end_date: validatedQuery.end_date ?? undefined,
+        start_date: days.start_date,
+        end_date: days.end_date,
         favorites_only: validatedQuery.favorites_only ?? undefined,
       },
       supabase

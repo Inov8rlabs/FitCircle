@@ -5,6 +5,8 @@
 
 import { z } from 'zod';
 
+import { QueryDaySchema } from './query-day';
+
 // `nutrition_data` is a JSONB passthrough that carries the macro summary AND the rich
 // AI breakdown (per-ingredient `items`, `health_score`). iOS/Android round-trip the full
 // object on create AND on the re-analyze PATCH, so accept the known numeric fields plus
@@ -153,8 +155,8 @@ export const FoodLogQuerySchema = z.object({
   page: z.string().transform(Number).pipe(z.number().int().positive()).optional().nullable(),
   limit: z.string().transform(Number).pipe(z.number().int().positive().max(100)).optional().nullable(),
   entry_type: z.enum(['food', 'water', 'supplement', 'all']).optional().nullable(),
-  start_date: z.string().date().optional().nullable(),
-  end_date: z.string().date().optional().nullable(),
+  start_date: QueryDaySchema.optional().nullable(),
+  end_date: QueryDaySchema.optional().nullable(),
   meal_type: z.enum(['breakfast', 'lunch', 'dinner', 'snack', 'other']).optional().nullable(),
   tags: z.string().optional().nullable(), // comma-separated
 });

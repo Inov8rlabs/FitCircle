@@ -88,3 +88,26 @@ export async function resolveEntryDate(
   const { timezone } = await resolveEntryTimezone(request, input.timezone, userId, supabase, profile);
   return entryDateIn(input, timezone);
 }
+
+const isInstant = (v: string | null | undefined): v is string => typeof v === 'string' && v.includes('T');
+
+/**
+ * Turns instant bounds into the person's local days (`entry_date` is a local
+ * day): `2026-11-30T05:00:00Z` from Chicago is 2026-11-30, not a UTC guess.
+ * Plain days pass through; the timezone is only looked up when needed.
+ */
+export async function queryDaysIn(
+  request: { headers: { get(name: string): string | null } },
+  range: { start_date?: string | null; end_date?: string | null },
+  userId: string,
+  supabase: SupabaseClient,
+  profile?: { timezone?: string | null } | null
+): Promise<{ start_date?: string; end_date?: string }> {
+  const { start_date, end_date } = range;
+  if (!isInstant(start_date) && !isInstant(end_date)) {
+    return { start_date: start_date ?? undefined, end_date: end_date ?? undefined };
+  }
+  const { timezone } = await resolveEntryTimezone(request, undefined, userId, supabase, profile);
+  const day = (v: string | null | undefined) => (v ? (isInstant(v) ? localDayOf(v, timezone) : v) : undefined);
+  return { start_date: day(start_date), end_date: day(end_date) };
+}

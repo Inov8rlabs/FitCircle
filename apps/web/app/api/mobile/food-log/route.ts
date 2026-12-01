@@ -22,7 +22,7 @@ import { MealShareService } from '@/lib/services/meal-share-service';
 import { requestShowsStreakCelebration } from '@/lib/streaks/celebration';
 import { createAdminSupabase } from '@/lib/supabase-admin';
 import { runAfterResponse } from '@/lib/utils/after-response';
-import { entryDateIn, resolveEntryTimezone } from '@/lib/utils/entry-date';
+import { entryDateIn, queryDaysIn, resolveEntryTimezone } from '@/lib/utils/entry-date';
 import {
   CreateFoodLogEntrySchema,
   FoodLogQuerySchema,
@@ -86,6 +86,7 @@ export async function GET(request: NextRequest) {
     };
 
     const validatedQuery = FoodLogQuerySchema.parse(queryParams);
+    const days = await queryDaysIn(request, validatedQuery, user.id, supabase, user);
 
     // Parse tags if provided
     const tags = validatedQuery.tags ? validatedQuery.tags.split(',') : undefined;
@@ -97,8 +98,8 @@ export async function GET(request: NextRequest) {
         page: validatedQuery.page ?? undefined,
         limit: validatedQuery.limit ?? undefined,
         entry_type: validatedQuery.entry_type ?? undefined,
-        start_date: validatedQuery.start_date ?? undefined,
-        end_date: validatedQuery.end_date ?? undefined,
+        start_date: days.start_date,
+        end_date: days.end_date,
         meal_type: validatedQuery.meal_type ?? undefined,
         tags,
         // Draft meals (ENGAGEMENT_115_SPEC §14.6): only for clients declaring X-Client-Features: meal_drafts.
