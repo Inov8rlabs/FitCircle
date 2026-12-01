@@ -78,6 +78,12 @@ describe('POST /api/fitcircles/[id]/challenges', () => {
     expect(service.createChallenge).toHaveBeenLastCalledWith('user-1', { ...full, fitcircle_id: CIRCLE }, null);
   });
 
+  it('passes a reviewed scope and retry ID through to the creator', async () => {
+    const proposal = { ...required, chat_draft_id: CHALLENGE, goal_scope: 'circle' };
+    expect((await post(create, { id: CIRCLE }, proposal)).status).toBe(200);
+    expect(service.createChallenge).toHaveBeenCalledWith('user-1', { ...proposal, fitcircle_id: CIRCLE }, null);
+  });
+
   it('returns the challenge untouched in the same envelope', async () => {
     const body = await (await post(create, { id: CIRCLE }, required)).json();
     expect(body).toEqual({ success: true, data: created, error: null });

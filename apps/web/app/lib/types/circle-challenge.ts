@@ -18,6 +18,8 @@ export type ChallengeDifficulty = 'beginner' | 'intermediate' | 'advanced' | 'va
 // ============================================================================
 
 export interface CircleChallenge {
+  quest_type?: 'competitive' | 'individual' | 'collaborative';
+  collective_target?: number | null;
   id: string;
   fitcircle_id: string;
   creator_id: string;
@@ -109,6 +111,8 @@ export interface ChallengeTemplate {
 // ============================================================================
 
 export interface CreateCircleChallengeInput {
+  chat_draft_id?: string;
+  goal_scope?: 'individual' | 'circle';
   fitcircle_id: string;
   template_id?: string;
   name: string;
@@ -133,6 +137,8 @@ export interface LogActivityInput {
 // ============================================================================
 
 export interface CircleChallengeWithDetails extends CircleChallenge {
+  goal_scope?: 'individual' | 'circle';
+  circle_total?: number;
   /**
    * The stored category. `category` itself is always one of the five values every
    * client can decode; this carries the true value when the two differ.

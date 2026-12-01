@@ -396,6 +396,7 @@ export class CircleChatService {
    * { render_hint, actors: [{ id }], ...systemPayload }.
    */
   static async emitSystemPost(params: {
+    messageId?: string;
     fitcircleId: string;
     eventType: SystemEventType;
     priority: MessagePriority;
@@ -413,9 +414,10 @@ export class CircleChatService {
       ...(params.systemPayload ?? {}),
     };
 
-    const { data: inserted, error: insertError } = await supabaseAdmin
+    const insert = await supabaseAdmin
       .from('circle_messages')
       .insert({
+        ...(params.messageId && { id: params.messageId }),
         fitcircle_id: params.fitcircleId,
         sender_id: null,
         kind: 'system_event',
@@ -428,7 +430,16 @@ export class CircleChatService {
       .select(MESSAGE_COLUMNS)
       .single();
 
-    if (insertError) throw insertError;
+    let inserted = insert.data;
+    if (insert.error?.code === '23505' && params.messageId) {
+      const existing = await supabaseAdmin.from('circle_messages').select(MESSAGE_COLUMNS)
+        .eq('id', params.messageId).eq('fitcircle_id', params.fitcircleId)
+        .eq('system_event_type', params.eventType).eq('system_event_ref', params.refId).single();
+      if (existing.error || !existing.data) throw insert.error;
+      inserted = existing.data;
+    } else if (insert.error) {
+      throw insert.error;
+    }
 
     // No viewer context for system writes; pass a sentinel so reactedByMe=false.
     const [dto] = await this.mapRowsToDTOs([inserted as CircleMessageRow], '');

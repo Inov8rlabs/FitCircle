@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CircleChatService } from '../circle-chat-service';
 import { ChallengeError, ChallengeService } from '../circle-challenge-service';
 
 import { ChallengeFakeDb, getChallengeDb, setChallengeDb } from './circle-challenge-fake-db';
@@ -655,5 +656,33 @@ describe('ChallengeService.updateChallenge', () => {
     await expect(ChallengeService.updateChallenge(CHALLENGE, ANA, { name: 'Too late' })).rejects.toThrow(
       'Can only update challenges that have not started'
     );
+  });
+});
+
+describe('chat challenge proposals', () => {
+  it('reuses the reviewed draft ID without enrolling anyone else and reports shared contributions', async () => {
+    const request = {
+      fitcircle_id: CIRCLE, name: 'Lunch walks', category: 'custom' as const,
+      goal_scope: 'circle' as const, goal_amount: 3, unit: 'walks',
+      starts_at: '2026-09-28T12:00:00Z', ends_at: '2026-10-05T12:00:00Z',
+      chat_draft_id: '12345678-0000-4000-8000-000000000001',
+    };
+    vi.spyOn(CircleChatService, 'emitSystemPost').mockRejectedValueOnce(new Error('offline'));
+    await expect(ChallengeService.createChallenge(ANA, request, 'America/Toronto')).rejects.toThrow('offline');
+    const first = await ChallengeService.createChallenge(ANA, request, 'America/Toronto');
+    expect(first).toMatchObject({ id: request.chat_draft_id, goal_scope: 'circle', circle_total: 0 });
+    const participants = () => db.tables.challenge_participants.filter(p => p.challenge_id === first.id);
+    expect(participants().map(p => p.user_id)).toEqual([ANA]);
+    participants()[0].cumulative_total = 1;
+    db.tables.challenge_participants.push({ ...participants()[0], id: P_BEN + '-walk', user_id: BEN, cumulative_total: 2 });
+    const retry = await ChallengeService.createChallenge(ANA, request, 'America/Toronto');
+    expect(retry).toMatchObject({ id: first.id, circle_total: 3 });
+    expect(db.tables.circle_messages).toHaveLength(1);
+    expect(db.tables.circle_messages[0]).toMatchObject({
+      id: first.id, system_event_ref: first.id, fitcircle_id: CIRCLE, body: expect.stringContaining('3 walks together'),
+    });
+    expect(db.tables.challenges.filter(c => c.id === first.id)).toHaveLength(1);
+    expect(participants()).toHaveLength(2);
+    await expect(ChallengeService.createChallenge(BEN, request, 'America/Toronto')).rejects.toBeTruthy();
   });
 });
