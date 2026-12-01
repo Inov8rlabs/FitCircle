@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FakeDb, getDb, setDb } from './fake-supabase-admin';
 
+const sentry = vi.hoisted(() => ({ captureMessage: vi.fn() }));
+vi.mock('@sentry/nextjs', () => sentry);
+
 vi.mock('../../supabase-admin', async () => {
   const { getDb } = await import('./fake-supabase-admin');
   return { createAdminSupabase: () => getDb().client() };
@@ -48,6 +51,8 @@ beforeEach(() => {
   });
   setDb(db);
   eventSeq = 0;
+  sentry.captureMessage.mockClear();
+  vi.restoreAllMocks();
 });
 
 describe('SubscriptionService.processRevenueCatEvent — event mapping', () => {
@@ -158,6 +163,90 @@ describe('SubscriptionService.processRevenueCatEvent — event mapping', () => {
     expect(outcome).toBe('applied');
     expect(profile().subscription_tier).toBe('free');
     expect(profile().subscription_status).toBe('cancelled');
+  });
+});
+
+describe('SubscriptionService.processRevenueCatEvent — store extensions and recoveries', () => {
+  const DAY = 24 * 3600 * 1000;
+
+  it('SUBSCRIPTION_EXTENDED (Play deferred the trial charge) moves the expiry, stays trialing', async () => {
+    const trialEnd = T0 + 7 * DAY;
+    await SubscriptionService.processRevenueCatEvent(
+      rcEvent({ period_type: 'TRIAL', price: 0, store: 'PLAY_STORE', expiration_at_ms: trialEnd })
+    );
+    const outcome = await SubscriptionService.processRevenueCatEvent(
+      rcEvent({ type: 'SUBSCRIPTION_EXTENDED', period_type: 'TRIAL', price: 0, store: 'PLAY_STORE', expiration_at_ms: trialEnd + DAY })
+    );
+    expect(outcome).toBe('applied');
+    expect(profile().subscription_tier).toBe('premium');
+    expect(profile().subscription_status).toBe('trialing');
+    expect(profile().subscription_expires_at).toBe(new Date(trialEnd + DAY).toISOString());
+    expect(profile().subscription_will_renew).toBe(true);
+    expect(getDb().payments).toHaveLength(1); // no payment row for an extension
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
+  });
+
+  it('SUBSCRIPTION_EXTENDED on a paid period stays active', async () => {
+    await SubscriptionService.processRevenueCatEvent(rcEvent({}));
+    const newEnd = T0 + 400 * DAY;
+    await SubscriptionService.processRevenueCatEvent(rcEvent({ type: 'SUBSCRIPTION_EXTENDED', expiration_at_ms: newEnd }));
+    expect(profile().subscription_status).toBe('active');
+    expect(profile().subscription_expires_at).toBe(new Date(newEnd).toISOString());
+  });
+
+  it('SUBSCRIPTION_EXTENDED then RENEWAL converts the trial', async () => {
+    const trialEnd = T0 + 7 * DAY;
+    await SubscriptionService.processRevenueCatEvent(rcEvent({ period_type: 'TRIAL', price: 0, expiration_at_ms: trialEnd }));
+    await SubscriptionService.processRevenueCatEvent(rcEvent({ type: 'SUBSCRIPTION_EXTENDED', period_type: 'TRIAL', expiration_at_ms: trialEnd + DAY }));
+    await SubscriptionService.processRevenueCatEvent(
+      rcEvent({ type: 'RENEWAL', period_type: 'NORMAL', price: 29.99, is_trial_conversion: true, expiration_at_ms: trialEnd + 365 * DAY })
+    );
+    expect(profile().subscription_status).toBe('active');
+    expect(getDb().payments.at(-1)?.amount).toBe(29.99);
+  });
+
+  it('SUBSCRIPTION_EXTENDED without an expiry changes nothing', async () => {
+    await SubscriptionService.processRevenueCatEvent(rcEvent({}));
+    const before = { ...profile() };
+    await SubscriptionService.processRevenueCatEvent(rcEvent({ type: 'SUBSCRIPTION_EXTENDED', expiration_at_ms: null }));
+    expect(profile().subscription_expires_at).toBe(before.subscription_expires_at);
+  });
+
+  it('TEMPORARY_ENTITLEMENT_GRANT gives short access with no payment row', async () => {
+    const end = T0 + DAY;
+    const outcome = await SubscriptionService.processRevenueCatEvent(
+      rcEvent({ type: 'TEMPORARY_ENTITLEMENT_GRANT', store: 'PLAY_STORE', expiration_at_ms: end })
+    );
+    expect(outcome).toBe('applied');
+    expect(profile().subscription_tier).toBe('premium');
+    expect(profile().subscription_status).toBe('active');
+    expect(profile().subscription_expires_at).toBe(new Date(end).toISOString());
+    expect(profile().subscription_platform).toBe('play_store');
+    expect(getDb().payments).toHaveLength(0);
+  });
+
+  it('REFUND_REVERSED re-syncs the user from RevenueCat', async () => {
+    const sync = vi.spyOn(SubscriptionService, 'syncFromRevenueCat').mockResolvedValue();
+    const outcome = await SubscriptionService.processRevenueCatEvent(rcEvent({ type: 'REFUND_REVERSED' }));
+    expect(outcome).toBe('applied');
+    expect(sync).toHaveBeenCalledWith(USER);
+  });
+
+  it.each(['INVOICE_ISSUANCE', 'VIRTUAL_CURRENCY_TRANSACTION', 'EXPERIMENT_ENROLLMENT', 'TEST'])(
+    '%s is a known no-op: ignored, not reported',
+    async (type) => {
+      expect(await SubscriptionService.processRevenueCatEvent(rcEvent({ type }))).toBe('ignored');
+      expect(sentry.captureMessage).not.toHaveBeenCalled();
+    }
+  );
+
+  it('an unreviewed event type is recorded and reported to Sentry', async () => {
+    expect(await SubscriptionService.processRevenueCatEvent(rcEvent({ type: 'SOME_FUTURE_EVENT' }))).toBe('ignored');
+    expect(getDb().subscription_events.size).toBe(1);
+    expect(sentry.captureMessage).toHaveBeenCalledWith(
+      'revenuecat_unhandled_event: SOME_FUTURE_EVENT',
+      expect.objectContaining({ level: 'warning' })
+    );
   });
 });
 

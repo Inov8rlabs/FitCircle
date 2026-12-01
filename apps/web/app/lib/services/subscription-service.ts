@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/nextjs';
+
 import { createAdminSupabase } from '../supabase-admin';
 
 import { ComplimentaryGrantService } from './complimentary-grant-service';
@@ -54,6 +56,18 @@ export type ProcessOutcome =
   | 'stale_event'
   | 'unknown_user'
   | 'ignored';
+
+/**
+ * RevenueCat event types that never change entitlement state. Anything that is
+ * neither handled in `mapEvent` nor listed here is a type we have not reviewed:
+ * it is recorded and reported to Sentry so a new event can't be silently dropped.
+ */
+const NO_ENTITLEMENT_EFFECT = new Set([
+  'TEST',
+  'INVOICE_ISSUANCE', // Web Billing invoice created; the RENEWAL/INITIAL_PURCHASE carries the state
+  'VIRTUAL_CURRENCY_TRANSACTION',
+  'EXPERIMENT_ENROLLMENT',
+]);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -147,6 +161,20 @@ export function trialPatchFor(event: RevenueCatEvent, prior: PriorTrial | null):
   return null;
 }
 
+function reportUnhandledEvent(event: RevenueCatEvent): void {
+  console.warn('[SubscriptionService] unhandled RevenueCat event type:', event.type, event.id);
+  try {
+    Sentry.captureMessage(`revenuecat_unhandled_event: ${event.type}`, {
+      level: 'warning',
+      fingerprint: ['revenuecat-unhandled-event', event.type],
+      tags: { rc_event_type: event.type, store: event.store ?? 'unknown' },
+      extra: { event_id: event.id, user_id: event.app_user_id },
+    });
+  } catch {
+    // Reporting must never fail the webhook.
+  }
+}
+
 export class SubscriptionService {
   /**
    * Apply one RevenueCat webhook event. Returns the outcome (all outcomes except
@@ -218,9 +246,19 @@ export class SubscriptionService {
       return 'stale_event';
     }
 
+    // REFUND_REVERSED: the store undid a refund, so access comes back. The event
+    // doesn't carry a reliable expiry, so re-read the truth from RevenueCat.
+    if (event.type === 'REFUND_REVERSED') {
+      await this.syncFromRevenueCat(profile.id);
+      return 'applied';
+    }
+
     // 4. Map event type → entitlement patch (+ optional payments row).
     const mapped = this.mapEvent(event);
-    if (!mapped) return 'ignored';
+    if (!mapped) {
+      if (!NO_ENTITLEMENT_EFFECT.has(event.type)) reportUnhandledEvent(event);
+      return 'ignored';
+    }
 
     const { patch, payment } = mapped;
     // A backend-issued complimentary grant outranks any store downgrade
@@ -424,6 +462,35 @@ export class SubscriptionService {
 
       case 'SUBSCRIPTION_PAUSED':
         return { patch: { subscription_will_renew: false }, payment: null };
+
+      case 'SUBSCRIPTION_EXTENDED': {
+        // The store moved the expiry out: Google Play defers a renewal charge by up
+        // to 24 h (a RENEWAL or BILLING_ISSUE follows), or a developer/App Store
+        // extension. Access continues to the new date; the period type is unchanged.
+        if (!expiresAt) return null;
+        return {
+          patch: {
+            subscription_tier: 'premium',
+            subscription_status: event.period_type === 'TRIAL' ? 'trialing' : 'active',
+            subscription_expires_at: expiresAt,
+          },
+          payment: null,
+        };
+      }
+
+      case 'TEMPORARY_ENTITLEMENT_GRANT':
+        // Store outage: RevenueCat grants short access until it can validate the
+        // purchase. INITIAL_PURCHASE or EXPIRATION follows; nothing was paid yet.
+        if (!expiresAt) return null;
+        return {
+          patch: {
+            ...common,
+            subscription_tier: 'premium',
+            subscription_status: 'active',
+            subscription_expires_at: expiresAt,
+          },
+          payment: null,
+        };
 
       default:
         return null;
