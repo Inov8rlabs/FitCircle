@@ -181,18 +181,8 @@ export class ChallengeService {
     userId: string,
     expectedCircleId?: string
   ): Promise<CircleChallengeWithDetails> {
-    const supabaseAdmin = createAdminSupabase();
-
-    const { data: challenge, error } = await supabaseAdmin
-      .from('challenges')
-      .select('*')
-      .eq('id', challengeId)
-      .single();
-
-    if (error) throw error;
-
-    if (expectedCircleId && challenge.fitcircle_id !== expectedCircleId) throw new Error('Challenge not found');
-    await this.verifyCircleMembership(userId, challenge.fitcircle_id);
+    const challenge = await this.requireChallengeInCircle(challengeId, expectedCircleId);
+    await this.requireCircleMember(userId, challenge.fitcircle_id);
     await ChallengeStepsSyncService.refresh([challenge]);
     return this.enrichChallenge(challenge, userId);
   }
@@ -251,6 +241,9 @@ export class ChallengeService {
     const source = (updates ?? {}) as Record<string, unknown>;
     for (const field of UPDATABLE_CHALLENGE_FIELDS) {
       if (source[field] !== undefined) allowed[field] = source[field];
+    }
+    if (challenge.quest_type === 'collaborative' && allowed.goal_amount !== undefined) {
+      allowed.collective_target = allowed.goal_amount;
     }
 
     const { data: updated, error } = await supabaseAdmin

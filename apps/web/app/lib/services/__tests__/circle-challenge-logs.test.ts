@@ -660,6 +660,15 @@ describe('ChallengeService.updateChallenge', () => {
 });
 
 describe('chat challenge proposals', () => {
+  it('keeps an edited shared goal in sync before kickoff and scopes the invitation to circle members', async () => {
+    Object.assign(challengeRow(), { creator_id: ANA, status: 'scheduled', quest_type: 'collaborative', collective_target: 3 });
+    const edited = await ChallengeService.updateChallenge(CHALLENGE, ANA, { goal_amount: 5 });
+    expect(edited.goal_amount).toBe(5);
+    expect(challengeRow().collective_target).toBe(5);
+    await expectChallengeError(ChallengeService.getChallenge(CHALLENGE, OUTSIDER, CIRCLE), 'FORBIDDEN', 403);
+    await expectChallengeError(ChallengeService.getChallenge(CHALLENGE, ANA, OTHER_CIRCLE), 'NOT_FOUND', 404);
+  });
+
   it('reuses the reviewed draft ID without enrolling anyone else and reports shared contributions', async () => {
     const request = {
       fitcircle_id: CIRCLE, name: 'Lunch walks', category: 'custom' as const,
