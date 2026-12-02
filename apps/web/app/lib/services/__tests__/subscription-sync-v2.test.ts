@@ -75,6 +75,7 @@ describe('SubscriptionService.fetchRevenueCatState (API v2)', () => {
     }));
     const s = await SubscriptionService.fetchRevenueCatState('u1');
     expect(s.active).toBe(true); expect(s.willRenew).toBe(false); expect(s.platform).toBe('play_store');
+    expect(s.billingIssue).toBe(true); // synced as past_due, access kept
   });
 
   it('fails loudly when the project id is missing', async () => {

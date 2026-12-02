@@ -80,6 +80,8 @@ export interface RevenueCatState {
   productId: string | null;
   /** The subscription giving access is a store sandbox (test) purchase. */
   sandbox?: boolean;
+  /** Renewal payment failed; access continues through the store's grace / billing retry. */
+  billingIssue?: boolean;
 }
 
 function mapStore(store: string | undefined): string | null {
@@ -243,6 +245,17 @@ export class SubscriptionService {
       profile.subscription_synced_at &&
       new Date(eventIso).getTime() <= new Date(profile.subscription_synced_at).getTime()
     ) {
+      // RevenueCat delivers concurrent events in any order (BILLING_ISSUE + CANCELLATION
+      // are emitted in the same second; the later one can land first). Never apply an
+      // older event on top of a newer one — re-read the customer's truth instead, so the
+      // dropped event's state isn't lost. Best effort: the daily reconcile is the backstop.
+      if (event.type !== 'TEST') {
+        try {
+          await this.syncFromRevenueCat(profile.id);
+        } catch (err: any) {
+          console.warn('[SubscriptionService] stale-event resync failed:', profile.id, event.type, err?.message);
+        }
+      }
       return 'stale_event';
     }
 
@@ -593,7 +606,7 @@ export class SubscriptionService {
       .from('profiles')
       .update({
         subscription_tier: 'premium',
-        subscription_status: state.trialing ? 'trialing' : 'active',
+        subscription_status: state.billingIssue ? 'past_due' : state.trialing ? 'trialing' : 'active',
         subscription_expires_at: state.expiresAt,
         subscription_will_renew: state.willRenew,
         subscription_platform: state.platform,
@@ -686,6 +699,7 @@ export class SubscriptionService {
     return {
       active: true,
       trialing: sub.status === 'trialing',
+      billingIssue: sub.status === 'in_grace_period' || sub.status === 'in_billing_retry',
       expiresAt: endsMs ? new Date(endsMs).toISOString() : null,
       willRenew: ['will_renew', 'will_change_product', 'has_already_renewed'].includes(sub.auto_renewal_status),
       platform: mapStore(String(sub.store ?? '').toUpperCase()) as RevenueCatState['platform'],

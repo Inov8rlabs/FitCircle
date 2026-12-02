@@ -269,6 +269,28 @@ describe('SubscriptionService.processRevenueCatEvent — safety guarantees', () 
     expect(profile().subscription_will_renew).toBe(true); // cancellation NOT applied
   });
 
+  it('an out-of-order event re-reads RevenueCat instead of being lost (BILLING_ISSUE landing after CANCELLATION)', async () => {
+    const sync = vi.spyOn(SubscriptionService, 'syncFromRevenueCat').mockResolvedValue();
+    await SubscriptionService.processRevenueCatEvent(rcEvent({ period_type: 'TRIAL', price: 0, store: 'PLAY_STORE' }));
+    // RevenueCat emitted BILLING_ISSUE (t) then CANCELLATION(BILLING_ERROR) (t + 14 ms); the cancellation arrived first.
+    const t = T0 + 5_000_000;
+    await SubscriptionService.processRevenueCatEvent(rcEvent({ type: 'CANCELLATION', cancel_reason: 'BILLING_ERROR', store: 'PLAY_STORE', event_timestamp_ms: t + 14 }));
+    expect(sync).not.toHaveBeenCalled();
+    const outcome = await SubscriptionService.processRevenueCatEvent(
+      rcEvent({ type: 'BILLING_ISSUE', store: 'PLAY_STORE', event_timestamp_ms: t, grace_period_expiration_at_ms: t + 13 * 86_400_000 })
+    );
+    expect(outcome).toBe('stale_event');
+    expect(sync).toHaveBeenCalledWith(USER);
+  });
+
+  it('a failed resync on a stale event is swallowed (reconcile cron is the backstop)', async () => {
+    vi.spyOn(SubscriptionService, 'syncFromRevenueCat').mockRejectedValue(new Error('REVENUECAT_SECRET_API_KEY is not configured'));
+    await SubscriptionService.processRevenueCatEvent(rcEvent({ type: 'RENEWAL', event_timestamp_ms: T0 + 2_000_000 }));
+    await expect(
+      SubscriptionService.processRevenueCatEvent(rcEvent({ type: 'CANCELLATION', cancel_reason: 'UNSUBSCRIBE', event_timestamp_ms: T0 + 1_000_000 }))
+    ).resolves.toBe('stale_event');
+  });
+
   it('records but skips events for unknown / anonymous app_user_ids', async () => {
     const outcome = await SubscriptionService.processRevenueCatEvent(
       rcEvent({ app_user_id: '$RCAnonymousID:xyz' })
