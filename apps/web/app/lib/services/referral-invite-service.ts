@@ -9,6 +9,7 @@
  * Contacts are keyed by a salted hash; phones are never stored in plaintext,
  * emails only until the friend joins (or 45 days, cron).
  */
+import { pastLastDay } from '@/lib/circles/circle-days';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { sendEmail, type EmailCategory } from '../email/email-service';
@@ -530,7 +531,7 @@ export class ReferralInviteService {
     let circle: InviterContext['circle'] = null;
     const pick = async (id: string) => {
       const { data: c } = await supabase.from('fitcircles').select('id, name, invite_code, status, end_date').eq('id', id).maybeSingle();
-      if (!c?.invite_code || c.status === 'completed' || (c.end_date && new Date(c.end_date).getTime() < Date.now())) return null;
+      if (!c?.invite_code || c.status === 'completed' || pastLastDay(c.end_date)) return null;
       const { count } = await supabase
         .from('fitcircle_members')
         .select('id', { count: 'exact', head: true })

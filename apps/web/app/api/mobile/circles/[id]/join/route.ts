@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { CircleJoinError, CircleService } from '@/lib/services/circle-service';
 import { safeParseLenient, validationMessage } from '@/lib/validation/lenient-parse';
@@ -67,7 +68,7 @@ export async function POST(
         pathCircleId: id,
         ref,
       });
-      const circle = await CircleService.getCircle(result.circleId);
+      const circle = await CircleService.getCircle(result.circleId, resolveClientTimezone(request));
       const alreadyMember = result.status === 'already_member';
 
       return NextResponse.json(
@@ -79,7 +80,7 @@ export async function POST(
     const circleId = idSchema.parse(id);
 
     await CircleService.joinPublicCircle(user.id, circleId);
-    const circle = await CircleService.getCircle(circleId);
+    const circle = await CircleService.getCircle(circleId, resolveClientTimezone(request));
 
     return NextResponse.json(
       { success: true, data: circle, error: null },

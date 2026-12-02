@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     const statusFilter = searchParams.get('status') as 'active' | 'upcoming' | 'completed' | null;
 
     // Get user's circles (where they are members)
-    const memberCircles = await CircleService.getUserCircles(user.id);
+    const memberCircles = await CircleService.getUserCircles(user.id, resolveClientTimezone(request));
 
     // Also get circles where the user is the creator. Exclude is_official
     // rows: those are platform-curated circles whose `creator_id` happens
@@ -223,7 +223,7 @@ export async function POST(request: NextRequest) {
       late_join_deadline: validatedData.lateJoinDeadline,
       // Stored only when the client sent one; otherwise the column default applies.
       ...(visibility ? { visibility } : {}),
-    });
+    }, clientTimezone);
 
     // Get invite code
     const inviteCode = circle.invite_code;

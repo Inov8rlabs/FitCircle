@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { CircleJoinError, CircleService, InviteJoinError } from '@/lib/services/circle-service';
 import { parseLenient } from '@/lib/validation/lenient-parse';
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
       ref: validatedData.ref ?? null,
     });
 
-    const updatedCircle = await CircleService.getCircle(result.circleId);
+    const updatedCircle = await CircleService.getCircle(result.circleId, resolveClientTimezone(request));
 
     if (result.status === 'already_member') {
       // Idempotent: already in (e.g. the invite claim seated them a moment

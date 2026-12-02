@@ -164,7 +164,7 @@ describe('PUT /api/mobile/circles/[id]', () => {
       const res = await put({ start_date: asIos(circle.start_date), end_date: newEnd });
 
       expect(res.status).toBe(200);
-      expect(circle.end_date).toBe(newEnd);
+      expect(circle.end_date).toBe(newEnd.slice(0, 10)); // calendar day (end = last day)
       expect(Object.keys(lastUpdate())).not.toContain('start_date');
     });
   });
@@ -199,7 +199,7 @@ describe('PUT /api/mobile/circles/[id]', () => {
       expect((await put({ end_date: '2031-01-15' })).status).toBe(200);
       expect(circle.end_date).toBe('2031-01-15');
       expect((await put({ end_date: '2031-02-15T00:00:00+02:00' })).status).toBe(200);
-      expect(circle.end_date).toBe('2031-02-15T00:00:00+02:00');
+      expect(circle.end_date).toBe('2031-02-15');
     });
   });
 
@@ -210,7 +210,7 @@ describe('PUT /api/mobile/circles/[id]', () => {
       const res = await put({ start_date: newStart });
 
       expect(res.status).toBe(200);
-      expect(circle.start_date).toBe(newStart);
+      expect(circle.start_date).toBe(newStart.slice(0, 10));
       expect(circle.status).toBe('upcoming');
       expect((await res.json()).meta).toBeNull();
     });
@@ -249,7 +249,7 @@ describe('PUT /api/mobile/circles/[id]', () => {
       const circle = seed(5, 35);
       const newStart = asIos(stored(8));
       expect((await put({ startDate: newStart })).status).toBe(200);
-      expect(circle.start_date).toBe(newStart);
+      expect(circle.start_date).toBe(newStart.slice(0, 10));
     });
   });
 

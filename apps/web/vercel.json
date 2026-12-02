@@ -85,6 +85,10 @@
       "schedule": "40 * * * *"
     },
     {
+      "path": "/api/cron/circle-wrapups",
+      "schedule": "17 * * * *"
+    },
+    {
       "path": "/api/cron/campaigns",
       "schedule": "2 * * * *"
     },

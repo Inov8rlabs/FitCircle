@@ -72,7 +72,7 @@ export async function GET(
     // Check if circle exists
     let circle;
     try {
-      circle = await CircleService.getCircle(circleId);
+      circle = await CircleService.getCircle(circleId, resolveClientTimezone(request));
     } catch (error: any) {
       // Response stays 404; a real DB failure (not "no row") is reported at error level so it is not hidden.
       const unexpected = isDatabaseError(error) ? !isNotFoundDatabaseError(error) : !(error instanceof Error);

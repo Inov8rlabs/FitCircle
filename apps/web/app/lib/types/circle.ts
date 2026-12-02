@@ -179,6 +179,10 @@ export interface CircleWithDetails extends Circle {
   /** "Starts when your crew is in" state; null for normal circles. */
   lobby?: LobbyView | null;
   days_remaining: number;
+  /** Calendar days (docs/CIRCLE_WRAPUP_SPEC.md §1): first and LAST counted day, inclusive. */
+  first_day?: string;
+  last_day?: string;
+  total_days?: number;
   is_member?: boolean;
   user_progress?: number;
   user_rank?: number;

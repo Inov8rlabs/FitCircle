@@ -158,11 +158,13 @@ describe('goalDaysElapsed / localDayFraction / exclusiveEndDay', () => {
   });
 
   it('treats a midnight end as exclusive and a 23:59 end as the last day', () => {
-    expect(exclusiveEndDay('2026-11-30T00:00:00+00:00')).toBe('2026-11-30');
-    expect(exclusiveEndDay('2026-11-30 00:00:00+00')).toBe('2026-11-30');
+    // end_date's date part is the last day (inclusive): Nov 30 counts.
+    expect(exclusiveEndDay('2026-11-30T00:00:00+00:00')).toBe('2026-12-01');
+    expect(exclusiveEndDay('2026-11-30 00:00:00+00')).toBe('2026-12-01');
     expect(exclusiveEndDay('2026-10-31T23:59:59+00:00')).toBe('2026-11-01');
-    expect(exclusiveEndDay('2026-11-30')).toBe('2026-11-30');
-    expect(stepsPeriod('2026-11-02', exclusiveEndDay('2026-11-30T00:00:00+00:00'), '2026-11-03')).toMatchObject({ day_number: 2, total_days: 28 });
+    expect(exclusiveEndDay('2026-11-30')).toBe('2026-12-01');
+    expect(stepsPeriod('2026-11-02', exclusiveEndDay('2026-11-30T00:00:00+00:00'), '2026-11-03')).toMatchObject({ day_number: 2, total_days: 29 });
+    expect(stepsPeriod('2026-11-02', exclusiveEndDay('2026-11-30T00:00:00+00:00'), '2026-11-30').phase).toBe('active');
     expect(stepsPeriod('2026-10-01', exclusiveEndDay('2026-10-31T23:59:59+00:00'), '2026-10-31')).toMatchObject({ day_number: 31, total_days: 31 });
   });
 });

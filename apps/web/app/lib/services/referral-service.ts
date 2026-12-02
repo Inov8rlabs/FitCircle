@@ -12,6 +12,7 @@
  *
  * Rewards are applied by ReferralRewardService (Pro time bank).
  */
+import { pastLastDay } from '@/lib/circles/circle-days';
 import { createHash } from 'node:crypto';
 
 import { logIgnoredQueryError } from '@/lib/api/route-errors';
@@ -1195,7 +1196,7 @@ export class ReferralService {
       supabase.from('fitcircles').select('id, name, invite_code, status, end_date').eq('id', asInvitee.circle_id).maybeSingle(),
     ]);
     if (member || !circle?.invite_code || circle.status === 'completed') return null;
-    if (circle.end_date && new Date(circle.end_date).getTime() < Date.now()) return null;
+    if (pastLastDay(circle.end_date)) return null;
     const ref = asInvitee.inviter_id
       ? (await supabase.from('referral_codes').select('code').eq('user_id', asInvitee.inviter_id).maybeSingle()).data?.code ?? null
       : null;
@@ -1213,7 +1214,7 @@ export class ReferralService {
     logIgnoredQueryError('ReferralService.starterCircle', dataError);
     const now = Date.now();
     const circle = ((data ?? []) as CircleLite[]).find(
-      (c) => !!c.invite_code && c.status !== 'completed' && c.status !== 'cancelled' && (!c.end_date || new Date(c.end_date).getTime() > now)
+      (c) => !!c.invite_code && c.status !== 'completed' && c.status !== 'cancelled' && !pastLastDay(c.end_date, new Date(now))
     );
     if (!circle) return null;
     const { count } = await this.circleMembers(circle.id, 0);

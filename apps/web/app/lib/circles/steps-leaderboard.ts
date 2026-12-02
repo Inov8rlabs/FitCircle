@@ -8,8 +8,8 @@
  *
  * Steps come from daily_tracking (one row per user per LOCAL calendar day,
  * synced from HealthKit / Health Connect). A circle runs on calendar days:
- * start_date is the first day, end_date is exclusive (the day the circle
- * completes — CircleService.getCircleStatus and the lobby's addDays(start, n)).
+ * start_date is the first day, end_date's date part is the LAST day (inclusive,
+ * lib/circles/circle-days.ts, docs/CIRCLE_WRAPUP_SPEC.md §1).
  *
  * Spec: docs/CIRCLE_STEPS_LEADERBOARD.md
  */
@@ -91,16 +91,12 @@ export function calendarDay(value: string): string {
 }
 
 /**
- * fitcircles.end_date as the exclusive end day stepsPeriod expects. Circles store
- * either midnight UTC of the day AFTER the last day (exclusive, '2026-11-30 00:00')
- * or 23:59 UTC ON the last day (older circles, '2026-10-31 23:59:59'); the latter's
- * exclusive end is the next day, or the board would drop the last day.
+ * fitcircles.end_date as the exclusive end day stepsPeriod expects: the day after
+ * the stored date part, which is the last counted day (inclusive) whatever the
+ * stored time ('2026-11-30 00:00+00' and '2026-11-30 23:59:59+00' both end Nov 30).
  */
 export function exclusiveEndDay(value: string): string {
-  const day = calendarDay(value);
-  const time = /[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(value);
-  const atMidnight = !time || (time[1] === '00' && time[2] === '00' && (time[3] ?? '00') === '00');
-  return atMidnight ? day : addDays(day, 1);
+  return addDays(calendarDay(value), 1);
 }
 
 /** Fraction of the local day that has passed at `now` in `timezone` (0 at midnight, ~1 at 23:59). */

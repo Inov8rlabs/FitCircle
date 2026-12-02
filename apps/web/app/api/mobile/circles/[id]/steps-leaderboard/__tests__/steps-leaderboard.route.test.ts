@@ -76,7 +76,7 @@ describe('GET /api/mobile/circles/[id]/steps-leaderboard', () => {
     expect(success).toBe(true);
     expect(data).toMatchObject({
       circle_id: CIRCLE, is_steps_circle: true, phase: 'active', today: '2026-11-03', start_date: '2026-11-02',
-      end_date: '2026-11-29', total_days: 28, day_number: 2, days_until_start: 0, member_count: 3,
+      end_date: '2026-11-30', total_days: 29, day_number: 2, days_until_start: 0, member_count: 3,
       daily_goal: { steps: 8000, source: 'challenge' },
       challenge: { id: 'ch-1', name: '8,000 Steps Daily', participant_count: 3 },
       default_metric: 'today_steps',

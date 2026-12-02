@@ -1,3 +1,4 @@
+import { circleViewFor, daysBetween as circleDaysBetween, circleDays } from '../circles/circle-days';
 import crypto from 'crypto';
 import { CircleLobbyService } from './circle-lobby-service';
 
@@ -124,7 +125,7 @@ export class CircleService {
   /**
    * Create a new FitCircle
    */
-  static async createCircle(userId: string, data: CreateCircleInput): Promise<Circle> {
+  static async createCircle(userId: string, data: CreateCircleInput, timezone?: string | null): Promise<Circle> {
     const supabaseAdmin = createAdminSupabase();
 
     // Sanitize user inputs
@@ -155,7 +156,9 @@ export class CircleService {
         allow_late_join: data.allow_late_join ?? true,
         late_join_deadline: data.late_join_deadline ?? 3,
         participant_count: 1,
-        status: this.getCircleStatus(data.start_date, data.end_date),
+        status: circleViewFor(data.start_date, data.end_date, timezone).status,
+        // The creator's zone: circle-scoped jobs (streaks, summaries) run on it.
+        ...(timezone ? { timezone } : {}),
         ...(data.metadata ? { metadata: data.metadata } : {}),
         // Only written when the caller chose one; otherwise the column default
         // applies, exactly as before `visibility` was read at all.
@@ -175,7 +178,11 @@ export class CircleService {
   /**
    * Get circle details
    */
-  static async getCircle(circleId: string): Promise<CircleWithDetails> {
+  /**
+   * Circle details. Status and day counts are for `timezone`'s local today
+   * (the viewer's device zone; circle-days.ts) — never the stored instants.
+   */
+  static async getCircle(circleId: string, timezone?: string | null): Promise<CircleWithDetails> {
     const supabaseAdmin = createAdminSupabase();
 
     console.log(`[CircleService.getCircle] Fetching circle: ${circleId}`);
@@ -214,13 +221,18 @@ export class CircleService {
 
     console.log(`[CircleService.getCircle] Total members (all statuses): ${totalMembers}`);
 
-    const daysRemaining = this.calculateDaysRemaining(circle.end_date);
+    const view = circleViewFor(circle.start_date, circle.end_date, timezone ?? circle.timezone);
 
     return {
       ...circle,
+      first_day: view.first_day,
+      last_day: view.last_day,
+      total_days: view.total_days,
+      // Cancelled stays cancelled; otherwise the viewer's day decides.
+      status: circle.status === 'cancelled' ? circle.status : view.status,
       participant_count: memberCount || 0, // Update the stored count field
       member_count: memberCount || 0,
-      days_remaining: daysRemaining,
+      days_remaining: view.days_remaining,
       lobby: CircleLobbyService.view(circle, memberCount || 0),
     };
   }
@@ -228,7 +240,7 @@ export class CircleService {
   /**
    * Get all circles for a user
    */
-  static async getUserCircles(userId: string): Promise<MyCirclesResponse> {
+  static async getUserCircles(userId: string, timezone?: string | null): Promise<MyCirclesResponse> {
     const supabaseAdmin = createAdminSupabase();
 
     console.log(`[CircleService.getUserCircles] Fetching circles for user: ${userId}`);
@@ -262,14 +274,19 @@ export class CircleService {
 
     console.log(`[CircleService.getUserCircles] Found ${memberships?.length || 0} memberships`);
 
-    const now = new Date();
+    let viewerTz = timezone ?? null;
+    if (!viewerTz) {
+      const { data: me } = await supabaseAdmin.from('profiles').select('timezone').eq('id', userId).maybeSingle();
+      viewerTz = me?.timezone ?? null;
+    }
     const active: CircleWithDetails[] = [];
     const upcoming: CircleWithDetails[] = [];
     const completed: CircleWithDetails[] = [];
 
     for (const membership of memberships || []) {
       const circle = membership.fitcircles as any;
-      const status = this.getCircleStatus(circle.start_date, circle.end_date);
+      const view = circleViewFor(circle.start_date, circle.end_date, viewerTz);
+      const status = view.status;
 
       console.log(`[CircleService.getUserCircles] Processing circle: ${circle.name} (${circle.id})`);
 
@@ -291,7 +308,10 @@ export class CircleService {
         status,
         participant_count: actualMemberCount || 0,
         member_count: actualMemberCount || 0,
-        days_remaining: this.calculateDaysRemaining(circle.end_date),
+        first_day: view.first_day,
+        last_day: view.last_day,
+        total_days: view.total_days,
+        days_remaining: view.days_remaining,
         is_member: true,
         user_progress: membership.progress_percentage,
         lobby: CircleLobbyService.view(circle, actualMemberCount || 0),
@@ -382,7 +402,7 @@ export class CircleService {
   /**
    * Get invite details by code
    */
-  static async getInviteByCode(code: string): Promise<InviteDetails> {
+  static async getInviteByCode(code: string, timezone?: string | null): Promise<InviteDetails> {
     const supabaseAdmin = createAdminSupabase();
 
     // Normalize code (uppercase, trim)
@@ -415,7 +435,9 @@ export class CircleService {
     }
 
     // Check if circle is still accepting members
-    const status = this.getCircleStatus(circle.start_date, circle.end_date);
+    // No device zone: the last zone on Earth, so a circle never closes to joins early.
+    const view = circleViewFor(circle.start_date, circle.end_date, timezone ?? 'Etc/GMT+12');
+    const status = view.status;
 
     if (status === 'completed') {
       return {
@@ -432,7 +454,7 @@ export class CircleService {
     }
 
     if (status === 'active' && circle.allow_late_join) {
-      const daysSinceStart = this.calculateDaysSince(circle.start_date);
+      const daysSinceStart = circleDaysBetween(view.first_day, view.today);
       if (daysSinceStart > circle.late_join_deadline) {
         return {
           valid: false,
@@ -442,7 +464,7 @@ export class CircleService {
     }
 
     const startsInDays = status === 'upcoming'
-      ? this.calculateDaysUntil(circle.start_date)
+      ? view.days_until_start
       : 0;
 
     return {
@@ -1761,48 +1783,6 @@ export class CircleService {
     }
   }
 
-  /**
-   * Get circle status based on dates
-   */
-  private static getCircleStatus(startDate: string, endDate: string): 'upcoming' | 'active' | 'completed' {
-    const now = new Date();
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-
-    if (now < start) return 'upcoming';
-    if (now > end) return 'completed';
-    return 'active';
-  }
-
-  /**
-   * Calculate days remaining
-   */
-  private static calculateDaysRemaining(endDate: string): number {
-    const now = new Date();
-    const end = new Date(endDate);
-    const diff = end.getTime() - now.getTime();
-    return Math.max(0, Math.ceil(diff / (24 * 60 * 60 * 1000)));
-  }
-
-  /**
-   * Calculate days until start
-   */
-  private static calculateDaysUntil(startDate: string): number {
-    const now = new Date();
-    const start = new Date(startDate);
-    const diff = start.getTime() - now.getTime();
-    return Math.max(0, Math.ceil(diff / (24 * 60 * 60 * 1000)));
-  }
-
-  /**
-   * Calculate days since start
-   */
-  private static calculateDaysSince(startDate: string): number {
-    const now = new Date();
-    const start = new Date(startDate);
-    const diff = now.getTime() - start.getTime();
-    return Math.max(0, Math.floor(diff / (24 * 60 * 60 * 1000)));
-  }
 
   /**
    * Get circle statistics
@@ -2028,9 +2008,7 @@ export class CircleService {
    * Calculate grace days for circle based on challenge duration
    */
   private static calculateCircleGraceDays(startDate: string, endDate: string): number {
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const durationDays = Math.floor((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000));
+    const durationDays = circleDays(startDate, endDate).total_days;
 
     // Minimum 2 weeks for grace days
     if (durationDays < 14) {

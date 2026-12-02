@@ -128,6 +128,7 @@ export type EmailCategory =
   | 'onboarding_nudge'
   | 'notification'
   | 'trial_reminder'
+  | 'circle_wrapup'
   | 'ads_report'
   | 'security_alert'
   | 'other';

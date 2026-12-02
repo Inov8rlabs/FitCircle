@@ -7,9 +7,10 @@ import { CircleService } from '@/lib/services/circle-service';
 import { CircleStepsLeaderboardService } from '@/lib/services/circle-steps-leaderboard-service';
 import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
 import { createAdminSupabase } from '@/lib/supabase-admin';
+import { circleDay, circleViewFor } from '@/lib/circles/circle-days';
 import {
-  isSameMoment,
   normalizeUpdateCircleBody,
+  toCalendarDate,
   toEpochMillis,
   updateCircleSchema,
 } from '@/lib/validation/circle-validation';
@@ -31,7 +32,7 @@ export async function GET(
     const { id: circleId } = await params;
 
     // Get circle details
-    const circle = await CircleService.getCircle(circleId);
+    const circle = await CircleService.getCircle(circleId, resolveClientTimezone(request));
 
     // Get members
     const members = await CircleService.getCircleMembers(circleId);
@@ -158,7 +159,15 @@ export async function PUT(
     const body = await request.json();
 
     // Validate input (explicit nulls on optional fields are treated as "not sent")
-    const validatedData = parseLenient(updateCircleSchema, normalizeUpdateCircleBody(body));
+    const parsedUpdate = parseLenient(updateCircleSchema, normalizeUpdateCircleBody(body));
+    // Circle dates are calendar days (end = last day, inclusive): a datetime is
+    // reduced to the day it falls on for the client (docs/CIRCLE_WRAPUP_SPEC.md §1).
+    const requestTz = resolveClientTimezone(request);
+    const validatedData = {
+      ...parsedUpdate,
+      ...(parsedUpdate.start_date !== undefined ? { start_date: toCalendarDate(parsedUpdate.start_date, requestTz) } : {}),
+      ...(parsedUpdate.end_date !== undefined ? { end_date: toCalendarDate(parsedUpdate.end_date, requestTz) } : {}),
+    };
 
     const supabaseAdmin = createAdminSupabase();
 
@@ -209,16 +218,14 @@ export async function PUT(
     }
 
     // Check if circle has started (can't change end_date if active/completed)
-    const now = new Date();
-    const startDate = new Date(circle.start_date);
-    const hasStarted = now >= startDate;
+    const hasStarted = circleViewFor(circle.start_date, circle.end_date, requestTz).status !== 'upcoming';
 
     // Only a date that differs from the stored one counts as a change.
     const endChanged =
-      validatedData.end_date !== undefined && !isSameMoment(validatedData.end_date, circle.end_date);
+      validatedData.end_date !== undefined && circleDay(validatedData.end_date) !== circleDay(circle.end_date);
     const startChanged =
       validatedData.start_date !== undefined &&
-      !isSameMoment(validatedData.start_date, circle.start_date);
+      circleDay(validatedData.start_date) !== circleDay(circle.start_date);
     const applyStart = startChanged && !hasStarted;
     const ignoredFields = startChanged && hasStarted ? ['start_date'] : [];
 
@@ -276,14 +283,10 @@ export async function PUT(
     // Moving the start date can move the circle out of "upcoming"; keep the
     // stored status in step with the dates (same rule as CircleService.getCircleStatus).
     let statusUpdate: { status?: 'upcoming' | 'active' | 'completed' } = {};
-    if (applyStart) {
-      const newStart = toEpochMillis(validatedData.start_date);
-      const newEnd = toEpochMillis(endChanged ? validatedData.end_date : circle.end_date);
-      if (newStart !== null) {
-        if (now.getTime() < newStart) statusUpdate = { status: 'upcoming' };
-        else if (newEnd !== null && now.getTime() > newEnd) statusUpdate = { status: 'completed' };
-        else statusUpdate = { status: 'active' };
-      }
+    if (applyStart && validatedData.start_date) {
+      statusUpdate = {
+        status: circleViewFor(validatedData.start_date, endChanged && validatedData.end_date ? validatedData.end_date : circle.end_date, requestTz).status,
+      };
     }
 
     // Update circle
@@ -435,17 +438,8 @@ export async function DELETE(
       );
     }
 
-    // Determine current status (in case DB status is stale)
-    const now = new Date();
-    const startDate = new Date(circle.start_date);
-    const endDate = new Date(circle.end_date);
-
-    let actualStatus = 'upcoming';
-    if (now >= startDate && now <= endDate) {
-      actualStatus = 'active';
-    } else if (now > endDate) {
-      actualStatus = 'completed';
-    }
+    // Determine current status (in case DB status is stale): the caller's local day.
+    const actualStatus = circleViewFor(circle.start_date, circle.end_date, resolveClientTimezone(request)).status;
 
     // Only allow deletion of upcoming circles
     if (actualStatus !== 'upcoming') {

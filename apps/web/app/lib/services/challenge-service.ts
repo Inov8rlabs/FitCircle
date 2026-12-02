@@ -254,25 +254,10 @@ export class ChallengeService {
     const supabaseAdmin = createAdminSupabase();
     const now = new Date().toISOString();
 
-    // Update challenges from 'upcoming' to 'active'
-    await supabaseAdmin
-      .from('fitcircles')
-      .update({
-        status: 'active',
-        updated_at: now,
-      })
-      .eq('status', 'upcoming')
-      .lte('start_date', now);
-
-    // Update challenges from 'active' to 'completed'
-    await supabaseAdmin
-      .from('fitcircles')
-      .update({
-        status: 'completed',
-        updated_at: now,
-      })
-      .eq('status', 'active')
-      .lt('end_date', now);
+    // upcoming → active → completed by each member's local day (circle-days.ts);
+    // the hourly /api/cron/circle-wrapups runs the same rule.
+    const { CircleWrapupService } = await import('./circle-wrapup-service');
+    await CircleWrapupService.refreshStatuses();
 
     // Calculate completion rates for newly completed challenges
     const { data: completedChallenges } = await supabaseAdmin

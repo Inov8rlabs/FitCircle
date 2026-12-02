@@ -2,11 +2,13 @@
  * Live private circles and their members, for the win-back day-7 step and the
  * leaderboard overtake push (docs/PUSH_NOTIFICATIONS.md §8.4 / §8.6).
  *
- * "Live private circle": fitcircles.status = 'active', end_date in the future,
+ * "Live private circle": fitcircles.status = 'active', its last day not over everywhere (circle-days.ts),
  * visibility 'private' or 'invite_only' (friends you invited — public circles
  * are open to strangers and are left out on purpose).
  */
 import { createAdminSupabase } from '../supabase-admin';
+
+import { pastLastDay } from './circle-days';
 
 export const PRIVATE_VISIBILITIES = ['private', 'invite_only'] as const;
 
@@ -47,11 +49,12 @@ export async function loadLiveCircles(opts: { userIds?: string[]; now?: Date } =
     .select('id, name, type, timezone, start_date, end_date, status, visibility')
     .eq('status', 'active')
     .in('visibility', [...PRIVATE_VISIBILITIES])
-    .gt('end_date', now);
+    // end_date is 00:00Z of the inclusive last day: look back far enough, then apply the day rule.
+    .gt('end_date', new Date(Date.parse(now) - 2 * 86_400_000).toISOString());
   if (circleIds) q = q.in('id', circleIds);
   const { data: circles, error } = await q;
   if (error) throw new Error(error.message);
-  const rows = (circles ?? []) as Row[];
+  const rows = ((circles ?? []) as Row[]).filter((c) => !pastLastDay(c.end_date, new Date(now)));
   if (rows.length === 0) return [];
   const members = new Map<string, string[]>();
   const ids = rows.map((c) => c.id as string);

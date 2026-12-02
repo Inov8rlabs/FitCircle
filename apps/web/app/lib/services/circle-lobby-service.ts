@@ -58,10 +58,10 @@ function push(userId: string, type: string, data: Record<string, unknown>): void
 export class CircleLobbyService {
   /**
    * Dates + metadata for a new lobby circle. `startDate`/`endDate` are the
-   * requested calendar days (their difference is the challenge length).
+   * requested first and LAST calendar days (inclusive, circle-days.ts).
    */
   static plan(startDate: string, endDate: string, minMembers: number, now: Date = new Date()) {
-    const durationDays = Math.max(1, Math.round((Date.parse(endDate) - Date.parse(startDate)) / DAY_MS));
+    const durationDays = Math.max(1, Math.round((Date.parse(endDate) - Date.parse(startDate)) / DAY_MS) + 1);
     const autoStart = new Date(now.getTime() + LOBBY_AUTO_START_HOURS * 3600_000);
     const start = autoStart.toISOString().slice(0, 10);
     const lobby: LobbyMeta = {
@@ -71,7 +71,7 @@ export class CircleLobbyService {
       autoStartAt: autoStart.toISOString(),
       startedAt: null,
     };
-    return { start_date: start, end_date: addDays(start, durationDays), lobby };
+    return { start_date: start, end_date: addDays(start, durationDays - 1), lobby };
   }
 
   /** Client-facing lobby block (null for normal circles and after kickoff+1 day). */
@@ -143,7 +143,7 @@ export class CircleLobbyService {
       .from('fitcircles')
       .update({
         start_date: start,
-        end_date: addDays(start, lobby.durationDays),
+        end_date: addDays(start, Math.max(1, lobby.durationDays) - 1),
         status: 'active',
         metadata: { ...(circle.metadata ?? {}), lobby: { ...lobby, startedAt, startReason: reason } },
         updated_at: startedAt,

@@ -255,7 +255,7 @@ describe('lobby ("start when N friends join")', () => {
     const stored = db.tables.fitcircles[0];
     expect(stored.start_date).toBe(plusDays(start, 3));
     expect(stored.end_date).toBe(plusDays(start, 33));
-    expect(stored.metadata.lobby).toMatchObject({ minMembers: 3, durationDays: 30, startedAt: null });
+    expect(stored.metadata.lobby).toMatchObject({ minMembers: 3, durationDays: 31, startedAt: null }); // end = last day, inclusive
     expect(body.data.lobby).toMatchObject({ minMembers: 3, memberCount: 1, needed: 2 });
     expect(body.data.circle.lobby).toMatchObject({ needed: 2 });
   });

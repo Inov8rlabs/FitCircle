@@ -161,7 +161,7 @@ describe('lobby', () => {
   it('plans a 72h auto-start that keeps the challenge length', () => {
     const now = new Date('2026-10-16T10:00:00Z');
     const plan = CircleLobbyService.plan('2026-10-16', '2026-11-15', 3, now);
-    expect(plan).toMatchObject({ start_date: '2026-10-19', end_date: '2026-11-18', lobby: { minMembers: 3, durationDays: 30, startedAt: null } });
+    expect(plan).toMatchObject({ start_date: '2026-10-19', end_date: '2026-11-18', lobby: { minMembers: 3, durationDays: 31, startedAt: null } }); // Oct 16–Nov 15 inclusive
     expect(plan.lobby.autoStartAt).toBe('2026-10-19T10:00:00.000Z');
     expect(CircleLobbyService.view({ metadata: { lobby: plan.lobby } }, 2)).toMatchObject({ minMembers: 3, memberCount: 2, needed: 1 });
     expect(CircleLobbyService.view({ metadata: null }, 2)).toBeNull();

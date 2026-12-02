@@ -1,3 +1,4 @@
+import { circleDays } from '@/lib/circles/circle-days';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { createServerSupabase } from '@/lib/supabase-server';
@@ -48,11 +49,11 @@ export async function PATCH(
     }
 
     // Validate date is within challenge period
-    const entryDate = new Date(tracking_date);
-    const startDate = new Date(challenge.start_date);
-    const endDate = new Date(challenge.end_date);
+    // Calendar days, last day inclusive (lib/circles/circle-days.ts).
+    const entryDay = String(tracking_date).slice(0, 10);
+    const { first_day, last_day } = circleDays(challenge.start_date, challenge.end_date);
 
-    if (entryDate < startDate || entryDate > endDate) {
+    if (entryDay < first_day || entryDay > last_day) {
       return NextResponse.json({
         error: 'Entry date must be within challenge period'
       }, { status: 400 });
