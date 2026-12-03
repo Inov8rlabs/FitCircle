@@ -186,6 +186,8 @@ export type NotificationType =
   | 'circle_kickoff'
   // A circle's last day ended for everyone: final standings (docs/CIRCLE_WRAPUP_SPEC.md §2).
   | 'circle_wrapup'
+  // Someone started the next round of a finished circle (docs/CIRCLE_ROUNDS_SPEC.md).
+  | 'circle_round_started'
   // Admin-authored campaign pushes (docs/CAMPAIGNS_SPEC.md §5)
   | 'campaign'
   // Fitzy coaching tips (docs/FITZY_PUSH_NOTIFICATIONS.md; copy built by FitzyPushService)
@@ -306,6 +308,7 @@ export const TYPE_SCREEN_MAP: Record<NotificationType, NotificationScreen> = {
   circle_streak_milestone: 'circle_detail',
   circle_kickoff: 'circle_detail',
   circle_wrapup: 'circle_detail',
+  circle_round_started: 'circle_detail',
   // Clients route by data.campaignSlug (calendar screen / home card / wizard).
   campaign: 'campaign',
   fitzy_daily_focus: 'fitzy_chat',
@@ -691,6 +694,11 @@ export const NOTIFICATION_TEMPLATES: Record<
       : 'The final standings are in. Tap to see how everyone finished.',
     category: 'circle',
   }),
+  circle_round_started: (data) => ({
+    title: `${data.circleName || 'Your circle'} is back on`,
+    body: `${data.starterName || 'Someone'} started ${data.roundName || 'a new round'}. You're in — ${data.startsPhrase || 'jump back in'}.`,
+    category: 'circle',
+  }),
   circle_kickoff: (data) => ({
     title: data.kickoffReason === 'full' ? `Your crew is in! ${data.circleName || 'Your circle'} starts now` : `${data.circleName || 'Your circle'} starts now`,
     body: data.kickoffReason === 'full' ? 'Log something today to get the circle streak going.' : 'Seats stay open, so keep inviting friends. Log something today to get the streak going.',
@@ -1055,6 +1063,8 @@ export const CAP_EXEMPT_TYPES: ReadonlySet<NotificationType> = new Set<Notificat
   'circle_kickoff',
   // Once per circle: a result the member earned.
   'circle_wrapup',
+  // Once per round: the group is going again.
+  'circle_round_started',
   // Replaces the per-circle chat_message summaries (which were chat, hence exempt).
   'circle_daily_summary',
   // Transactional trust message about money (ONBOARDING_V2 §3.2): never capped.

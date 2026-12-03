@@ -68,7 +68,7 @@ export async function POST(
         pathCircleId: id,
         ref,
       });
-      const circle = await CircleService.getCircle(result.circleId, resolveClientTimezone(request));
+      const circle = await CircleService.getCircle(result.circleId, resolveClientTimezone(request), user.id);
       const alreadyMember = result.status === 'already_member';
 
       return NextResponse.json(
@@ -80,7 +80,7 @@ export async function POST(
     const circleId = idSchema.parse(id);
 
     await CircleService.joinPublicCircle(user.id, circleId);
-    const circle = await CircleService.getCircle(circleId, resolveClientTimezone(request));
+    const circle = await CircleService.getCircle(circleId, resolveClientTimezone(request), user.id);
 
     return NextResponse.json(
       { success: true, data: circle, error: null },

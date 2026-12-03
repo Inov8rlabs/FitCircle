@@ -27,6 +27,8 @@ export interface WrapupSnapshot {
   combined_label: string;
   combined_goal_days: number | null;
   standings: WrapupStanding[];
+  /** Which round of the circle this was (docs/CIRCLE_ROUNDS_SPEC.md); absent = round 1. */
+  round?: { number: number; name: string };
   delivery?: { at: string; emails: number; pushes: number; skipped: number };
 }
 
@@ -51,6 +53,8 @@ export interface WrapupResponse {
   group: { members: number; combined_label: string };
   finalized_at: string;
   seen: boolean;
+  round_number: number;
+  round_name: string | null;
 }
 
 export const fmtInt = (n: number): string => Math.round(n).toLocaleString('en-US');
@@ -95,6 +99,11 @@ export function firstNameOf(displayName: string | null | undefined): string {
   return (displayName ?? '').trim().split(/\s+/)[0] ?? '';
 }
 
+/** "Nov steps challenge" for round 1, "Nov steps challenge · December round" after. */
+export function roundTitle(circleName: string, snap: Pick<WrapupSnapshot, 'round'>): string {
+  return snap.round && snap.round.number >= 2 ? `${circleName} · ${snap.round.name}` : circleName;
+}
+
 export function wrapupFor(
   circle: { id: string; name: string; type: string },
   snap: WrapupSnapshot,
@@ -129,6 +138,9 @@ export function wrapupFor(
     group: { members: of, combined_label: `${snap.combined_label} together` },
     finalized_at: snap.finalized_at,
     seen,
+    round_number: snap.round?.number ?? 1,
+    // Only named for circles that have run more than one round.
+    round_name: snap.round && snap.round.number >= 2 ? snap.round.name : null,
   };
 }
 

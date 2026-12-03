@@ -182,7 +182,7 @@ export class CircleService {
    * Circle details. Status and day counts are for `timezone`'s local today
    * (the viewer's device zone; circle-days.ts) — never the stored instants.
    */
-  static async getCircle(circleId: string, timezone?: string | null): Promise<CircleWithDetails> {
+  static async getCircle(circleId: string, timezone?: string | null, viewerId?: string | null): Promise<CircleWithDetails> {
     const supabaseAdmin = createAdminSupabase();
 
     console.log(`[CircleService.getCircle] Fetching circle: ${circleId}`);
@@ -234,12 +234,25 @@ export class CircleService {
       member_count: memberCount || 0,
       days_remaining: view.days_remaining,
       lobby: CircleLobbyService.view(circle, memberCount || 0),
+      // Rounds (docs/CIRCLE_ROUNDS_SPEC.md): current round, history, next-round prefill.
+      ...(await CircleService.roundFields(circle, viewerId ?? null, timezone ?? circle.timezone)),
     };
   }
 
   /**
    * Get all circles for a user
    */
+  /** Round fields for a circle payload; a failure leaves them out (older payload shape). */
+  private static async roundFields(circle: any, viewerId: string | null, timezone: string | null | undefined): Promise<Record<string, unknown>> {
+    try {
+      const { CircleRoundService } = await import('./circle-round-service');
+      return { ...(await CircleRoundService.fieldsFor(circle, viewerId, timezone)) };
+    } catch (err: any) {
+      console.warn('[CircleService] round fields skipped:', circle?.id, err?.message);
+      return {};
+    }
+  }
+
   static async getUserCircles(userId: string, timezone?: string | null): Promise<MyCirclesResponse> {
     const supabaseAdmin = createAdminSupabase();
 
@@ -261,6 +274,8 @@ export class CircleService {
           participant_count,
           invite_code,
           creator_id,
+          type,
+          timezone,
           metadata
         )
       `)
@@ -315,6 +330,7 @@ export class CircleService {
         is_member: true,
         user_progress: membership.progress_percentage,
         lobby: CircleLobbyService.view(circle, actualMemberCount || 0),
+        ...(await CircleService.roundFields(circle, userId, viewerTz)),
       };
 
       if (status === 'active') active.push(circleWithDetails);

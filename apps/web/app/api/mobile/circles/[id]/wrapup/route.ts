@@ -8,14 +8,18 @@ import { isUuid, normalizeId } from '@/lib/validation/circle-validation';
 
 export const dynamic = 'force-dynamic';
 
-/** GET /api/mobile/circles/[id]/wrapup — the circle's final standings for the caller (docs/CIRCLE_WRAPUP_SPEC.md §2). */
+/**
+ * GET /api/mobile/circles/[id]/wrapup[?round=N] — final standings for the caller
+ * (docs/CIRCLE_WRAPUP_SPEC.md §2; past rounds: docs/CIRCLE_ROUNDS_SPEC.md §2).
+ */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const startTime = Date.now();
   try {
     const user = await requireMobileAuth(request);
     const { id: rawId } = await params;
     if (!isUuid(rawId)) return mobileFail('INVALID_CIRCLE_ID', 'Invalid circle ID format', 400);
-    const res = await CircleWrapupService.forViewer(normalizeId(rawId), user.id);
+    const round = Number(request.nextUrl.searchParams.get('round')) || null;
+    const res = await CircleWrapupService.forViewer(normalizeId(rawId), user.id, round);
     if (res.ok) return mobileOk(res.wrapup, startTime);
     if (res.code === 'NOT_FOUND') return mobileFail('CIRCLE_NOT_FOUND', 'Circle not found', 404);
     if (res.code === 'FORBIDDEN') return mobileFail('FORBIDDEN', 'You must be a member of this circle', 403);

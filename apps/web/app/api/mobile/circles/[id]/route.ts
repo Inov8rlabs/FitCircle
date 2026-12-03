@@ -32,7 +32,7 @@ export async function GET(
     const { id: circleId } = await params;
 
     // Get circle details
-    const circle = await CircleService.getCircle(circleId, resolveClientTimezone(request));
+    const circle = await CircleService.getCircle(circleId, resolveClientTimezone(request), user.id);
 
     // Get members
     const members = await CircleService.getCircleMembers(circleId);

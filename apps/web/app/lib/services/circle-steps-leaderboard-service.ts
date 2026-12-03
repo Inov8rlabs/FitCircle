@@ -24,6 +24,7 @@ import {
   type StepsMetric,
   type StepsPeriod,
 } from '@/lib/circles/steps-leaderboard';
+import { currentRoundOf, roundParticipants } from '@/lib/circles/circle-rounds';
 import { isValidTimezone } from '@/lib/streaks/streak-calculator';
 import { createAdminSupabase } from '@/lib/supabase-admin';
 import { savedTargets, DEFAULT_STEPS_TARGET } from '@/lib/targets/user-targets';
@@ -88,7 +89,7 @@ export class CircleStepsLeaderboardService {
 
     const { data: circle, error: circleError } = await db
       .from('fitcircles')
-      .select('id, creator_id, type, start_date, end_date, timezone')
+      .select('id, creator_id, type, start_date, end_date, timezone, metadata')
       .eq('id', circleId)
       .maybeSingle();
     logIgnoredQueryError('CircleStepsLeaderboardService.build', circleError);
@@ -100,11 +101,14 @@ export class CircleStepsLeaderboardService {
       .eq('fitcircle_id', circleId)
       .eq('status', 'active');
     if (membersError) throw membersError;
-    const members = (memberRows ?? []) as Row[];
+    const allMembers = (memberRows ?? []) as Row[];
+    // Members sitting this round out stay in the circle but off its board (docs/CIRCLE_ROUNDS_SPEC.md).
+    const inRound = new Set(roundParticipants(circle.metadata, allMembers.map((m) => m.user_id as string)).map(lower));
+    const members = allMembers.filter((m) => inRound.has(lower(m.user_id)));
 
-    const isMember = members.some((m) => lower(m.user_id) === lower(viewerId));
+    const isMember = allMembers.some((m) => lower(m.user_id) === lower(viewerId));
     if (!isMember && lower(circle.creator_id) !== lower(viewerId)) return { ok: false, code: 'FORBIDDEN' };
-    const viewer = members.find((m) => lower(m.user_id) === lower(viewerId))?.user_id ?? viewerId;
+    const viewer = allMembers.find((m) => lower(m.user_id) === lower(viewerId))?.user_id ?? viewerId;
 
     const circleTz = isValidTimezone(circle.timezone) ? circle.timezone : 'UTC';
     const viewerTz = isValidTimezone(clientTimezone) ? clientTimezone : circleTz;
@@ -116,7 +120,11 @@ export class CircleStepsLeaderboardService {
       .select('id, name, template_id, unit, status, starts_at, participant_count')
       .eq('fitcircle_id', circleId);
     logIgnoredQueryError('CircleStepsLeaderboardService.build', challengeRowsError);
-    const challenge = pickStepsChallenge((challengeRows ?? []) as Row[]);
+    // The current round's challenge sets the goal; otherwise the usual pick.
+    const roundChallengeId = currentRoundOf(circle.metadata).challenge_id;
+    const challenge =
+      ((challengeRows ?? []) as Row[]).find((c) => roundChallengeId && c.id === roundChallengeId && c.status !== 'cancelled') ??
+      pickStepsChallenge((challengeRows ?? []) as Row[]);
     const challengeGoal = challengeDailyStepGoal(challenge);
 
     const userIds = members.map((m) => m.user_id as string);

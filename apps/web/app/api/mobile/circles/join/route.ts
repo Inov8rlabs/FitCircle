@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       ref: validatedData.ref ?? null,
     });
 
-    const updatedCircle = await CircleService.getCircle(result.circleId, resolveClientTimezone(request));
+    const updatedCircle = await CircleService.getCircle(result.circleId, resolveClientTimezone(request), user.id);
 
     if (result.status === 'already_member') {
       // Idempotent: already in (e.g. the invite claim seated them a moment

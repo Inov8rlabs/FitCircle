@@ -21,7 +21,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const outcome = await CircleLobbyService.startNow(id, user.id);
     if (outcome === 'forbidden') return fail(403, 'FORBIDDEN', 'Only the circle creator can start it');
     if (outcome === 'not_lobby') return fail(404, 'NOT_FOUND', 'This circle is not waiting to start');
-    return ok({ status: outcome, circle: await CircleService.getCircle(id, resolveClientTimezone(request)) }, startTime);
+    return ok({ status: outcome, circle: await CircleService.getCircle(id, resolveClientTimezone(request), user.id) }, startTime);
   } catch (error) {
     return failFrom(error, 'circle start');
   }

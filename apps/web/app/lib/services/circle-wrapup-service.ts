@@ -18,11 +18,13 @@ import {
   fmtInt,
   isSnapshot,
   rankStandings,
+  roundTitle,
   wrapupFor,
   type WrapupResponse,
   type WrapupSnapshot,
   type WrapupStanding,
 } from '@/lib/circles/circle-wrapup';
+import { currentRoundOf, pastRoundsOf, roundParticipants } from '@/lib/circles/circle-rounds';
 import { APEX_HOST, openPath } from '@/lib/app-links';
 import { campaignUnsubscribeUrl } from '@/lib/campaigns/unsubscribe';
 import { circleWrapupEmail, CIRCLE_WRAPUP_EMAIL_TEMPLATE } from '@/lib/email/circle-wrapup-email';
@@ -62,6 +64,8 @@ export interface DeliverOptions {
   push?: boolean;
   email?: boolean;
   dryRun?: boolean;
+  /** Deliver a finished earlier round's results (its snapshot in metadata.rounds[]). */
+  round?: number;
 }
 
 export class CircleWrapupService {
@@ -158,14 +162,17 @@ export class CircleWrapupService {
     const days = circleDays(circle.start_date, circle.end_date);
     const { data: memberRows, error } = await db.from('fitcircle_members').select('user_id').eq('fitcircle_id', circle.id).eq('status', 'active');
     if (error) throw error;
-    const memberIds = (memberRows ?? []).map((m) => m.user_id as string);
+    // Members who sat this round out are not part of its results.
+    const memberIds = roundParticipants(circle.metadata, (memberRows ?? []).map((m) => m.user_id as string));
     if (memberIds.length < MIN_WRAPUP_MEMBERS) return null;
+    const cur = currentRoundOf(circle.metadata);
 
     const base = {
       version: 1 as const,
       finalized_at: now.toISOString(),
       ...days,
       member_count: memberIds.length,
+      round: { number: cur.number, name: cur.name },
     };
 
     // Steps circles: the steps board, read from a viewer whose today is after last_day.
@@ -228,12 +235,18 @@ export class CircleWrapupService {
   static async deliver(circleId: string, opts: DeliverOptions): Promise<{ emails: number; pushes: number; skipped: number; log: string[] }> {
     const db = createAdminSupabase();
     const { data: circle } = await db.from('fitcircles').select('id, name, type, metadata').eq('id', circleId).maybeSingle();
-    const snap = circle?.metadata?.wrapup;
-    if (!circle || !isSnapshot(snap)) throw new Error(`circle ${circleId} has no finalized wrap-up`);
+    // A finished earlier round (after the next one started) or the current round's results.
+    const pastRound = opts.round ? pastRoundsOf(circle?.metadata).find((r) => r.number === opts.round) : undefined;
+    const snap = pastRound ? pastRound.wrapup : circle?.metadata?.wrapup;
+    if (!circle || !isSnapshot(snap)) throw new Error(`circle ${circleId} has no finalized wrap-up${opts.round ? ` for round ${opts.round}` : ''}`);
 
     const { data: memberRows, error } = await db.from('fitcircle_members').select('user_id').eq('fitcircle_id', circleId).eq('status', 'active');
     if (error) throw error;
-    let recipients = (memberRows ?? []).map((m) => m.user_id as string);
+    const activeIds = (memberRows ?? []).map((m) => m.user_id as string);
+    // A past round: the members who were ranked in it; the current round: everyone not sitting it out.
+    let recipients = pastRound
+      ? activeIds.filter((id) => snap.standings.some((s) => lower(s.user_id) === lower(id)))
+      : roundParticipants(circle.metadata, activeIds);
     if (opts.onlyUserIds) recipients = recipients.filter((id) => opts.onlyUserIds!.some((o) => lower(o) === lower(id)));
     const profiles = await this.profiles(recipients);
 
@@ -259,7 +272,7 @@ export class CircleWrapupService {
           const rendered = circleWrapupEmail({
             recipientUserId: userId,
             recipientFirstName: firstNameOf(p.display_name),
-            circleName: circle.name,
+            circleName: roundTitle(circle.name, snap),
             dateRange: dateRangeLabel(snap.first_day, snap.last_day),
             totalDays: snap.total_days,
             memberCount: snap.member_count,
@@ -281,7 +294,7 @@ export class CircleWrapupService {
               html: rendered.html,
               text: rendered.text,
               category: 'circle_wrapup',
-              idempotencyKey: opts.overrideEmail ? undefined : `circle-wrapup:${circleId}:${lower(userId)}`,
+              idempotencyKey: opts.overrideEmail ? undefined : `circle-wrapup:${circleId}:${snap.round?.number ?? 1}:${lower(userId)}`,
               headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
               tags: { template: CIRCLE_WRAPUP_EMAIL_TEMPLATE, circle_id: circleId },
             });
@@ -298,10 +311,10 @@ export class CircleWrapupService {
         } else {
           const res = await NotificationOrchestrator.send(userId, 'circle_wrapup', {
             circleId,
-            circleName: circle.name,
+            circleName: roundTitle(circle.name, snap),
             rank: mine?.rank,
             memberCount: snap.member_count,
-            dedupeKey: `circle_wrapup:${circleId}`,
+            dedupeKey: `circle_wrapup:${circleId}:${snap.round?.number ?? 1}`,
           });
           if (res.sent) pushes++;
           log.push(`${userId}: push ${res.sent ? 'sent' : `not sent (${res.reason})`}`);
@@ -309,7 +322,7 @@ export class CircleWrapupService {
       }
     }
 
-    if (!opts.dryRun && !opts.onlyUserIds) {
+    if (!opts.dryRun && !opts.onlyUserIds && !pastRound) {
       const { data: fresh } = await db.from('fitcircles').select('metadata').eq('id', circleId).maybeSingle();
       const wrapup = { ...(fresh?.metadata?.wrapup ?? snap), delivery: { at: new Date().toISOString(), emails, pushes, skipped } };
       await db.from('fitcircles').update({ metadata: { ...(fresh?.metadata ?? {}), wrapup } }).eq('id', circleId);
@@ -320,21 +333,37 @@ export class CircleWrapupService {
   // ------------------------------------------------------------------ app
 
   /** The viewer's wrap-up. Final snapshot if frozen; otherwise computed live once the circle ended everywhere. */
-  static async forViewer(circleId: string, viewerId: string): Promise<{ ok: true; wrapup: WrapupResponse } | { ok: false; code: 'NOT_FOUND' | 'FORBIDDEN' | 'NOT_FINAL' }> {
+  static async forViewer(circleId: string, viewerId: string, round?: number | null): Promise<{ ok: true; wrapup: WrapupResponse } | { ok: false; code: 'NOT_FOUND' | 'FORBIDDEN' | 'NOT_FINAL' }> {
     const db = createAdminSupabase();
     const { data: circle } = await db.from('fitcircles').select('id, name, type, start_date, end_date, creator_id, metadata').eq('id', circleId).maybeSingle();
     if (!circle) return { ok: false, code: 'NOT_FOUND' };
     const { data: member } = await db.from('fitcircle_members').select('user_id, metadata').eq('fitcircle_id', circleId).eq('user_id', viewerId).maybeSingle();
     if (!member && lower(circle.creator_id) !== lower(viewerId)) return { ok: false, code: 'FORBIDDEN' };
 
+    const seenCurrent = !!member?.metadata?.wrapup_seen_at;
+    const curNumber = currentRoundOf(circle.metadata).number;
+    // A past round (or, while a new round runs, the latest finished one).
+    const past = pastRoundsOf(circle.metadata);
+    if (round && round !== curNumber) {
+      const hit = past.find((r) => r.number === round);
+      if (!hit?.wrapup) return { ok: false, code: 'NOT_FINAL' };
+      return { ok: true, wrapup: wrapupFor(circle, hit.wrapup, viewerId, true) };
+    }
+
     let snap: WrapupSnapshot | null = isSnapshot(circle.metadata?.wrapup) ? circle.metadata.wrapup : null;
+    if (!snap && !round && past[0]?.wrapup) {
+      const days = circleDays(circle.start_date, circle.end_date);
+      if (!endedEverywhere(days.last_day, await this.memberZones(circleId))) {
+        return { ok: true, wrapup: wrapupFor(circle, past[0].wrapup, viewerId, true) };
+      }
+    }
     if (!snap) {
       const days = circleDays(circle.start_date, circle.end_date);
       if (!endedEverywhere(days.last_day, await this.memberZones(circleId))) return { ok: false, code: 'NOT_FINAL' };
       snap = await this.computeSnapshot(circle, new Date());
       if (!snap) return { ok: false, code: 'NOT_FINAL' };
     }
-    return { ok: true, wrapup: wrapupFor(circle, snap, viewerId, !!member?.metadata?.wrapup_seen_at) };
+    return { ok: true, wrapup: wrapupFor(circle, snap, viewerId, seenCurrent) };
   }
 
   /** Finalized wrap-ups the viewer hasn't dismissed, newest first (max 5). */
