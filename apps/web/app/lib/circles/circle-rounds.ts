@@ -44,6 +44,8 @@ export interface RoundView {
   daily_goal_steps: number | null;
   participant_count: number;
   me_opted_out: boolean;
+  /** Winners once this round's results are final (metadata.wrapup); [] before. */
+  winner_names: string[];
 }
 
 export interface PastRoundView {
@@ -214,6 +216,7 @@ export function roundViews(
       daily_goal_steps: cur.daily_goal_steps ?? null,
       participant_count: roundParticipants(circle.metadata, memberIds).length,
       me_opted_out: viewerId ? isOptedOut(circle.metadata, viewerId) : false,
+      winner_names: winnerNamesOf(isSnapshot(circle.metadata?.wrapup) ? circle.metadata!.wrapup : null),
     },
     past_rounds: pastRoundsOf(circle.metadata).map(({ wrapup, ...r }) => ({ ...r, has_results: !!wrapup })),
   };

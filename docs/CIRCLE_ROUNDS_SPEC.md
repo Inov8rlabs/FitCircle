@@ -31,7 +31,8 @@ calendar days, last day inclusive).
   "total_days": 31,
   "daily_goal_steps": 8000,       // nullable (non-steps circles)
   "participant_count": 9,          // members not opted out
-  "me_opted_out": false
+  "me_opted_out": false,
+  "winner_names": []               // filled once THIS round's results are final (use on the completed card)
 },
 "past_rounds": [            // newest first; [] when none
   { "number": 1, "name": "Round 1", "first_day": "2026-11-02", "last_day": "2026-11-30",

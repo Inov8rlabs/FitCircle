@@ -81,7 +81,7 @@ describe('round metadata', () => {
   });
   it('round views for the viewer', () => {
     const v = roundViews({ start_date: '2026-12-01', end_date: '2026-12-31', metadata: meta }, ['a', 'b', 'c'], 'b');
-    expect(v.round).toEqual({ number: 2, name: 'December round', first_day: '2026-12-01', last_day: '2026-12-31', total_days: 31, daily_goal_steps: 8000, participant_count: 2, me_opted_out: true });
+    expect(v.round).toEqual({ number: 2, name: 'December round', first_day: '2026-12-01', last_day: '2026-12-31', total_days: 31, daily_goal_steps: 8000, participant_count: 2, me_opted_out: true, winner_names: [] });
     expect(v.past_rounds).toEqual([{ number: 1, name: 'Round 1', first_day: '2026-11-02', last_day: '2026-11-30', total_days: 29, winner_names: ['Sandy'], has_results: false }]);
   });
 });
