@@ -30,6 +30,8 @@ export class ChallengeFakeDb {
     fitcircle_members: [],
     profiles: [],
     circle_encouragements: [],
+    circle_messages: [],
+    circle_message_reactions: [],
   };
 
   /** Page size cap, like PostgREST's `max-rows`. */
@@ -65,7 +67,11 @@ class Query implements PromiseLike<any> {
   ) {}
 
   insert(row: Row | Row[]) { this.op = 'insert'; this.payload = row; return this; }
-  upsert(row: Row | Row[]) { this.op = 'insert'; this.payload = row; return this; }
+  private ignoreConflictOn: string[] = [];
+  upsert(row: Row | Row[], options?: { onConflict?: string; ignoreDuplicates?: boolean }) {
+    this.ignoreConflictOn = options?.ignoreDuplicates ? (options.onConflict ?? '').split(',') : [];
+    return this.insert(row);
+  }
   update(patch: Row) { this.op = 'update'; this.payload = patch; return this; }
   delete() { this.op = 'delete'; return this; }
 
@@ -132,6 +138,8 @@ class Query implements PromiseLike<any> {
         const inserted: Row[] = [];
         for (const input of Array.isArray(this.payload) ? this.payload : [this.payload as Row]) {
           const row = this.withDefaults(input);
+          if (this.ignoreConflictOn.length && rows.some(r => this.ignoreConflictOn.every(k => r[k] === row[k]))) continue;
+          if (rows.some(existing => existing.id === row.id)) return { data: null, error: { code: '23505', message: 'duplicate id' } };
           const violation = this.check(row);
           if (violation) return { data: null, error: violation };
           rows.push(row);

@@ -14,9 +14,9 @@ export async function GET(
 ) {
   try {
     const user = await requireMobileAuth(request);
-    const { challengeId } = await params;
+    const { id, challengeId } = await params;
 
-    const challenge = await ChallengeService.getChallenge(challengeId, user.id);
+    const challenge = await ChallengeService.getChallenge(challengeId, user.id, id.toLowerCase());
 
     return NextResponse.json({
       success: true,

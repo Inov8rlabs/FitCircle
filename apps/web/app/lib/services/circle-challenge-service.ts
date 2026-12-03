@@ -103,9 +103,11 @@ export class ChallengeService {
     }
 
     // Create the challenge
-    const { data: challenge, error } = await supabaseAdmin
+    const insert = await supabaseAdmin
       .from('challenges')
       .insert({
+        ...(input.chat_draft_id && { id: input.chat_draft_id }),
+        ...(input.goal_scope === 'circle' && { quest_type: 'collaborative', collective_target: input.goal_amount }),
         fitcircle_id: input.fitcircle_id,
         creator_id: userId,
         template_id: input.template_id || null,
@@ -124,37 +126,63 @@ export class ChallengeService {
       .select()
       .single();
 
-    if (error) throw error;
+    let challenge = insert.data;
+    const error = insert.error;
+    if (error?.code === '23505' && input.chat_draft_id) {
+      // A lost response can be retried from the review screen. Resume only
+      // the same creator's challenge in the same circle.
+      const existing = await supabaseAdmin.from('challenges').select('*')
+        .eq('id', input.chat_draft_id).eq('creator_id', userId)
+        .eq('fitcircle_id', input.fitcircle_id).single();
+      if (existing.error || !existing.data) throw error;
+      challenge = existing.data;
+    } else if (error) {
+      throw error;
+    }
 
-    // Add creator as first participant
-    await this.addParticipant(challenge.id, userId, input.fitcircle_id, userId);
+    if (input.chat_draft_id) {
+      const { error: enrollError } = await supabaseAdmin.from('challenge_participants')
+        .upsert({ challenge_id: challenge.id, user_id: userId, fitcircle_id: input.fitcircle_id,
+          invited_by: userId, status: 'active' }, { onConflict: 'challenge_id,user_id', ignoreDuplicates: true });
+      if (enrollError) throw enrollError;
+      await this.updateParticipantCount(challenge.id);
+      await this.recalculateRanks(challenge.id);
+    } else {
+      await this.addParticipant(challenge.id, userId, input.fitcircle_id, userId);
+    }
 
     // Send invites to specified users
     if (input.invite_user_ids && input.invite_user_ids.length > 0) {
       await this.inviteUsers(challenge.id, userId, input.invite_user_ids);
     }
 
-    // Surface a friendly circle-chat announcement (fire-and-forget; never throws).
-    const { ChatActivityHooks } = await import('./chat-activity-hooks');
-    ChatActivityHooks.onNewChallenge(input.fitcircle_id, challenge.id, name).catch(() => {});
+    if (input.chat_draft_id) {
+      // This person explicitly chose to post in chat. A retry finishes both
+      // writes and the invitation always describes the saved challenge.
+      const { CircleChatService } = await import('./circle-chat-service');
+      const scope = challenge.quest_type === 'collaborative' ? 'together' : 'per person';
+      const rules = [challenge.name, challenge.description, `${challenge.goal_amount} ${challenge.unit} ${scope}. Join in Challenges.`]
+        .filter(Boolean).join('\n');
+      await CircleChatService.emitSystemPost({
+        messageId: challenge.id, fitcircleId: challenge.fitcircle_id, eventType: 'new_challenge',
+        refId: challenge.id, priority: 'p1', renderHint: 'text', body: rules, actorUserIds: [userId],
+        systemPayload: { challengeName: challenge.name },
+      });
+    } else {
+      const { ChatActivityHooks } = await import('./chat-activity-hooks');
+      ChatActivityHooks.onNewChallenge(input.fitcircle_id, challenge.id, name).catch(() => {});
+    }
 
     return this.enrichChallenge(challenge, userId);
   }
 
   static async getChallenge(
     challengeId: string,
-    userId: string
+    userId: string,
+    expectedCircleId?: string
   ): Promise<CircleChallengeWithDetails> {
-    const supabaseAdmin = createAdminSupabase();
-
-    const { data: challenge, error } = await supabaseAdmin
-      .from('challenges')
-      .select('*')
-      .eq('id', challengeId)
-      .single();
-
-    if (error) throw error;
-
+    const challenge = await this.requireChallengeInCircle(challengeId, expectedCircleId);
+    await this.requireCircleMember(userId, challenge.fitcircle_id);
     await ChallengeStepsSyncService.refresh([challenge]);
     return this.enrichChallenge(challenge, userId);
   }
@@ -213,6 +241,9 @@ export class ChallengeService {
     const source = (updates ?? {}) as Record<string, unknown>;
     for (const field of UPDATABLE_CHALLENGE_FIELDS) {
       if (source[field] !== undefined) allowed[field] = source[field];
+    }
+    if (challenge.quest_type === 'collaborative' && allowed.goal_amount !== undefined) {
+      allowed.collective_target = allowed.goal_amount;
     }
 
     const { data: updated, error } = await supabaseAdmin
@@ -789,6 +820,10 @@ export class ChallengeService {
   static async completeChallenge(challengeId: string): Promise<void> {
     const supabaseAdmin = createAdminSupabase();
 
+    const { data: goal, error: goalError } = await supabaseAdmin.from('challenges')
+      .select('quest_type').eq('id', challengeId).single();
+    if (goalError) throw goalError;
+
     // Get the rank-1 participant
     const { data: winner } = await supabaseAdmin
       .from('challenge_participants')
@@ -803,7 +838,7 @@ export class ChallengeService {
       .from('challenges')
       .update({
         status: 'completed',
-        winner_user_id: winner?.user_id || null,
+        winner_user_id: goal.quest_type === 'collaborative' ? null : winner?.user_id || null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', challengeId)
@@ -1122,6 +1157,14 @@ export class ChallengeService {
     const durationDays = Math.ceil((endsAt.getTime() - startsAt.getTime()) / (1000 * 60 * 60 * 24));
     const daysRemaining = Math.max(0, Math.ceil((endsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
 
+    let circleTotal: number | undefined;
+    if (challenge.quest_type === 'collaborative') {
+      const { data: members, error: totalError } = await supabaseAdmin.from('challenge_participants')
+        .select('cumulative_total').eq('challenge_id', challenge.id).eq('status', 'active');
+      if (totalError) throw totalError;
+      circleTotal = (members || []).reduce((sum, member) => sum + toNumber(member.cumulative_total), 0);
+    }
+
     const template = challenge.template_id ? getTemplateById(challenge.template_id) : null;
 
     return {
@@ -1131,6 +1174,9 @@ export class ChallengeService {
       // value is kept next to it.
       category: presentCategory(challenge.category),
       category_raw: (challenge.category as string | null) ?? null,
+      goal_scope: challenge.quest_type === 'collaborative' ? 'circle' : 'individual',
+      circle_total: circleTotal,
+      ...(challenge.quest_type === 'collaborative' && { goal_amount: challenge.collective_target ?? challenge.goal_amount }),
       creator_name: creator?.display_name || 'Unknown',
       creator_avatar: creator?.avatar_url || undefined,
       my_participation: this.presentParticipation(myParticipation, challenge),

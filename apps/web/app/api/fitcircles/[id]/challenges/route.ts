@@ -8,6 +8,8 @@ import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
 import { parseLenient, validationMessage } from '@/lib/validation/lenient-parse';
 
 const createChallengeSchema = z.object({
+  chat_draft_id: z.string().uuid().optional(),
+  goal_scope: z.enum(['individual', 'circle']).optional(),
   template_id: z.string().optional(),
   name: z.string().min(3).max(50),
   description: z.string().max(200).optional(),
