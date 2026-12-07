@@ -1484,6 +1484,14 @@
       "columns": [
         "user_id"
       ],
+      "name": "reward_claims_user_id_fkey",
+      "ref": "profiles",
+      "table": "reward_claims"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
       "name": "security_events_user_id_fkey",
       "ref": "profiles",
       "table": "security_events"
@@ -3651,6 +3659,24 @@
       "created_at",
       "updated_by",
       "updated_at"
+    ],
+    "reward_claims": [
+      "id",
+      "user_id",
+      "offer",
+      "placement",
+      "status",
+      "reward",
+      "local_day",
+      "ad_network",
+      "ad_unit_id",
+      "ssv_transaction_id",
+      "ssv_verified_at",
+      "client_completed_at",
+      "granted_at",
+      "expires_at",
+      "dedupe_key",
+      "created_at"
     ],
     "security_alert_state": [
       "signal",

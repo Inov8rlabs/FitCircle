@@ -42,8 +42,6 @@ const PENDING_RELATIONS: string[] = [
   'ai_gateway_credits',
   // 135_ga4_conversion_sends.sql (docs/GA4_SERVER_CONVERSIONS.md) — written, not applied yet.
   'ga4_conversion_sends',
-  // 140_reward_claims.sql (docs/REWARDED_PRO_SPEC.md §5) — written, not applied yet.
-  'reward_claims',
 ];
 
 const APP_DIR = join(__dirname, '..', '..', 'app');
