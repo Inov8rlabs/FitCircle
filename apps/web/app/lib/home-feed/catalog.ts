@@ -88,6 +88,13 @@ export const CATALOG: Readonly<Record<string, CatalogEntry>> = Object.freeze({
    * adds it, and only for clients that declare promo@1.
    */
   promo: entry('promo', 'promo', true),
+  /**
+   * "Watch a short video → Pro for today" (docs/REWARDED_PRO_SPEC.md §4). Only for clients
+   * that declare rewarded_offer@1, free users with an available offer (props from the
+   * context). Placed right under header/campaign, above hydration, via EXTRA_CARDS.
+   * Utility kind: the user's own unlock, not marketing density (G2/G3/G7/G8 don't count it).
+   */
+  rewarded_offer: entry('rewarded_offer', 'utility', true),
 });
 
 /**
@@ -97,6 +104,7 @@ export const CATALOG: Readonly<Record<string, CatalogEntry>> = Object.freeze({
 export const EXTRA_CARDS: ReadonlyArray<{ type: CardType; after: CardType }> = [
   { type: 'circle_chat', after: 'health_sync_banner' },
   { type: 'profile_completion', after: 'vitals' },
+  { type: 'rewarded_offer', after: 'campaign' },
 ];
 
 /**

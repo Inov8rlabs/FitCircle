@@ -205,6 +205,8 @@ export type NotificationType =
   // Transactional: free Pro (referral / complimentary) ends tomorrow, and has ended (docs/PRO_LIFECYCLE_PROMPTS.md; ProLifecyclePushService).
   | 'pro_expiring_reminder'
   | 'pro_expired'
+  // A rewarded Pro pass ends in ~3 hours (docs/REWARDED_PRO_SPEC.md §7; RewardedProService). Respects cap + quiet hours.
+  | 'pro_pass_ending'
   // Win-back ladder for lapsed users (docs/PUSH_NOTIFICATIONS.md §8.4; WinbackService). Copy in data.title/body.
   | 'winback_day3'
   | 'winback_day7'
@@ -325,6 +327,8 @@ export const TYPE_SCREEN_MAP: Record<NotificationType, NotificationScreen> = {
   // Shipped apps can only open Home from these; the Pro lifecycle card (with the paywall button) is on Home.
   pro_expiring_reminder: 'dashboard',
   pro_expired: 'dashboard',
+  // Home shows the pass chip + "Keep Pro".
+  pro_pass_ending: 'dashboard',
   // Win-back: food log (data.route = log_meal_camera for 1.1.0+), circle, Home, campaign (screen per send).
   winback_day3: 'food_log',
   winback_day7: 'circle_detail',
@@ -785,6 +789,8 @@ export const NOTIFICATION_TEMPLATES: Record<
     body: stripEmoji(String(data.body || 'Thanks for trying Pro. You can get it back anytime from your Home screen.')),
     category: 'journey',
   }),
+  // Rewarded Pro pass ending (copy in data.title / data.body from RewardedProService; journey toggle).
+  pro_pass_ending: (data) => prebuilt(data, 'Your Pro pass ends in 3 hours', 'Keep Fitzy plans and unlimited food AI. Tap to keep Pro.', 'journey'),
   // Win-back ladder: copy built from the user's real data by lib/journey/winback.ts (journey toggle).
   winback_day3: (data) => prebuilt(data, 'Log tonight in 2 taps', 'Snap your dinner and FitCircle does the counting.', 'journey'),
   winback_day7: (data) => prebuilt(data, 'Pick up where you left off', 'One log tonight gets your week going again.', 'journey'),

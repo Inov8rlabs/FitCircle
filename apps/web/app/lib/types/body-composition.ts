@@ -79,8 +79,11 @@ export interface EntitlementSubscription {
   productId: string | null;
   expiresAt: string | null;
   willRenew: boolean;
-  /** 'referral' = Pro time earned by inviting friends (docs/REFERRALS_SPEC.md). */
-  source?: 'store' | 'referral' | 'complimentary' | null;
+  /**
+   * 'referral' = Pro time earned by inviting friends (docs/REFERRALS_SPEC.md);
+   * 'rewarded_pass' = a Pro pass earned by watching a video (docs/REWARDED_PRO_SPEC.md §3.5).
+   */
+  source?: 'store' | 'referral' | 'complimentary' | 'rewarded_pass' | null;
   /** In a free trial right now (status 'trialing' with Pro access). ONBOARDING_V2 §3.2. */
   isTrial?: boolean;
   /** ISO-8601 end of the current free trial; null when not trialing. */
@@ -121,6 +124,8 @@ export interface EntitlementsResponse {
   allowances?: { foodScans: FoodScanAllowance; fitzy: FitzyAllowance };
   /** 1.1.5 user-scoped client switches (§1.3), from remote config meal_share_prompt / streak_save_offer. */
   clientConfig?: { mealSharePrompt: boolean; streakSaveOffer: boolean };
+  /** Rewarded Pro pass (docs/REWARDED_PRO_SPEC.md §3.5): the countdown chip. Always present; {active:false} otherwise. */
+  proPass?: { active: boolean; expiresAt?: string };
 }
 
 // ============================================================================

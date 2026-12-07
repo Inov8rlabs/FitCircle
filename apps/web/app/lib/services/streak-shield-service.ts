@@ -30,6 +30,7 @@ import { logIgnoredQueryError } from '@/lib/api/route-errors';
 
 import { trackServerEventInBackground } from '../analytics/amplitude-server';
 import { AnalyticsEvents, type ShieldGrantReason } from '../analytics/events.generated';
+import { effectiveTier } from '../rewards/pro-state';
 import { resolveShieldRules, type ShieldRules } from '../streaks/shield-rules';
 import { addDays, localToday } from '../streaks/streak-calculator';
 import {
@@ -39,8 +40,6 @@ import {
 } from '../streaks/streak-config';
 import { createAdminSupabase } from '../supabase-admin';
 import { StreakClaimError, CLAIM_ERROR_CODES } from '../types/streak-claiming';
-
-import { normalizeTier } from './entitlement-service';
 
 export type ShieldType = 'freeze' | 'milestone_shield' | 'purchased';
 
@@ -168,11 +167,12 @@ export class StreakShieldService {
     const supabase = createAdminSupabase();
     const { data, error: dataError } = await supabase
       .from('profiles')
-      .select('subscription_tier')
+      .select('subscription_tier, subscription_platform, subscription_product_id, subscription_expires_at')
       .eq('id', userId)
       .maybeSingle();
     logIgnoredQueryError('StreakShieldService.hasUnlimitedShields', dataError);
-    return normalizeTier(data?.subscription_tier) === 'premium';
+    // Ended rewarded Pro time is free immediately (REWARDED_PRO_SPEC §3.5).
+    return effectiveTier(data ?? null) === 'premium';
   }
 
   /**
@@ -805,7 +805,7 @@ export class StreakShieldService {
    * caller (IAP receipt / promo). Also capped. This method charges nothing:
    * never call it from a route on the strength of a client's say-so.
    */
-  static async creditPurchased(userId: string, count: number): Promise<number> {
+  static async creditPurchased(userId: string, count: number, reason: ShieldGrantReason = 'purchased'): Promise<number> {
     if (count <= 0) return 0;
     const supabase = createAdminSupabase();
     const inventory = await this.getInventory(userId);
@@ -823,7 +823,7 @@ export class StreakShieldService {
     if (error) throw error;
 
     await this.mirrorLegacyBalance(userId, inventory.available + credited, inventory.rules.maxBalance);
-    recordShieldGranted(userId, 'purchased', credited);
+    recordShieldGranted(userId, reason, credited);
     return credited;
   }
 

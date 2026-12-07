@@ -30,6 +30,11 @@ export interface WrapupSnapshot {
   /** Which round of the circle this was (docs/CIRCLE_ROUNDS_SPEC.md); absent = round 1. */
   round?: { number: number; name: string };
   delivery?: { at: string; emails: number; pushes: number; skipped: number };
+  /**
+   * Rewarded Pro (docs/REWARDED_PRO_SPEC.md §3.5): Pro days per round winner (user id → result),
+   * written when the round is finalized. granted false = a subscriber (badge only).
+   */
+  winner_rewards?: Record<string, { days: number; granted: boolean }>;
 }
 
 export interface WrapupResponse {
@@ -55,6 +60,8 @@ export interface WrapupResponse {
   seen: boolean;
   round_number: number;
   round_name: string | null;
+  /** The viewer won and earned Pro days (REWARDED_PRO_SPEC §3.5). Absent otherwise. */
+  winnerReward?: { type: 'pro_days'; days: number; granted: boolean };
 }
 
 export const fmtInt = (n: number): string => Math.round(n).toLocaleString('en-US');
@@ -141,7 +148,23 @@ export function wrapupFor(
     round_number: snap.round?.number ?? 1,
     // Only named for circles that have run more than one round.
     round_name: snap.round && snap.round.number >= 2 ? snap.round.name : null,
+    ...winnerRewardFor(snap, viewer),
   };
+}
+
+function winnerRewardFor(snap: WrapupSnapshot, viewer: string): { winnerReward?: WrapupResponse['winnerReward'] } {
+  const rewards = snap.winner_rewards;
+  if (!rewards) return {};
+  const hit = Object.entries(rewards).find(([id]) => id.toLowerCase() === viewer)?.[1];
+  return hit && hit.days > 0 ? { winnerReward: { type: 'pro_days', days: hit.days, granted: hit.granted === true } } : {};
+}
+
+/**
+ * Round winners for Pro days: everyone at rank 1 with a real, positive result (ties all win;
+ * a round where nobody moved has no winner).
+ */
+export function roundWinners(snap: Pick<WrapupSnapshot, 'standings'>): string[] {
+  return snap.standings.filter((s) => s.rank === 1 && typeof s.value === 'number' && s.value > 0).map((s) => s.user_id);
 }
 
 export function isSnapshot(v: unknown): v is WrapupSnapshot {

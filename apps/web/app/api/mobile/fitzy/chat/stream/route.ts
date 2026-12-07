@@ -5,10 +5,13 @@ import { parseFitzyContext } from '@/lib/fitzy/context';
 import { describeFitzyError, fitzyFail, readJson } from '@/lib/fitzy/http';
 import { checkIntegrity } from '@/lib/integrity/enforcement';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
+import { declaresRewarded, rewardContext } from '@/lib/rewards/http';
 import { enforceAbuseLimits } from '@/lib/security/abuse-limits';
 import { ConsentService } from '@/lib/services/consent-service';
 import { FitzyService, type FitzyStreamEvent } from '@/lib/services/fitzy-service';
 import { JourneyService } from '@/lib/services/journey-service';
+import { RewardedProService } from '@/lib/services/rewarded-pro-service';
+import { UpgradeRequiredError } from '@/lib/services/usage-service';
 import { runAfterResponse } from '@/lib/utils/after-response';
 import { safeParseLenient } from '@/lib/validation/lenient-parse';
 
@@ -91,9 +94,16 @@ export async function POST(request: NextRequest) {
       };
       // The 1.1.5 weekly refusal adds details {feature, used, limit, window, resetsAt}
       // (ENGAGEMENT_115_SPEC §3.3); the daily refusal frame is unchanged.
-      const sendError = (error: unknown) => {
+      // Rewarded Pro (REWARDED_PRO_SPEC §3.6): rewarded@1 clients get details (incl. details.rewarded)
+      // on a quota refusal when a "watch a video for N more messages" unlock is available.
+      const sendError = async (error: unknown) => {
         const d = describeFitzyError(error, 'mobile/fitzy/chat/stream');
-        write(frame('error', { code: d.code, message: d.message, ...(d.paywall ? { paywall: d.paywall } : {}), ...(d.details && (d.code === 'AI_CONSENT_REQUIRED' || d.details.window === 'week') ? { details: d.details } : {}) }));
+        let details = d.details && (d.code === 'AI_CONSENT_REQUIRED' || d.details.window === 'week') ? d.details : undefined;
+        if (error instanceof UpgradeRequiredError && declaresRewarded(request)) {
+          const rewarded = await RewardedProService.fitzyDetail(user.id, rewardContext(request));
+          if (rewarded) details = { ...(d.details ?? {}), rewarded };
+        }
+        write(frame('error', { code: d.code, message: d.message, ...(d.paywall ? { paywall: d.paywall } : {}), ...(details ? { details } : {}) }));
       };
 
       try {
@@ -112,7 +122,7 @@ export async function POST(request: NextRequest) {
           request.signal
         );
       } catch (error) {
-        sendError(error);
+        await sendError(error);
       } finally {
         close();
       }

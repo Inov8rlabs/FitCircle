@@ -120,6 +120,9 @@ const TYPE_CATEGORY_MAP: Record<string, NotificationCategory> = {
   // Transactional (docs/PRO_LIFECYCLE_PROMPTS.md): free Pro ending / ended — see TRANSACTIONAL_TYPES.
   pro_expiring_reminder: 'journey',
   pro_expired: 'journey',
+  // Rewarded Pro pass ending (docs/REWARDED_PRO_SPEC.md §7): NOT transactional — the journey toggle,
+  // the daily cap and quiet hours all apply.
+  pro_pass_ending: 'journey',
 
   // Win-back ladder for lapsed users (docs/PUSH_NOTIFICATIONS.md §8.4) — the journey toggle silences it.
   winback_day3: 'journey',

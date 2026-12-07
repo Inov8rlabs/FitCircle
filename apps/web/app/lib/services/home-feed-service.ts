@@ -271,6 +271,7 @@ export class HomeFeedService {
         now,
         wantChat: support.has('circle_chat'),
         wantProfileCompletion: support.has('profile_completion'),
+        wantRewarded: support.has('rewarded_offer'),
       }),
       areRulesEnabled() ? softly(() => this.loadRules(), RULES_LOAD_TIMEOUT_MS) : Promise.resolve([] as FeedRule[]),
       promoRound,

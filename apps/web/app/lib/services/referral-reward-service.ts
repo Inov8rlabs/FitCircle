@@ -233,7 +233,7 @@ export class ReferralRewardService {
     const supabase = createAdminSupabase();
     const { data: profile } = await supabase.from('profiles').select(PROFILE_FIELDS).eq('id', userId).maybeSingle();
     if (profile && ComplimentaryGrantService.hasStoreSubscription(profile)) return;
-    const best = await ComplimentaryGrantService.activeGrant(userId);
-    if (best) await ComplimentaryGrantService.applyToProfile(userId, best);
+    // Best of the active grants and any running rewarded Pro time (REWARDED_PRO_SPEC §3.5).
+    await ComplimentaryGrantService.pinBest(userId);
   }
 }

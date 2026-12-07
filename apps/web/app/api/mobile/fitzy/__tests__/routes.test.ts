@@ -335,3 +335,52 @@ describe('1.1.5 weekly free Fitzy (ENGAGEMENT_115_SPEC §3)', () => {
     expect(db.rows('fitzy_message_log')).toEqual([expect.objectContaining({ tier: 'pro' })]);
   });
 });
+
+describe('Rewarded Pro: details.rewarded on the Fitzy limit (REWARDED_PRO_SPEC §3.6)', () => {
+  const withFeatures = (url: string, features: string | null, body: unknown) =>
+    new NextRequest(`https://www.fitcircle.ai${url}`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer user:${FREE}`,
+        'content-type': 'application/json',
+        'x-client-timezone': 'UTC',
+        ...(features ? { 'x-client-features': features } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  const REWARDED = { offer: 'fitzy_messages', count: 10, available: true, cta: 'Watch a video for 10 more messages' };
+
+  beforeEach(() => {
+    db.rows('remote_config_defaults').length = 0; // 0/day: first message is refused
+    resetRemoteConfigCache();
+  });
+
+  it('old /chat: rewarded@1 clients get details.rewarded; others keep the old details', async () => {
+    const rewarded = await legacyChat(withFeatures('/api/mobile/fitzy/chat', 'icon_keys,rewarded@1', { messages: [{ role: 'user', content: 'hi' }] }));
+    expect(rewarded.status).toBe(429);
+    const body = await rewarded.json();
+    expect(body.error.code).toBe('UPGRADE_REQUIRED');
+    expect(body.error.details).toMatchObject({ feature: 'fitzy_unlimited', used: 0, limit: 0, rewarded: REWARDED });
+
+    const old = await (await legacyChat(withFeatures('/api/mobile/fitzy/chat', 'icon_keys', { messages: [{ role: 'user', content: 'hi' }] }))).json();
+    expect(old.error.details).not.toHaveProperty('rewarded');
+    expect(Object.keys(old.error.details).sort()).toEqual(['feature', 'limit', 'paywall', 'used']);
+  });
+
+  it('stream: rewarded@1 → error frame carries details.rewarded; old clients get the unchanged frame', async () => {
+    const { events } = await sse(await streamChat(withFeatures('/api/mobile/fitzy/chat/stream', 'rewarded@1', { message: 'hi' })));
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ event: 'error', data: { code: 'UPGRADE_REQUIRED', details: { rewarded: REWARDED } } });
+
+    const old = await sse(await streamChat(withFeatures('/api/mobile/fitzy/chat/stream', null, { message: 'hi' })));
+    expect(Object.keys(old.events[0].data).sort()).toEqual(['code', 'message', 'paywall']);
+  });
+
+  it('no unlock left today → details.rewarded absent even for rewarded@1', async () => {
+    db.rows('remote_config_defaults').push({ config_key: 'rewarded_fitzy_max_per_day', value: 0, updated_by: null, updated_at: '2026-11-01T00:00:00Z' });
+    resetRemoteConfigCache();
+    const body = await (await legacyChat(withFeatures('/api/mobile/fitzy/chat', 'rewarded@1', { messages: [{ role: 'user', content: 'hi' }] }))).json();
+    expect(body.error.code).toBe('UPGRADE_REQUIRED');
+    expect(body.error.details).not.toHaveProperty('rewarded');
+  });
+});

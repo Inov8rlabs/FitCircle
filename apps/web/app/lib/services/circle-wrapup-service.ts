@@ -19,6 +19,7 @@ import {
   isSnapshot,
   rankStandings,
   roundTitle,
+  roundWinners,
   wrapupFor,
   type WrapupResponse,
   type WrapupSnapshot,
@@ -35,6 +36,7 @@ import { createAdminSupabase } from '@/lib/supabase-admin';
 import { CircleService } from './circle-service';
 import { CircleStepsLeaderboardService, showsProgress } from './circle-steps-leaderboard-service';
 import { NotificationOrchestrator } from './notification-orchestrator';
+import { RewardedProService } from './rewarded-pro-service';
 
 type Row = Record<string, any>;
 
@@ -145,8 +147,12 @@ export class CircleWrapupService {
     const zones = await this.memberZones(circleId);
     if (!endedEverywhere(days.last_day, zones, opts.now ?? new Date())) return { circleId, outcome: 'not_ended' };
 
-    const snapshot = await this.computeSnapshot(circle, new Date());
-    if (!snapshot) return { circleId, outcome: 'too_small' };
+    const computed = await this.computeSnapshot(circle, new Date());
+    if (!computed) return { circleId, outcome: 'too_small' };
+    // Winner Pro days (REWARDED_PRO_SPEC §3.5): idempotent per (circle, round, user), never throws.
+    const winners = roundWinners(computed);
+    const winnerRewards = winners.length ? await RewardedProService.grantWinners(circleId, computed.round?.number ?? 1, winners) : {};
+    const snapshot: WrapupSnapshot = Object.keys(winnerRewards).length ? { ...computed, winner_rewards: winnerRewards } : computed;
 
     // Re-read metadata so a concurrent writer's keys survive.
     const { data: fresh } = await db.from('fitcircles').select('metadata').eq('id', circleId).maybeSingle();

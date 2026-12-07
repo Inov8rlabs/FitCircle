@@ -23,6 +23,7 @@ export class FakeDb {
   remote_config_changes: Row[] = [];
   user_attribution: Row[] = [];
   experiment_assignments: Row[] = [];
+  reward_claims: Row[] = [];
   private seq = 0;
   nextId(): string {
     this.seq += 1;
@@ -66,6 +67,8 @@ export class FakeDb {
         return this.user_attribution;
       case 'experiment_assignments':
         return this.experiment_assignments;
+      case 'reward_claims':
+        return this.reward_claims;
       default:
         throw new Error(`FakeDb: unknown table ${table}`);
     }
@@ -80,6 +83,8 @@ class FakeQuery implements PromiseLike<any> {
   private insertRow: Row | null = null;
   private patch: Row | null = null;
   private countMode = false;
+  /** `.select()` chained after insert/update: return the affected rows (reward_claims only). */
+  private returning = false;
 
   constructor(
     private db: FakeDb,
@@ -94,6 +99,7 @@ class FakeQuery implements PromiseLike<any> {
 
   select(_cols?: string, opts?: { count?: string; head?: boolean }) {
     if (opts?.count) this.countMode = true;
+    if (this.op !== 'select') this.returning = true;
     return this;
   }
 
@@ -201,11 +207,25 @@ class FakeQuery implements PromiseLike<any> {
           this.db.complimentary_grants.push(stored);
           return { data: stored, error: null };
         }
+        if (this.table === 'reward_claims') {
+          const clash = this.db.reward_claims.some(
+            (r) => r.id === row.id || (row.ssv_transaction_id != null && r.ssv_transaction_id === row.ssv_transaction_id) || (row.dedupe_key != null && r.dedupe_key === row.dedupe_key)
+          );
+          if (clash) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
+          const stored = { created_at: new Date().toISOString(), ...row };
+          this.db.reward_claims.push(stored);
+          return { data: { ...stored }, error: null };
+        }
         throw new Error(`FakeDb: insert not supported on ${this.table}`);
       }
       case 'update': {
-        for (const row of this.filtered()) Object.assign(row, this.patch);
-        return { data: null, error: null };
+        const rows = this.filtered();
+        if (this.table === 'reward_claims' && this.patch?.ssv_transaction_id != null) {
+          const taken = this.db.reward_claims.some((r) => !rows.includes(r) && r.ssv_transaction_id === this.patch!.ssv_transaction_id);
+          if (taken) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
+        }
+        for (const row of rows) Object.assign(row, this.patch);
+        return { data: this.returning && this.table === 'reward_claims' ? rows.map((r) => ({ ...r })) : null, error: null };
       }
       case 'delete': {
         if (this.table === 'subscription_events') {

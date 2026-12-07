@@ -7,9 +7,10 @@
  * created_at and subscription tier cost nothing extra.
  */
 import type { CampaignRow } from '@/lib/campaigns/model';
+import { effectiveTier, type ProfileSubscriptionFields } from '@/lib/rewards/pro-state';
+import type { RewardedCardProps } from '@/lib/rewards/types';
 import { CampaignService, featuredCampaign, viewerToday } from '@/lib/services/campaign-service';
 import { ChatInboxService, type ChatInbox } from '@/lib/services/chat-inbox-service';
-import { normalizeTier } from '@/lib/services/entitlement-service';
 import { FeatureFlagService } from '@/lib/services/feature-flag-service';
 import { ProfileCompletionService } from '@/lib/services/profile-completion-service';
 import { VitalsService } from '@/lib/services/vitals-service';
@@ -91,6 +92,8 @@ export interface ContextLoaders {
   chatUnread?(userId: string): Promise<ChatUnreadHint>;
   /** Profile completion (only called for clients that declare profile_completion). */
   profileCompletion?(profile: FeedProfile, now: Date): Promise<ProfileCompletionFeedHint>;
+  /** Rewarded offer card props, null = no offer (only called for clients that declare rewarded_offer@1). */
+  rewardedOffer?(profile: FeedProfile, info: FeedRequestInfo, now: Date): Promise<RewardedCardProps | null>;
 }
 
 /** /chats inbox → the circle_chat card hint. Pure. */
@@ -148,6 +151,9 @@ export const defaultContextLoaders: ContextLoaders = {
     return chatUnreadHint(await ChatInboxService.listChats(userId));
   },
   profileCompletion: (profile, now) => ProfileCompletionService.feedHint(profile, now),
+  // Lazy: the rewards service pulls in the grant / usage services.
+  rewardedOffer: (profile, info, now) =>
+    import('@/lib/services/rewarded-pro-service').then(({ RewardedProService }) => RewardedProService.feedCard(profile, info, now)),
 };
 
 // ---------------------------------------------------------------------------
@@ -240,13 +246,14 @@ export function daysSince(createdAt: unknown, now: Date): number | null {
 
 export function proFromProfile(profile: FeedProfile): boolean | null {
   if (!('subscription_tier' in profile)) return null;
-  return normalizeTier(profile.subscription_tier) === 'premium';
+  // Ended rewarded Pro time is free immediately (REWARDED_PRO_SPEC §3.5).
+  return effectiveTier(profile as ProfileSubscriptionFields) === 'premium';
 }
 
 export async function buildFeedContext(
   profile: FeedProfile,
   info: FeedRequestInfo,
-  opts: { loaders?: ContextLoaders; now?: Date; timeoutMs?: number; wantChat?: boolean; wantProfileCompletion?: boolean } = {}
+  opts: { loaders?: ContextLoaders; now?: Date; timeoutMs?: number; wantChat?: boolean; wantProfileCompletion?: boolean; wantRewarded?: boolean } = {}
 ): Promise<FeedContext> {
   const loaders = opts.loaders ?? defaultContextLoaders;
   const now = opts.now ?? new Date();
@@ -257,7 +264,8 @@ export async function buildFeedContext(
 
   const chatLoader = loaders.chatUnread;
   const completionLoader = loaders.profileCompletion;
-  const [campaign, referralProgramEnabled, subscriptionsEnabled, circleCount, checkedInToday, waterMl, chatUnread, profileCompletion] = await Promise.all([
+  const rewardedLoader = loaders.rewardedOffer;
+  const [campaign, referralProgramEnabled, subscriptionsEnabled, circleCount, checkedInToday, waterMl, chatUnread, profileCompletion, rewardedOffer] = await Promise.all([
     softly(() => loaders.campaign(profile, timezone), t),
     softly(() => loaders.referralProgramEnabled(profile), t),
     softly(() => loaders.subscriptionsEnabled(profile), t),
@@ -266,6 +274,7 @@ export async function buildFeedContext(
     softly(() => loaders.waterTodayMl(userId, timezone, profile), t),
     opts.wantChat && chatLoader ? softly(() => chatLoader.call(loaders, userId), t) : Promise.resolve(null),
     opts.wantProfileCompletion && completionLoader ? softly(() => completionLoader.call(loaders, profile, now), t) : Promise.resolve(null),
+    opts.wantRewarded && rewardedLoader ? softly(() => rewardedLoader.call(loaders, profile, info, now), t) : Promise.resolve(null),
   ]);
 
   const isPro = proFromProfile(profile);
@@ -292,5 +301,6 @@ export async function buildFeedContext(
     adsEligible: isPro === null ? null : !isPro,
     ...(opts.wantChat ? { chatUnread } : {}),
     ...(opts.wantProfileCompletion ? { profileCompletion } : {}),
+    ...(opts.wantRewarded ? { rewardedOffer } : {}),
   };
 }

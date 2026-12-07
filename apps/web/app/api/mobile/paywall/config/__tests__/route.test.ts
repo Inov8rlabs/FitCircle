@@ -147,4 +147,51 @@ describe('GET /api/mobile/paywall/config', () => {
       expect((await call()).body.data.trialTimeline).toBe(true);
     });
   });
+  describe('Rewarded Pro (REWARDED_PRO_SPEC §3.7): rewardedOption + skipAllowed for rewarded@1 only', () => {
+    const OPTION = { offer: 'pro_pass', hours: 24, available: true, cta: 'Watch a video — Pro free for 24 hours' };
+    const signedIn = () => {
+      vi.mocked(verifyMobileAuth).mockResolvedValue({ id: USER });
+      db.seed('profiles', [{ id: USER, created_at: new Date().toISOString(), timezone: 'America/New_York', subscription_tier: 'free' }]);
+    };
+
+    it('old clients: exactly the three fields, even signed in', async () => {
+      signedIn();
+      const { body } = await call({ authorization: 'Bearer t', 'x-client-features': 'icon_keys,promo@1' });
+      expect(Object.keys(body.data).sort()).toEqual(['badgePlan', 'defaultPlan', 'trialTimeline']);
+    });
+
+    it('free user, rewarded@1 → video option available, hard paywall (skipAllowed false)', async () => {
+      signedIn();
+      const { body } = await call({ authorization: 'Bearer t', 'x-client-features': 'icon_keys,rewarded@1' });
+      expect(body.data).toEqual({ defaultPlan: 'annual', badgePlan: 'annual', trialTimeline: true, rewardedOption: OPTION, skipAllowed: false });
+    });
+
+    it('onboarding_paywall_skip_allowed = 1 → skipAllowed true', async () => {
+      signedIn();
+      db.seed('remote_config_defaults', [def('onboarding_paywall_skip_allowed', 1)]);
+      expect((await call({ authorization: 'Bearer t', 'x-client-features': 'rewarded@1' })).body.data).toMatchObject({ rewardedOption: OPTION, skipAllowed: true });
+    });
+
+    it('rewarded ads off → option unavailable and skip allowed (never trapped)', async () => {
+      signedIn();
+      db.seed('remote_config_defaults', [def('rewarded_ads_enabled', 0)]);
+      expect((await call({ authorization: 'Bearer t', 'x-client-features': 'rewarded@1' })).body.data).toMatchObject({
+        rewardedOption: { offer: 'pro_pass', available: false, reason: 'disabled' },
+        skipAllowed: true,
+      });
+    });
+
+    it('signed out rewarded@1 → unavailable + skip allowed', async () => {
+      expect((await call({ 'x-client-features': 'rewarded@1' })).body.data).toMatchObject({ rewardedOption: { available: false }, skipAllowed: true });
+    });
+
+    it('Pro (store) user → has_pro, skip allowed', async () => {
+      vi.mocked(verifyMobileAuth).mockResolvedValue({ id: USER });
+      db.seed('profiles', [{ id: USER, created_at: new Date().toISOString(), subscription_tier: 'premium', subscription_status: 'active', subscription_platform: 'app_store', subscription_expires_at: '2099-01-01T00:00:00Z' }]);
+      expect((await call({ authorization: 'Bearer t', 'x-client-features': 'rewarded@1' })).body.data).toMatchObject({
+        rewardedOption: { available: false, reason: 'has_pro' },
+        skipAllowed: true,
+      });
+    });
+  });
 });

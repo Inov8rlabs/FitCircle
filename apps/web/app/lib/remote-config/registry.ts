@@ -283,6 +283,90 @@ export const REMOTE_CONFIG_REGISTRY = {
     description:
       'on = the nightly circle-daily-summary cron writes a daily_summary chat post ("2 of 6 checked in today") into each circle with a check-in (pre-1.1.5 behaviour). off = no chat post; the bundled circle_daily_summary push still goes out. Already-stored posts are untouched (1.1.5 apps hide them, older apps still show them). Resolved without a user (only the admin default applies).',
   },
+  // Rewarded Pro (docs/REWARDED_PRO_SPEC.md §1): rewarded videos that unlock a Pro pass, Fitzy
+  // messages or a streak shield, plus Pro days for circle-round winners. Served to the apps only
+  // through GET /api/mobile/rewards, paywall config rewardedOption/skipAllowed, the rewarded_offer@1
+  // feed card and Fitzy details.rewarded — and only to clients that declare rewarded@1.
+  rewarded_ads_enabled: {
+    type: 'int',
+    default: 1,
+    min: 0,
+    max: 1,
+    unit: 'switch (0/1)',
+    description: 'Master switch for rewarded videos. 0 = no rewarded offer anywhere (rewards endpoint, feed card, Fitzy limit, paywall), and the onboarding paywall shows "Later" again. Winner Pro days are separate (winner_pro_days).',
+  },
+  rewarded_pro_pass_hours: {
+    type: 'int',
+    default: 24,
+    min: 1,
+    max: 168,
+    unit: 'hours',
+    description: 'Length of one rewarded Pro pass. A pass claimed while one is running extends it from its current end.',
+  },
+  rewarded_pro_pass_window_days: {
+    type: 'int',
+    default: 7,
+    min: 0,
+    max: 60,
+    unit: 'days since signup',
+    description: 'Pro passes are offered while days since signup < this (0 = never). After it, the feed card offers Fitzy messages (or a shield) instead.',
+  },
+  rewarded_pro_pass_max_per_day: {
+    type: 'int',
+    default: 1,
+    min: 0,
+    max: 5,
+    unit: 'passes per local day',
+    description: 'Pro pass claims per user-local day (X-Client-Timezone, else the profile timezone).',
+  },
+  rewarded_fitzy_messages: {
+    type: 'int',
+    default: 10,
+    min: 1,
+    max: 100,
+    unit: 'messages',
+    description: 'Extra free Fitzy messages one video unlocks. They add to the free allowance for the rest of the local day (weekly mode: the rest of the local week).',
+  },
+  rewarded_fitzy_max_per_day: {
+    type: 'int',
+    default: 2,
+    min: 0,
+    max: 10,
+    unit: 'unlocks per local day',
+    description: 'Fitzy message unlocks per user-local day. 0 = never offered.',
+  },
+  rewarded_shield_max_per_week: {
+    type: 'int',
+    default: 1,
+    min: 0,
+    max: 7,
+    unit: 'shields per 7 days',
+    description: 'Streak shields earnable by video per rolling 7 days (0 = never offered). The shield bank max (streak_shield_max_balance) still applies.',
+  },
+  rewarded_require_ssv: {
+    type: 'int',
+    default: 0,
+    min: 0,
+    max: 1,
+    unit: 'switch (0/1)',
+    description: '1 = grant only after AdMob server-side verification (SSV) reaches /api/ads/admob-ssv (the client polls). 0 = trust the client reward callback too; SSV is still recorded when it arrives.',
+  },
+  onboarding_paywall_skip_allowed: {
+    type: 'int',
+    default: 0,
+    min: 0,
+    max: 1,
+    unit: 'switch (0/1)',
+    description: 'rewarded@1 clients only: 0 = hard onboarding paywall (free trial or a video, no "Later"); 1 = also show "Later". Always treated as 1 when rewarded ads are off or the video option is unavailable, so nobody is trapped.',
+  },
+  winner_pro_days: {
+    type: 'int',
+    default: 7,
+    min: 0,
+    max: 31,
+    unit: 'days',
+    description: 'Pro days granted to each winner of a finished circle round (0 = off). Extends running free Pro; skipped for subscribers and trials (they keep the badge only).',
+  },
 } as const satisfies Record<string, RemoteConfigKeyDef>;
 
 /**

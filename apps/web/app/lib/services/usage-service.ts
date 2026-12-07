@@ -8,6 +8,8 @@ import { recordSecurityEvent } from '@/lib/security/security-events';
 import { TIER_LIMITS, LEGACY_LIMITS } from '../config/tier-limits';
 import { trialEligibleFromProfile } from '../entitlements/trial-eligibility';
 import { RemoteConfigService } from '../remote-config/service';
+import { effectiveTier } from '../rewards/pro-state';
+import { fitzyBonusSince } from '../rewards/store';
 import { createAdminSupabase } from '../supabase-admin';
 import {
   allowanceTimezone,
@@ -519,7 +521,10 @@ export class UsageService {
       const week = localWeekWindow(tz);
       const used = await this.countFreeFitzySince(userId, week.start);
       if (used >= weekly) {
-        throw new UpgradeRequiredError('fitzy_unlimited', used, weekly, profile.trialEligible, await TrialConfig.days(userId), {
+        // Messages unlocked by rewarded videos this week extend the weekly allowance (REWARDED_PRO_SPEC §3.5).
+        const bonus = await fitzyBonusSince(userId, week.start);
+        if (used < weekly + bonus) return { tier, context: null };
+        throw new UpgradeRequiredError('fitzy_unlimited', used, weekly + bonus, profile.trialEligible, await TrialConfig.days(userId), {
           window: 'week',
           resetsAt: week.resetsAt.toISOString(),
         });
@@ -528,12 +533,42 @@ export class UsageService {
     }
     const limit = await this.freeFitzyLimit(userId, profile.signupAt);
     if (usedToday >= limit) {
+      // Rewarded videos (REWARDED_PRO_SPEC §3.5): effective limit = daily limit + messages unlocked
+      // today (user-local day), counted against the free messages sent since local midnight.
+      // Only read once the base limit is used up, so the common path costs nothing extra.
+      const tz = allowanceTimezone(await this.requestTimezone(), profile.timezone);
+      const day = localDayWindow(tz);
+      const bonus = await fitzyBonusSince(userId, day.start);
+      if (bonus > 0) {
+        const usedLocal = await this.countFreeFitzySince(userId, day.start);
+        if (usedLocal < limit + bonus) return { tier, context: null };
+        throw new UpgradeRequiredError('fitzy_unlimited', usedLocal, limit + bonus, profile.trialEligible, await TrialConfig.days(userId), {
+          window: 'day',
+          resetsAt: day.resetsAt.toISOString(),
+        });
+      }
       throw new UpgradeRequiredError('fitzy_unlimited', usedToday, limit, profile.trialEligible, await TrialConfig.days(userId), {
         window: 'day',
         resetsAt: nextUtcMidnight().toISOString(),
       });
     }
     return { tier, context: null };
+  }
+
+  /** Is free Fitzy metered right now (the fitzy_unlimited gate is live)? A rewarded Fitzy unlock is pointless otherwise. */
+  static fitzyMetered(): Promise<boolean> {
+    return this.isGateLive('fitzy_unlimited');
+  }
+
+  /** Fitzy messages unlocked by rewarded videos today (user-local day; request zone, else profile zone). Never throws. */
+  static async fitzyBonusToday(userId: string, requestTz?: string | null): Promise<number> {
+    try {
+      const profile = await this.getProfileForGate(userId);
+      const tz = allowanceTimezone(requestTz !== undefined ? requestTz : await this.requestTimezone(), profile.timezone);
+      return await fitzyBonusSince(userId, localDayWindow(tz).start);
+    } catch {
+      return 0;
+    }
   }
 
   /**
@@ -560,13 +595,23 @@ export class UsageService {
   private static async freeFitzyWindow(userId: string, requestTz?: string | null): Promise<FitzyAllowance> {
     const profile = await this.getProfileForGate(userId);
     const weekly = await this.freeFitzyWeekly(userId, profile.signupAt).catch(() => 0);
+    const tz = allowanceTimezone(requestTz !== undefined ? requestTz : await this.requestTimezone(), profile.timezone);
     if (weekly > 0) {
-      const tz = allowanceTimezone(requestTz !== undefined ? requestTz : await this.requestTimezone(), profile.timezone);
       const week = localWeekWindow(tz);
-      const used = await this.countFreeFitzySince(userId, week.start);
-      return fitzyAllowanceFrom({ window: 'week', limit: weekly, used, resetsAt: week.resetsAt });
+      const [used, bonus] = await Promise.all([this.countFreeFitzySince(userId, week.start), fitzyBonusSince(userId, week.start)]);
+      return fitzyAllowanceFrom({ window: 'week', limit: weekly + bonus, used, resetsAt: week.resetsAt });
     }
-    const [used, limit] = await Promise.all([this.countToday('fitzy_message_log', userId), this.freeFitzyLimit(userId, profile.signupAt)]);
+    const day = localDayWindow(tz);
+    const [used, limit, bonus] = await Promise.all([
+      this.countToday('fitzy_message_log', userId),
+      this.freeFitzyLimit(userId, profile.signupAt),
+      fitzyBonusSince(userId, day.start),
+    ]);
+    if (bonus > 0) {
+      // Same accounting as assertFitzyQuota: free messages since local midnight vs limit + today's unlocks.
+      const usedLocal = await this.countFreeFitzySince(userId, day.start);
+      return fitzyAllowanceFrom({ window: 'day', limit: limit + bonus, used: usedLocal, resetsAt: day.resetsAt });
+    }
     return fitzyAllowanceFrom({ window: 'day', limit, used, resetsAt: nextUtcMidnight() });
   }
 
@@ -661,13 +706,13 @@ export class UsageService {
     const supabase = createAdminSupabase();
     const { data, error: dataError } = await supabase
       .from('profiles')
-      .select('subscription_tier, subscription_platform, trial_started_at, created_at, onboarding_completed, timezone')
+      .select('subscription_tier, subscription_platform, subscription_product_id, subscription_expires_at, trial_started_at, created_at, onboarding_completed, timezone')
       .eq('id', userId)
       .maybeSingle();
     logIgnoredQueryError('UsageService.getProfileForGate', dataError);
-    const raw = data?.subscription_tier;
     return {
-      tier: raw === 'premium' || raw === 'enterprise' ? 'premium' : 'free',
+      // Ended rewarded Pro time is free immediately (REWARDED_PRO_SPEC §3.5).
+      tier: effectiveTier(data ?? null),
       trialEligible: trialEligibleFromProfile(data ?? null),
       signupAt: typeof data?.created_at === 'string' ? data.created_at : null,
       onboardingCompleted: typeof data?.onboarding_completed === 'boolean' ? data.onboarding_completed : null,
@@ -679,12 +724,11 @@ export class UsageService {
     const supabase = createAdminSupabase();
     const { data, error: dataError } = await supabase
       .from('profiles')
-      .select('subscription_tier')
+      .select('subscription_tier, subscription_platform, subscription_product_id, subscription_expires_at')
       .eq('id', userId)
       .maybeSingle();
     logIgnoredQueryError('UsageService.getTier', dataError);
-    const raw = data?.subscription_tier;
-    return raw === 'premium' || raw === 'enterprise' ? 'premium' : 'free';
+    return effectiveTier(data ?? null);
   }
 
   /** A gate is "live" once 077 flips it to premium; missing/dark rows are not. */

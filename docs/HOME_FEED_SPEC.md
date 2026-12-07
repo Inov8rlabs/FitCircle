@@ -69,6 +69,7 @@ Each card keeps its existing self-gating on the client (e.g. campaign card hides
 | `native_ad` | FitCircleNativeAdView | native ad | client still enforces ads eligibility |
 | `charts` | chartsSection | charts | |
 | `profile_completion` | — (1.2.0+) | — (1.2.0+) | added 2026-11-02, docs/PROFILE_COMPLETION_CARD_SPEC.md: only for clients that declare `profile_completion@1`; `props` = completion status; placed right after `vitals`; never in the first 3 (guardrail G10); dismiss = 7-day snooze |
+| `rewarded_offer` | — (rewarded build) | — (rewarded build) | added 2026-12-05, docs/REWARDED_PRO_SPEC.md §4: only for clients that declare `rewarded_offer@1`; free users with an available rewarded offer (Pro / a running pass / caps / `rewarded_ads_enabled=0` → no card); `props` = {offer, title, body, cta, reward}; `dismissible: true` (hidden until the next local day, client-side); placed right after `header`/`campaign`, before `hydration`; utility kind (not counted by the promo guardrails) |
 
 ## 4. Default layout (also the clients' built-in fallback)
 

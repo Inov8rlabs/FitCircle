@@ -6,6 +6,7 @@ import { ProLifecyclePushService } from '@/lib/services/pro-lifecycle-push-servi
 import { ReferralInviteService } from '@/lib/services/referral-invite-service';
 import { ReferralRewardService } from '@/lib/services/referral-reward-service';
 import { ReferralService } from '@/lib/services/referral-service';
+import { RewardedProService } from '@/lib/services/rewarded-pro-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { verifyCronSecret, createAdminSupabase } from '@/lib/utils/api-auth';
 
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
   try {
     const { data: expired } = await supabase
       .from('profiles')
-      .select('id')
+      .select('id, subscription_product_id, subscription_expires_at')
       .eq('subscription_platform', 'promotional')
       .neq('subscription_tier', 'free')
       .not('subscription_expires_at', 'is', null)
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest) {
     let ended = 0;
     const endedPushes: Array<{ userId: string; outcome: string }> = [];
     const pushDryRun = ['1', 'true', 'yes'].includes((request.nextUrl.searchParams.get('dryRun') ?? '').toLowerCase());
-    for (const row of (expired ?? []) as Array<{ id: string }>) {
+    for (const row of (expired ?? []) as Array<{ id: string; subscription_product_id?: string | null; subscription_expires_at?: string | null }>) {
       try {
         try {
           // A store purchase we never heard about wins; otherwise hold/downgrade.
@@ -94,6 +95,12 @@ export async function GET(request: NextRequest) {
           }
         }
         ended++;
+        // A rewarded video pass ended (REWARDED_PRO_SPEC §6.7): server Pro Pass Expired (deduped with the lazy path).
+        // holdIfGranted keeps running rewarded time, and notifyExpired skips users with no grant, so
+        // passes never get the generic "your free Pro ended" push.
+        if (row.subscription_product_id === 'rewarded_pass' && row.subscription_expires_at) {
+          RewardedProService.recordPassExpired(row.id, row.subscription_expires_at);
+        }
         const push = await ProLifecyclePushService.notifyExpired(row.id, { dryRun: pushDryRun });
         if (push) endedPushes.push({ userId: row.id, outcome: push.outcome });
       } catch (err: any) {

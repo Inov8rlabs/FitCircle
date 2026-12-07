@@ -36,6 +36,8 @@ export const TRANSACTIONAL_AUDIENCE_TYPES: ReadonlySet<NotificationType> = new S
   'trial_ending_reminder',
   'pro_expiring_reminder',
   'pro_expired',
+  // Pro status (REWARDED_PRO_SPEC §7): not gated by lifecycle stage; cap + quiet hours still apply.
+  'pro_pass_ending',
   'referral_reward_earned',
   'referral_reward_banked',
   'referral_lifetime',

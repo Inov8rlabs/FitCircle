@@ -35,6 +35,7 @@ const LOGGING_MAPPERS: Record<string, string> = {
   feedFailFrom: 'app/lib/home-feed/http.ts',
   remoteConfigFailFrom: 'app/lib/remote-config/http.ts',
   fitzyFail: 'app/lib/fitzy/http.ts',
+  rewardFailFrom: 'app/lib/rewards/http.ts',
   describeFitzyError: 'app/lib/fitzy/http.ts',
   challengeErrorResponse: 'app/lib/http/circle-challenge-errors.ts',
   unhandledChallengeError: 'app/lib/http/circle-challenge-errors.ts',

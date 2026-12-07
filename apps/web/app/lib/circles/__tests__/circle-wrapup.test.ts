@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { compactNumber, dateRangeLabel, rankStandings, wrapupFor, type WrapupSnapshot } from '../circle-wrapup';
+import { compactNumber, dateRangeLabel, rankStandings, roundWinners, wrapupFor, type WrapupSnapshot } from '../circle-wrapup';
 import { circleWrapupEmail, finishMessage } from '@/lib/email/circle-wrapup-email';
 
 const row = (display_name: string, value: number | null) => ({ display_name, value, user_id: display_name.toLowerCase(), avatar_url: null, days_goal_met: null });
@@ -68,5 +68,25 @@ describe('circleWrapupEmail', () => {
     expect(email.html).toContain('1 Main St');
     expect(email.text).toContain('1. Sandy Shivoham: 500,000 steps');
     expect(email.text).toContain('You finished 2nd of 3');
+  });
+});
+
+describe('winner Pro days (REWARDED_PRO_SPEC §3.5)', () => {
+  it('winners = rank 1 with a positive result (ties all win; nobody moved → no winner)', () => {
+    expect(roundWinners(snap)).toEqual(['A']);
+    const tie = { standings: [{ ...snap.standings[0] }, { ...snap.standings[1], rank: 1, value: 500000 }, snap.standings[2]] };
+    expect(roundWinners(tie)).toEqual(['A', 'B']);
+    expect(roundWinners({ standings: snap.standings.map((s) => ({ ...s, rank: 1, value: 0 })) })).toEqual([]);
+    expect(roundWinners({ standings: snap.standings.map((s) => ({ ...s, rank: 1, value: null })) })).toEqual([]);
+  });
+
+  it('winnerReward only for the viewer who won; absent for everyone else and for old snapshots', () => {
+    const withRewards: WrapupSnapshot = { ...snap, winner_rewards: { A: { days: 7, granted: true } } };
+    expect(wrapupFor({ id: 'c1', name: 'Nov', type: 'step_count' }, withRewards, 'a', false).winnerReward).toEqual({ type: 'pro_days', days: 7, granted: true });
+    expect(wrapupFor({ id: 'c1', name: 'Nov', type: 'step_count' }, withRewards, 'b', false)).not.toHaveProperty('winnerReward');
+    expect(wrapupFor({ id: 'c1', name: 'Nov', type: 'step_count' }, snap, 'a', false)).not.toHaveProperty('winnerReward');
+    // A subscriber who won: badge only.
+    const paying: WrapupSnapshot = { ...snap, winner_rewards: { A: { days: 7, granted: false } } };
+    expect(wrapupFor({ id: 'c1', name: 'Nov', type: 'step_count' }, paying, 'A', false).winnerReward).toEqual({ type: 'pro_days', days: 7, granted: false });
   });
 });

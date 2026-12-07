@@ -1,7 +1,7 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 36,
-  "updated": "2026-11-13",
+  "version": 37,
+  "updated": "2026-12-05",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
     "propertyNames": "snake_case. Enum values are lowercase snake_case.",
@@ -203,7 +203,8 @@
       "onboarding_starter",
       "lazy_first_touch",
       "streak_earned",
-      "purchased"
+      "purchased",
+      "rewarded_ad"
     ],
     "security_result": [
       "pass",
@@ -272,6 +273,18 @@
     "meal_draft_resolution": [
       "confirmed",
       "discarded"
+    ],
+    "rewarded_offer": [
+      "pro_pass",
+      "fitzy_messages",
+      "streak_shield"
+    ],
+    "rewarded_placement": [
+      "onboarding_paywall",
+      "feed_card",
+      "fitzy_limit",
+      "paywall",
+      "pro_pass_chip"
     ]
   },
   "globalProperties": [
@@ -1714,7 +1727,7 @@
       "platforms": [
         "server"
       ],
-      "description": "Server: streak shields were added to a free user's bank (docs/STREAKS-SPEC.md). Sent server-side via the Amplitude HTTP API with the user's id, only when count > 0 (a capped earn or an already-granted starter sends nothing). reason: onboarding_starter = starter balance at onboarding completion (a top-up can add fewer than streak_shield_starter_count); lazy_first_touch = starter balance seeded when the shield inventory was first created another way (e.g. web onboarding); streak_earned = earned by the streak crossing a multiple of streak_shield_earn_interval_days; purchased = bought with XP or a verified purchase.",
+      "description": "Server: streak shields were added to a free user's bank (docs/STREAKS-SPEC.md). Sent server-side via the Amplitude HTTP API with the user's id, only when count > 0 (a capped earn or an already-granted starter sends nothing). reason: onboarding_starter = starter balance at onboarding completion (a top-up can add fewer than streak_shield_starter_count); lazy_first_touch = starter balance seeded when the shield inventory was first created another way (e.g. web onboarding); streak_earned = earned by the streak crossing a multiple of streak_shield_earn_interval_days; purchased = bought with XP or a verified purchase; rewarded_ad = earned by watching a rewarded video (REWARDED_PRO_SPEC §3.5).",
       "properties": [
         {
           "name": "reason",
@@ -5709,6 +5722,223 @@
           "type": "string",
           "required": false,
           "description": "food_log | home_card | push | meal_detail."
+        }
+      ]
+    },
+    {
+      "name": "Rewarded Offer Viewed",
+      "category": "ads",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "Rewarded Pro: a 'watch a video' offer became visible (paywall button, feed card, Fitzy limit). Once per surface appearance. REWARDED_PRO_SPEC §6.7.",
+      "properties": [
+        {
+          "name": "offer",
+          "type": "enum",
+          "enum": "rewarded_offer",
+          "required": true,
+          "description": "Which reward the video unlocks: pro_pass | fitzy_messages | streak_shield (REWARDED_PRO_SPEC §3.1)."
+        },
+        {
+          "name": "placement",
+          "type": "enum",
+          "enum": "rewarded_placement",
+          "required": true,
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+        },
+        {
+          "name": "available",
+          "type": "bool",
+          "required": false,
+          "description": "Server said the offer is available (false = shown disabled)."
+        }
+      ]
+    },
+    {
+      "name": "Rewarded Ad Started",
+      "category": "ads",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "Rewarded Pro: the user tapped the offer, a claim was created and the rewarded video was presented.",
+      "properties": [
+        {
+          "name": "offer",
+          "type": "enum",
+          "enum": "rewarded_offer",
+          "required": true,
+          "description": "Which reward the video unlocks: pro_pass | fitzy_messages | streak_shield (REWARDED_PRO_SPEC §3.1)."
+        },
+        {
+          "name": "placement",
+          "type": "enum",
+          "enum": "rewarded_placement",
+          "required": true,
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+        },
+        {
+          "name": "claim_id",
+          "type": "string",
+          "required": false,
+          "description": "Server reward claim id (uuid)."
+        }
+      ]
+    },
+    {
+      "name": "Rewarded Ad Completed",
+      "category": "ads",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "Rewarded Pro: the ad SDK's reward callback fired (user watched long enough to earn the reward). Before the server grant.",
+      "properties": [
+        {
+          "name": "offer",
+          "type": "enum",
+          "enum": "rewarded_offer",
+          "required": true,
+          "description": "Which reward the video unlocks: pro_pass | fitzy_messages | streak_shield (REWARDED_PRO_SPEC §3.1)."
+        },
+        {
+          "name": "placement",
+          "type": "enum",
+          "enum": "rewarded_placement",
+          "required": true,
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+        },
+        {
+          "name": "claim_id",
+          "type": "string",
+          "required": false,
+          "description": "Server reward claim id (uuid)."
+        }
+      ]
+    },
+    {
+      "name": "Rewarded Reward Granted",
+      "category": "ads",
+      "platforms": [
+        "ios",
+        "android",
+        "server"
+      ],
+      "description": "Rewarded Pro: the server granted the reward (claim status granted). Clients send it when they observe the grant; server-side emits it from the grant path.",
+      "properties": [
+        {
+          "name": "offer",
+          "type": "enum",
+          "enum": "rewarded_offer",
+          "required": true,
+          "description": "Which reward the video unlocks: pro_pass | fitzy_messages | streak_shield (REWARDED_PRO_SPEC §3.1)."
+        },
+        {
+          "name": "placement",
+          "type": "enum",
+          "enum": "rewarded_placement",
+          "required": false,
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+        },
+        {
+          "name": "claim_id",
+          "type": "string",
+          "required": false,
+          "description": "Server reward claim id (uuid)."
+        },
+        {
+          "name": "hours",
+          "type": "int",
+          "required": false,
+          "description": "pro_pass: pass length in hours."
+        },
+        {
+          "name": "count",
+          "type": "int",
+          "required": false,
+          "description": "fitzy_messages: messages unlocked."
+        },
+        {
+          "name": "verified",
+          "type": "bool",
+          "required": false,
+          "description": "AdMob server-side verification had arrived when the grant happened."
+        }
+      ]
+    },
+    {
+      "name": "Rewarded Ad Failed",
+      "category": "ads",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "Rewarded Pro: the flow ended without a reward.",
+      "properties": [
+        {
+          "name": "offer",
+          "type": "enum",
+          "enum": "rewarded_offer",
+          "required": true,
+          "description": "Which reward the video unlocks: pro_pass | fitzy_messages | streak_shield (REWARDED_PRO_SPEC §3.1)."
+        },
+        {
+          "name": "placement",
+          "type": "enum",
+          "enum": "rewarded_placement",
+          "required": true,
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+        },
+        {
+          "name": "reason",
+          "type": "enum",
+          "values": [
+            "not_loaded",
+            "load_failed",
+            "show_failed",
+            "closed_early",
+            "claim_unavailable",
+            "claim_failed",
+            "complete_failed",
+            "verification_timeout",
+            "rejected",
+            "expired",
+            "network"
+          ],
+          "required": true,
+          "description": "not_loaded (no ad ready when tapped) | load_failed | show_failed | closed_early (dismissed before reward) | claim_unavailable (server 409 REWARD_UNAVAILABLE) | claim_failed | complete_failed | verification_timeout (SSV poll gave up) | rejected | expired | network."
+        },
+        {
+          "name": "error_code",
+          "type": "int",
+          "required": false,
+          "description": "Ad SDK error code when reason is load_failed/show_failed."
+        }
+      ]
+    },
+    {
+      "name": "Pro Pass Expired",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "server"
+      ],
+      "description": "Rewarded Pro: a rewarded Pro pass ended (client: first time it notices the pass is gone; server: expiry sweep / entitlement read).",
+      "properties": [
+        {
+          "name": "hours",
+          "type": "int",
+          "required": false,
+          "description": "Length of the pass that ended."
+        },
+        {
+          "name": "passes_claimed",
+          "type": "int",
+          "required": false,
+          "description": "Total pro passes the user has claimed so far, when known."
         }
       ]
     }

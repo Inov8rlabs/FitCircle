@@ -122,6 +122,17 @@ describe('GET list', () => {
       expect.objectContaining({ key: 'streak_milestone_push', type: 'enum', options: ['on', 'off'], codeDefault: 'on', default: null, rules: [] }),
       expect.objectContaining({ key: 'dont_miss_twice_push', type: 'enum', options: ['on', 'off'], codeDefault: 'on', default: null, rules: [] }),
       expect.objectContaining({ key: 'circle_daily_summary_post', type: 'enum', options: ['on', 'off'], codeDefault: 'off', default: null, rules: [] }),
+      // Rewarded Pro (docs/REWARDED_PRO_SPEC.md §1).
+      expect.objectContaining({ key: 'rewarded_ads_enabled', type: 'int', min: 0, max: 1, codeDefault: 1, default: null, rules: [] }),
+      expect.objectContaining({ key: 'rewarded_pro_pass_hours', type: 'int', min: 1, max: 168, codeDefault: 24, default: null, rules: [] }),
+      expect.objectContaining({ key: 'rewarded_pro_pass_window_days', type: 'int', min: 0, max: 60, codeDefault: 7, default: null, rules: [] }),
+      expect.objectContaining({ key: 'rewarded_pro_pass_max_per_day', type: 'int', min: 0, max: 5, codeDefault: 1, default: null, rules: [] }),
+      expect.objectContaining({ key: 'rewarded_fitzy_messages', type: 'int', min: 1, max: 100, codeDefault: 10, default: null, rules: [] }),
+      expect.objectContaining({ key: 'rewarded_fitzy_max_per_day', type: 'int', min: 0, max: 10, codeDefault: 2, default: null, rules: [] }),
+      expect.objectContaining({ key: 'rewarded_shield_max_per_week', type: 'int', min: 0, max: 7, codeDefault: 1, default: null, rules: [] }),
+      expect.objectContaining({ key: 'rewarded_require_ssv', type: 'int', min: 0, max: 1, codeDefault: 0, default: null, rules: [] }),
+      expect.objectContaining({ key: 'onboarding_paywall_skip_allowed', type: 'int', min: 0, max: 1, codeDefault: 0, default: null, rules: [] }),
+      expect.objectContaining({ key: 'winner_pro_days', type: 'int', min: 0, max: 31, codeDefault: 7, default: null, rules: [] }),
     ]);
   });
 });
@@ -268,6 +279,16 @@ describe('preview + estimate', () => {
       streak_milestone_push: { value: 'on', source: 'code' },
       dont_miss_twice_push: { value: 'on', source: 'code' },
       circle_daily_summary_post: { value: 'off', source: 'code' },
+      rewarded_ads_enabled: { value: 1, source: 'code' },
+      rewarded_pro_pass_hours: { value: 24, source: 'code' },
+      rewarded_pro_pass_window_days: { value: 7, source: 'code' },
+      rewarded_pro_pass_max_per_day: { value: 1, source: 'code' },
+      rewarded_fitzy_messages: { value: 10, source: 'code' },
+      rewarded_fitzy_max_per_day: { value: 2, source: 'code' },
+      rewarded_shield_max_per_week: { value: 1, source: 'code' },
+      rewarded_require_ssv: { value: 0, source: 'code' },
+      onboarding_paywall_skip_allowed: { value: 0, source: 'code' },
+      winner_pro_days: { value: 7, source: 'code' },
     });
     expect(body.data.context).toMatchObject({ platform: 'ios', country: 'US', channel: 'apple_ads', signupAt: '2026-11-01T00:00:00Z' });
     expect((await PREVIEW(req('/api/admin/remote-config/preview', { method: 'POST', body: { userId: 'x' } }))).status).toBe(400);

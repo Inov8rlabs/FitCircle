@@ -12,7 +12,13 @@
  * A real store purchase always wins over a grant: purchase events overwrite the
  * profile with the store state, and when that store subscription later expires
  * the grant (if still active) takes over again.
+ *
+ * Rewarded Pro time (docs/REWARDED_PRO_SPEC.md §3.5: video passes, circle-round winner
+ * days) lives in `reward_claims`, not here, but is held exactly the same way:
+ * `pinBest` / `holdIfGranted` pick the longest of the active grant and the active
+ * rewarded time, so a webhook or sync never drops a running pass.
  */
+import { activeRewardPro } from '../rewards/store';
 import { createAdminSupabase } from '../supabase-admin';
 
 export interface ComplimentaryGrant {
@@ -108,8 +114,9 @@ export class ComplimentaryGrantService {
     // Only pin the profile if the user is not already premium through a store —
     // a paid subscription's state must keep flowing from RevenueCat untouched.
     if (!this.hasStoreSubscription(profile)) {
-      // Pin to the best grant — an existing lifetime referral grant outranks a time-boxed admin one.
-      await this.applyToProfile(profile.id, (await this.activeGrant(profile.id)) ?? grant);
+      // Pin to the best grant — an existing lifetime referral grant outranks a time-boxed admin one
+      // (and running rewarded Pro time that ends later outranks a shorter grant).
+      if (!(await this.pinBest(profile.id))) await this.applyToProfile(profile.id, grant);
     }
     return { grant, userId: profile.id, email: profile.email ?? null };
   }
@@ -203,10 +210,40 @@ export class ComplimentaryGrantService {
     } catch (err: any) {
       console.error('[ComplimentaryGrantService] applying banked referral days failed:', userId, err?.message);
     }
-    const grant = await this.activeGrant(userId);
-    if (!grant) return false;
-    await this.applyToProfile(userId, grant);
+    return this.pinBest(userId);
+  }
+
+  /**
+   * Pin the profile to the best active free Pro: a never-expiring grant, else whichever of the
+   * active complimentary/referral grant and running rewarded Pro time (reward_claims) ends
+   * last. Returns false when neither is active (the caller decides whether to downgrade).
+   * Callers check store subscriptions first.
+   */
+  static async pinBest(userId: string, now: Date = new Date()): Promise<boolean> {
+    const [grant, reward] = await Promise.all([this.activeGrant(userId), activeRewardPro(userId, now)]);
+    if (!grant && !reward) return false;
+    const grantWins = !!grant && (!reward || !grant.expires_at || Date.parse(grant.expires_at) >= Date.parse(reward.expiresAt));
+    if (grantWins) await this.applyToProfile(userId, grant);
+    else await this.applyRewardPro(userId, reward!);
     return true;
+  }
+
+  /** Pin the profile to rewarded Pro time (product rewarded_pass | winner_pro, source rewarded_pass | complimentary). */
+  static async applyRewardPro(userId: string, reward: { expiresAt: string; product: 'rewarded_pass' | 'winner_pro' }): Promise<void> {
+    const supabase = createAdminSupabase();
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        subscription_tier: 'premium',
+        subscription_status: 'active',
+        subscription_platform: 'promotional',
+        subscription_product_id: reward.product,
+        subscription_expires_at: reward.expiresAt,
+        subscription_will_renew: false,
+        subscription_synced_at: new Date().toISOString(),
+      })
+      .eq('id', userId);
+    if (error) throw new Error(`profile update failed: ${error.message}`);
   }
 
   static hasStoreSubscription(p: { subscription_tier: string | null; subscription_platform: string | null; subscription_expires_at: string | null }): boolean {

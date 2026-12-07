@@ -12,6 +12,7 @@ export type FeedSchema = (typeof SUPPORTED_FEED_SCHEMAS)[number];
 export type AppPlatform = 'ios' | 'android' | 'web';
 
 import type { CompletionView } from '../profile-completion/model';
+import type { RewardedCardProps } from '../rewards/types';
 
 /** A card type string. Known v1 types live in catalog.ts; rules may name future types. */
 export type CardType = string;
@@ -117,6 +118,8 @@ export interface FeedContext {
   chatUnread?: ChatUnreadHint | null;
   /** Profile completion; only loaded for clients that declare profile_completion. undefined/null = unknown. */
   profileCompletion?: ProfileCompletionFeedHint | null;
+  /** Rewarded offer card props (REWARDED_PRO_SPEC §4); only loaded for rewarded_offer@1 clients. null = no offer / unknown. */
+  rewardedOffer?: RewardedCardProps | null;
 }
 
 /** The profile_completion card's inputs (docs/PROFILE_COMPLETION_CARD_SPEC.md). */

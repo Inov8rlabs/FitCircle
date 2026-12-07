@@ -5,6 +5,7 @@ import { TIER_LIMITS, LEGACY_LIMITS } from '../config/tier-limits';
 import { activeOffer, memberSinceFrom, MEMBER_EVENT_TYPES, proBadgeFor, type SubscriptionEventRow } from '../entitlements/pro-badge';
 import { swrCache } from '../home-feed/cache';
 import { RemoteConfigService } from '../remote-config/service';
+import { effectiveTier, proPassOf, rewardProExpired } from '../rewards/pro-state';
 import { isValidTimezone } from '../streaks/streak-calculator';
 import { createAdminSupabase } from '../supabase-admin';
 import {
@@ -57,7 +58,7 @@ export class EntitlementService {
     // Allowance windows use the request zone, else the profile zone, else New York (§2.1) —
     // pass the raw value through so UsageService can apply that fallback.
     const requestTz = isValidTimezone(opts.timezone) ? opts.timezone : null;
-    const [{ data: profile }, { data: gates }, flag, trialGate, extras] = await Promise.all([
+    const [{ data: profileRow }, { data: gates }, flag, trialGate, extras] = await Promise.all([
       supabase
         .from('profiles')
         .select(
@@ -78,7 +79,24 @@ export class EntitlementService {
       readBadgeInputs(supabase, userId, now, timezone),
     ]);
 
-    const tier = normalizeTier(profile?.subscription_tier);
+    // A rewarded pass (or winner days) that has ended is free NOW, not at the next hourly sweep
+    // (REWARDED_PRO_SPEC §3.5): settle it (re-pin a longer grant, else downgrade) and re-read.
+    let profile = profileRow;
+    if (profile && rewardProExpired(profile, now)) {
+      try {
+        const { RewardedProService } = await import('./rewarded-pro-service');
+        await RewardedProService.settleExpired(userId, now);
+        const { data: fresh } = await supabase
+          .from('profiles')
+          .select('subscription_tier, subscription_status, subscription_platform, subscription_product_id, subscription_expires_at, subscription_will_renew')
+          .eq('id', userId)
+          .maybeSingle();
+        if (fresh) profile = fresh;
+      } catch (e: unknown) {
+        console.error('[EntitlementService] settling an ended rewarded pass failed:', e instanceof Error ? e.message : String(e));
+      }
+    }
+    const tier = effectiveTier(profile, now);
 
     const features: Record<string, FeatureEntitlement> = {};
     for (const gate of gates ?? []) {
@@ -98,7 +116,11 @@ export class EntitlementService {
     const live = (k: string) => features[k]?.requiredTier === 'premium';
     const [fitzyFree, foodAi, foodScans, fitzyAllowance, clientConfig] = await Promise.all([
       tier === 'free' && live('fitzy_unlimited')
-        ? UsageService.freeFitzyLimit(userId).catch(() => TIER_LIMITS.free.fitzyMessagesPerDay)
+        ? Promise.all([
+            UsageService.freeFitzyLimit(userId).catch(() => TIER_LIMITS.free.fitzyMessagesPerDay),
+            // + messages unlocked by rewarded videos today (REWARDED_PRO_SPEC §3.5).
+            UsageService.fitzyBonusToday(userId, requestTz).catch(() => 0),
+          ]).then(([base, bonus]) => base + bonus)
         : Promise.resolve(null),
       UsageService.foodAiAllowance(userId, tier, live('food_ai_unlimited')).catch(() => ({
         total: tier === 'free' && live('food_ai_unlimited') ? TIER_LIMITS.free.foodAiAnalysesTotal : null,
@@ -158,6 +180,7 @@ export class EntitlementService {
       subscriptionsEnabled,
       gate: trialGate.gate,
       locked: isLocked(trialGate.gate, tier, subscriptionsEnabled),
+      proPass: proPassOf(profile, now),
     };
   }
 
@@ -186,11 +209,11 @@ export class EntitlementService {
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('subscription_tier')
+      .select('subscription_tier, subscription_platform, subscription_product_id, subscription_expires_at')
       .eq('id', userId)
       .maybeSingle();
     logIgnoredQueryError('EntitlementService.isFeatureAllowed', profileError);
-    return normalizeTier(profile?.subscription_tier) === 'premium';
+    return effectiveTier(profile) === 'premium';
   }
 
   /**
@@ -368,14 +391,19 @@ function computeLimits(
 /**
  * Where premium comes from, for "Pro until … · earned by inviting friends".
  * Promotional grants pin product_id to 'referral' or 'complimentary'
- * (ComplimentaryGrantService.applyToProfile).
+ * (ComplimentaryGrantService.applyToProfile), rewarded Pro to 'rewarded_pass' / 'winner_pro'.
  */
 export function subscriptionSource(
   tier: SubscriptionTier,
   platform: string | null | undefined,
   productId: string | null | undefined
-): 'store' | 'referral' | 'complimentary' | null {
+): 'store' | 'referral' | 'complimentary' | 'rewarded_pass' | null {
   if (tier !== 'premium') return null;
-  if (platform === 'promotional') return productId === 'referral' ? 'referral' : 'complimentary';
+  if (platform === 'promotional') {
+    if (productId === 'referral') return 'referral';
+    // A video pass (REWARDED_PRO_SPEC §3.5). Circle-round winner days ('winner_pro') read as complimentary.
+    if (productId === 'rewarded_pass') return 'rewarded_pass';
+    return 'complimentary';
+  }
   return platform ? 'store' : null;
 }

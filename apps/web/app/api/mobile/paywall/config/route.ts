@@ -11,6 +11,10 @@
  * Serves ONLY the three registry keys below, by name: the request can't pick a key.
  *
  * Response: { success, data: { defaultPlan, badgePlan, trialTimeline }, meta, error }, Cache-Control: no-store.
+ * Rewarded Pro (docs/REWARDED_PRO_SPEC.md §3.7), additive and ONLY for X-Client-Features rewarded@1:
+ * data.rewardedOption { offer: 'pro_pass', hours, available, cta, reason? } and data.skipAllowed
+ * (onboarding_paywall_skip_allowed; always true when rewarded ads are off or the video is unavailable).
+ * Old clients get the exact three fields above.
  * Never fails because of config: any internal error answers 200 with the code defaults
  * (`meta.degraded: true`).
  */
@@ -19,6 +23,9 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { readExperimentRequestInfo } from '@/lib/experiments/request-info';
 import { verifyMobileAuth } from '@/lib/middleware/mobile-auth';
 import { RemoteConfigService, codeDefault, type RemoteConfigContext } from '@/lib/remote-config';
+import { declaresRewarded, rewardContext } from '@/lib/rewards/http';
+import type { RewardedOption } from '@/lib/rewards/types';
+import { RewardedProService } from '@/lib/services/rewarded-pro-service';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -30,6 +37,8 @@ export async function GET(request: NextRequest) {
   let defaultPlan = codeDefault('paywall_default_plan') as string;
   let badgePlan = codeDefault('paywall_badge_plan') as string;
   let trialTimeline = codeDefault('paywall_trial_timeline') === 'on';
+  const rewarded = declaresRewarded(request);
+  let rewardedExtra: { rewardedOption: RewardedOption; skipAllowed: boolean } | null = null;
 
   try {
     let userId: string | null = null;
@@ -56,6 +65,12 @@ export async function GET(request: NextRequest) {
     defaultPlan = plan;
     badgePlan = badge;
     trialTimeline = timeline === 'on';
+    if (rewarded) {
+      rewardedExtra = await RewardedProService.paywallOption(userId, rewardContext(request)).catch((e: unknown) => {
+        console.error('[Mobile API] Paywall rewarded option failed:', e instanceof Error ? e.message : String(e));
+        return null;
+      });
+    }
   } catch (error: unknown) {
     degraded = true;
     console.error('[Mobile API] Paywall config failed; serving code defaults:', {
@@ -66,7 +81,18 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(
     {
       success: true,
-      data: { defaultPlan, badgePlan, trialTimeline },
+      data: {
+        defaultPlan,
+        badgePlan,
+        trialTimeline,
+        // Never trap a rewarded@1 client: no option computed → unavailable + skip allowed.
+        ...(rewarded
+          ? rewardedExtra ?? {
+              rewardedOption: { offer: 'pro_pass', hours: codeDefault('rewarded_pro_pass_hours') as number, available: false, cta: 'Watch a video', reason: 'disabled' },
+              skipAllowed: true,
+            }
+          : {}),
+      },
       error: null,
       meta: { requestTime: Date.now() - startTime, ...(degraded ? { degraded } : {}) },
     },

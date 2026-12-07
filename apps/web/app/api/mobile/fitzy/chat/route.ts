@@ -6,11 +6,13 @@ import { parseFitzyContext } from '@/lib/fitzy/context';
 import { fitzyUpgradeEnvelope } from '@/lib/fitzy/http';
 import { checkIntegrity } from '@/lib/integrity/enforcement';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
+import { declaresRewarded, rewardContext } from '@/lib/rewards/http';
 import { enforceAbuseLimits } from '@/lib/security/abuse-limits';
 import { AiConsentRequiredError, ConsentService } from '@/lib/services/consent-service';
 import { FitzyNotFoundError } from '@/lib/services/fitzy-conversation-service';
 import { FitzyService } from '@/lib/services/fitzy-service';
 import { JourneyService } from '@/lib/services/journey-service';
+import { RewardedProService } from '@/lib/services/rewarded-pro-service';
 import { UpgradeRequiredError } from '@/lib/services/usage-service';
 import type { FitzyChatResponse } from '@/lib/types/fitzy';
 import { runAfterResponse } from '@/lib/utils/after-response';
@@ -46,9 +48,11 @@ const requestSchema = z.object({
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
+  let userId: string | null = null;
 
   try {
     const user = await requireMobileAuth(request);
+    userId = user.id;
     // First Fitzy open → profiles.fitzy_opened_at (ACTIVATION_JOURNEY_SPEC §6). Zero queries once set.
     runAfterResponse(() => JourneyService.markFitzyOpened(user.id, user), 'fitzy opened');
 
@@ -119,6 +123,12 @@ export async function POST(request: NextRequest) {
       // clients keep opening their paywall; copy + trialDays/trialEligible (and the 1.1.5
       // weekly window, ENGAGEMENT_115_SPEC §3.3) are additive.
       const envelope = fitzyUpgradeEnvelope(error);
+      // Rewarded Pro (REWARDED_PRO_SPEC §3.6): rewarded@1 clients also get details.rewarded when a
+      // "watch a video for N more messages" unlock is available. Absent otherwise; old clients unchanged.
+      if (userId && declaresRewarded(request)) {
+        const rewarded = await RewardedProService.fitzyDetail(userId, rewardContext(request));
+        if (rewarded) envelope.details = { ...envelope.details, rewarded };
+      }
       return NextResponse.json(
         {
           success: false,
