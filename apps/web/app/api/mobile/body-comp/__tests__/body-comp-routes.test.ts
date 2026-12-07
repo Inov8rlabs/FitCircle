@@ -6,6 +6,7 @@ const isFeatureAllowed = vi.fn();
 const importBatch = vi.fn();
 const createLog = vi.fn();
 const updateLog = vi.fn();
+const listLogs = vi.fn();
 
 vi.mock('@/lib/middleware/mobile-auth', () => ({
   requireMobileAuth: (...a: unknown[]) => requireMobileAuth(...a),
@@ -21,13 +22,15 @@ vi.mock('@/lib/services/body-composition-service', () => ({
     importBatch: (...a: unknown[]) => importBatch(...a),
     createLog: (...a: unknown[]) => createLog(...a),
     updateLog: (...a: unknown[]) => updateLog(...a),
+    listLogs: (...a: unknown[]) => listLogs(...a),
   },
   stripSegmentalData: (log: unknown) => log,
+  isMeasurementsOnly: (l: any) => l.weightKg == null && l.bodyFatPct == null && l.skeletalMuscleMassKg == null && l.fatMassKg == null,
 }));
 
 import { PUT as updateRoute } from '../[id]/route';
 import { POST as importRoute } from '../import/route';
-import { POST as createRoute } from '../route';
+import { GET as listRoute, POST as createRoute } from '../route';
 
 const request = (path: string, body: unknown, method = 'POST') =>
   new Request(`http://localhost/api/mobile/body-comp${path}`, {
@@ -215,5 +218,37 @@ describe('POST / PUT /api/mobile/body-comp — null tolerance', () => {
     );
     expect(res.status).toBe(200);
     expect(updateLog.mock.calls[0][2]).toEqual({ bodyFatPct: null, weightKg: 92 });
+  });
+});
+
+describe('tape measurements (circumferences, migration 141)', () => {
+  it('POST passes validated camelCase circumferences to the service; out of range → 400', async () => {
+    const ok = await createRoute(
+      request('', { measuredAt: '2026-12-01T07:30:00Z', source: 'manual', circumferences: { waistCm: 82.456, junkCm: 5 } })
+    );
+    expect(ok.status).toBe(201);
+    expect(createLog).toHaveBeenCalledWith('user-1', expect.objectContaining({ circumferences: { waistCm: 82.46 } }));
+    const bad = await createRoute(request('', { measuredAt: '2026-12-01T07:30:00Z', source: 'manual', circumferences: { waistCm: 5 } }));
+    expect(bad.status).toBe(400);
+  });
+
+  it('OLD create body (no circumferences) reaches the service without the key', async () => {
+    await createRoute(request('', { measuredAt: '2026-12-01T07:30:00Z', source: 'manual', weightKg: 80 }));
+    expect(createLog.mock.calls[0][1]).not.toHaveProperty('circumferences');
+  });
+
+  it('GET hides tape-only logs unless X-Client-Features: body_measurements', async () => {
+    listLogs.mockResolvedValue({
+      logs: [
+        { id: 'a', weightKg: 80, circumferences: { waistCm: 82 } },
+        { id: 'b', circumferences: { waistCm: 82 } },
+      ],
+      hasMore: false,
+      nextBefore: null,
+    });
+    const get = (headers: Record<string, string> = {}) =>
+      listRoute(new Request('http://localhost/api/mobile/body-comp', { headers }) as any).then((r) => r.json());
+    expect((await get()).data.logs.map((l: any) => l.id)).toEqual(['a']);
+    expect((await get({ 'x-client-features': 'meal_drafts, body_measurements' })).data.logs.map((l: any) => l.id)).toEqual(['a', 'b']);
   });
 });

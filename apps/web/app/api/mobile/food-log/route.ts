@@ -29,7 +29,7 @@ import {
   normalizeFoodLogEntryAliases,
 } from '@/lib/validation/food-log-validation';
 import { parseLenient, validationMessage } from '@/lib/validation/lenient-parse';
-import { includeDraftsFor } from '@/lib/meal-drafts/config';
+import { includeDraftsFor, isDraftEntry } from '@/lib/meal-drafts/config';
 import { MealDraftService, isAnalysisId } from '@/lib/services/meal-draft-service';
 
 /**
@@ -294,10 +294,19 @@ export async function POST(request: NextRequest) {
     // turned into a draft is confirmed with this content instead of being saved twice.
     const analysisId = isAnalysisId(body?.analysis_id) ? (body.analysis_id as string) : null;
     const link = analysisId ? await MealDraftService.claimForSave(user.id, analysisId) : ({ kind: 'none' } as const);
-    const result =
+    let result =
       link.kind === 'drafted'
         ? await MealDraftService.saveOntoDraft(user.id, link.entryId, validatedData, supabase, createOpts)
         : await FoodLogService.createEntry(user.id, validatedData, supabase, { id: clientId, ...createOpts });
+    // A create whose client `id` is the caller's own Draft meal (the client saved the draft row
+    // through the normal create, e.g. its offline outbox, without `analysis_id`) IS a save of that
+    // draft: confirm it with this body. Before this, the stored draft came back as a `duplicate`
+    // still in entry_status "draft", so the draft card never went away.
+    let savedOntoDraft = link.kind === 'drafted';
+    if (!savedOntoDraft && result.duplicate && result.data && isDraftEntry(result.data)) {
+      result = await MealDraftService.saveOntoDraft(user.id, result.data.id, validatedData, supabase, createOpts);
+      savedOntoDraft = true;
+    }
     if (analysisId && link.kind === 'pending' && result.data) {
       const savedId = result.data.id;
       runAfterResponse(() => MealDraftService.linkSaved(user.id, analysisId, savedId), 'meal analysis link');
@@ -364,7 +373,7 @@ export async function POST(request: NextRequest) {
       StreakClaimingService.autoClaimForManualLog(user.id, {
         // Claim the day the entry was filed under, so the two can never disagree.
         // (A save onto a draft claims the day the draft was eaten, not today.)
-        occurredAt: (link.kind === 'drafted' ? result.data?.entry_date : validatedData.entry_date) ?? result.data?.logged_at ?? null,
+        occurredAt: (savedOntoDraft ? result.data?.entry_date : validatedData.entry_date) ?? result.data?.logged_at ?? null,
         // With no zone from the client or profile, the claim keeps its own
         // fallback (the last claim's zone).
         timezone: entryTz.source === 'default' ? null : entryTz.timezone,

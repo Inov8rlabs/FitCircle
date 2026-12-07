@@ -44,6 +44,14 @@ const PENDING_RELATIONS: string[] = [
   'ga4_conversion_sends',
 ];
 
+/**
+ * Columns added to EXISTING tables by migrations not yet applied when the snapshot was taken
+ * (`table.column`). App code must keep working without them (see withCircumferencesColumn).
+ * The test below fails once a refreshed snapshot contains one: then drop it from this list.
+ */
+const PENDING_COLUMNS: string[] = [
+];
+
 const APP_DIR = join(__dirname, '..', '..', 'app');
 
 function sourceFiles(dir: string): string[] {
@@ -109,6 +117,14 @@ describe('DB contract (app queries vs production schema)', () => {
 
   it('finds the queries it is meant to check', () => {
     expect(all.length).toBeGreaterThan(200);
+  });
+
+  it('pending columns sit on known tables and are not in the snapshot yet (else drop them from PENDING_COLUMNS)', () => {
+    const stale = PENDING_COLUMNS.filter((c) => {
+      const [table, column] = c.split('.');
+      return !(table in relations) || relations[table].includes(column);
+    });
+    expect(stale).toEqual([]);
   });
 
   it('every .from() table exists', () => {

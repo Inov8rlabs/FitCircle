@@ -164,6 +164,63 @@ export const segmentalDataSchema = z.object({
 });
 export type SegmentalData = z.infer<typeof segmentalDataSchema>;
 
+// ============================================================================
+// Tape measurements (migration 141, docs/BODY_MEASUREMENTS.md). Wire: camelCase cm values on
+// `circumferences`; DB: body_composition_logs.circumferences jsonb with snake_case keys.
+// ============================================================================
+
+/** Wire key → stored jsonb key. Order = display order. */
+export const CIRCUMFERENCE_FIELDS = {
+  waistCm: 'waist_cm',
+  hipsCm: 'hips_cm',
+  chestCm: 'chest_cm',
+  neckCm: 'neck_cm',
+  leftArmCm: 'left_arm_cm',
+  rightArmCm: 'right_arm_cm',
+  leftThighCm: 'left_thigh_cm',
+  rightThighCm: 'right_thigh_cm',
+  leftCalfCm: 'left_calf_cm',
+  rightCalfCm: 'right_calf_cm',
+} as const;
+export type CircumferenceKey = keyof typeof CIRCUMFERENCE_FIELDS;
+export type Circumferences = Partial<Record<CircumferenceKey, number>>;
+
+/**
+ * X-Client-Features token: the client renders tape-only logs. Without it, GET /body-comp omits
+ * logs that carry measurements but no weight / composition (shipped clients would show a blank
+ * journal row). Every other field, `circumferences` included, is returned to every client.
+ */
+export const BODY_MEASUREMENTS_FEATURE = 'body_measurements';
+
+export const CIRCUMFERENCE_MIN_CM = 10;
+export const CIRCUMFERENCE_MAX_CM = 300;
+
+const circumferenceCmSchema = z
+  .number()
+  .min(CIRCUMFERENCE_MIN_CM)
+  .max(CIRCUMFERENCE_MAX_CM)
+  .transform((n) => Math.round(n * 100) / 100);
+
+/**
+ * `circumferences` on create / update: every key optional, cm, 10–300, rounded to 2 decimals.
+ * Unknown keys are stripped (reported by the dropped-keys alarm). An object with no values
+ * (`{}`, or only nulls) means "none" → null.
+ */
+export const circumferencesSchema = z
+  .object(
+    Object.fromEntries(Object.keys(CIRCUMFERENCE_FIELDS).map((k) => [k, circumferenceCmSchema.optional()])) as Record<
+      CircumferenceKey,
+      z.ZodOptional<typeof circumferenceCmSchema>
+    >
+  )
+  .transform((v): Circumferences | null => {
+    const out: Circumferences = {};
+    for (const key of Object.keys(CIRCUMFERENCE_FIELDS) as CircumferenceKey[]) {
+      if (v[key] != null) out[key] = v[key];
+    }
+    return Object.keys(out).length > 0 ? out : null;
+  });
+
 /** The four "core" metrics — at least one must be present on every log (DB CHECK mirrors this). */
 export const BODY_COMP_CORE_METRICS = [
   'weightKg',
@@ -181,6 +238,11 @@ function hasAtLeastOneCoreMetric(v: {
   return (
     v.weightKg != null || v.bodyFatPct != null || v.skeletalMuscleMassKg != null || v.fatMassKg != null
   );
+}
+
+/** A log may also be tape measurements only (migration 141 relaxed body_comp_has_metric). */
+function hasCoreMetricOrMeasurements(v: Parameters<typeof hasAtLeastOneCoreMetric>[0] & { circumferences?: Circumferences | null }): boolean {
+  return hasAtLeastOneCoreMetric(v) || v.circumferences != null;
 }
 
 // ============================================================================
@@ -201,12 +263,13 @@ export const bodyCompCreateSchema = z
     visceralFatLevel: visceralFatLevelSchema.optional(),
     bmrKcal: bmrKcalSchema.optional(),
     segmental: segmentalDataSchema.optional(),
+    circumferences: circumferencesSchema.optional(),
     notes: z.string().max(2000).optional(),
     photoUrls: z.array(httpUrlSchema).max(3).optional(),
     sourceExternalId: z.string().min(1).max(255).optional(),
   })
-  .refine(hasAtLeastOneCoreMetric, {
-    message: 'At least one of weightKg, bodyFatPct, skeletalMuscleMassKg, fatMassKg is required',
+  .refine(hasCoreMetricOrMeasurements, {
+    message: 'At least one of weightKg, bodyFatPct, skeletalMuscleMassKg, fatMassKg or circumferences is required',
   });
 export type BodyCompCreate = z.infer<typeof bodyCompCreateSchema>;
 
@@ -225,6 +288,8 @@ export const bodyCompUpdateSchema = z
     visceralFatLevel: visceralFatLevelSchema.nullable().optional(),
     bmrKcal: bmrKcalSchema.nullable().optional(),
     segmental: segmentalDataSchema.nullable().optional(),
+    /** Replaces the stored measurements as a whole; null or {} clears them. */
+    circumferences: circumferencesSchema.nullable().optional(),
     notes: z.string().max(2000).nullable().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'At least one field is required' });
@@ -257,6 +322,10 @@ export interface BodyCompLog {
   visceralFatLevel?: number;
   bmrKcal?: number;
   segmental?: SegmentalData;
+  /** Tape measurements in cm (migration 141); absent when none were logged. */
+  circumferences?: Circumferences;
+  /** waistCm / profile height_cm, 2 decimals; only when both are known. */
+  waistToHeightRatio?: number;
   source: BodyCompSource;
   notes?: string;
   photoUrls?: string[];
@@ -351,6 +420,8 @@ export interface BodyCompTrendPoint {
   fatMassKg?: number;
   skeletalMuscleMassKg?: number;
   bodyFatPct?: number;
+  /** Tape waist (cm) logged that day (migration 141). */
+  waistCm?: number;
 }
 
 export interface BodyCompDelta {

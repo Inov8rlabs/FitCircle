@@ -2,16 +2,18 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
-import { BodyCompositionService, stripSegmentalData } from '@/lib/services/body-composition-service';
+import { hasClientFeature } from '@/lib/integrity/contract';
+import { BodyCompositionService, isMeasurementsOnly, stripSegmentalData } from '@/lib/services/body-composition-service';
 import { EntitlementService } from '@/lib/services/entitlement-service';
-import { bodyCompCreateSchema, bodyCompListQuerySchema } from '@/lib/types/body-composition';
+import { BODY_MEASUREMENTS_FEATURE, bodyCompCreateSchema, bodyCompListQuerySchema } from '@/lib/types/body-composition';
 import { parseLenient, validationMessage } from '@/lib/validation/lenient-parse';
 
 /**
  * POST /api/mobile/body-comp — create a body-composition log (upsert on
  *   (user, measured_at, source)) → 201 BodyCompLog.
  * GET  /api/mobile/body-comp?start=&end=&limit=&before= — newest-first journal page
- *   → { logs, hasMore, nextBefore }.
+ *   → { logs, hasMore, nextBefore }. Tape-only logs need X-Client-Features: body_measurements.
+ * Tape measurements (`circumferences`, migration 141): docs/BODY_MEASUREMENTS.md.
  * Feature gates: body_comp_logging (403), body_comp_segmental (server-side too:
  * gated users neither write nor read the segmental field — the log itself still
  * saves, since segmental is a display-tier add-on, not its own endpoint).
@@ -53,7 +55,11 @@ export async function GET(request: NextRequest) {
       limit: searchParams.get('limit') ?? undefined,
       before: searchParams.get('before') ?? undefined,
     });
-    const result = await BodyCompositionService.listLogs(user.id, query);
+    const listed = await BodyCompositionService.listLogs(user.id, query);
+    // Tape-only logs (migration 141) only for clients that render them; the cursor is unchanged.
+    const result = hasClientFeature(request.headers.get('x-client-features'), BODY_MEASUREMENTS_FEATURE)
+      ? listed
+      : { ...listed, logs: listed.logs.filter((l) => !isMeasurementsOnly(l)) };
     const canSegmental = await EntitlementService.isFeatureAllowed(user.id, 'body_comp_segmental');
     const data = canSegmental ? result : { ...result, logs: result.logs.map(stripSegmentalData) };
     return NextResponse.json({ success: true, data, meta: { requestTime: Date.now() - startTime }, error: null });

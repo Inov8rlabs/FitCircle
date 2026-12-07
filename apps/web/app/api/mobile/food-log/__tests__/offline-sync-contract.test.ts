@@ -574,3 +574,56 @@ describe('Create — log-time timezone', () => {
     expect(body.data.hydration).toMatchObject({ todayMl: 300, date: '2026-10-20' });
   });
 });
+
+// Draft meals (ENGAGEMENT_115_SPEC §14.6): "Snack · Draft · not counted" must disappear once the
+// user submits it, whichever save path the client uses.
+describe('Create — saving a Draft meal', () => {
+  const DRAFT = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const DRAFTS = { 'x-client-features': 'meal_drafts', 'x-client-timezone': TZ };
+  const body = { entry_type: 'food', meal_type: 'snack', title: 'Apple', nutrition_data: { calories: 95 } };
+
+  beforeEach(() => {
+    vi.stubEnv('MEAL_DRAFTS_ENABLED', 'true');
+    db.seed('food_log_entries', [
+      {
+        id: DRAFT, user_id: USER, entry_type: 'food', meal_type: 'snack', title: 'Snack', entry_status: 'draft',
+        draft_analysis_id: DRAFT, draft_method: 'photo', draft_created_at: '2026-10-19T22:00:00Z',
+        entry_date: '2026-10-19', logged_at: '2026-10-19T21:30:00Z', is_private: true, visibility: 'private', deleted_at: null,
+      },
+    ]);
+    db.seed('meal_analysis_results', [{ id: DRAFT, user_id: USER, method: 'photo', status: 'drafted', entry_id: DRAFT, image_paths: [], created_at: '2026-10-19T21:30:00Z' }]);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const drafts = () => rows('food_log_entries').filter((r) => r.user_id === USER && r.entry_status === 'draft' && !r.deleted_at);
+
+  it('POST with the draft id as `id` (no analysis_id) confirms the draft — was returned as a still-draft duplicate', async () => {
+    const res = await create({ ...body, id: DRAFT }, DRAFTS);
+    expect(res.status).toBe(201);
+    const json = await res.json();
+    expect(json.data).toMatchObject({ id: DRAFT, entry_status: 'confirmed', title: 'Apple', entry_date: '2026-10-19' });
+    expect(drafts()).toHaveLength(0);
+    expect(rows('food_log_entries').filter((r) => r.user_id === USER)).toHaveLength(2); // MEAL + the confirmed draft, no copy
+    // Retry: already confirmed → duplicate, nothing new.
+    const again = await (await create({ ...body, id: DRAFT }, DRAFTS)).json();
+    expect(again.data).toMatchObject({ id: DRAFT, entry_status: 'confirmed' });
+    expect(again.meta.duplicate).toBe(true);
+  });
+
+  it('POST with analysis_id = draft_analysis_id confirms the draft (documented contract)', async () => {
+    const json = await (await create({ ...body, analysis_id: DRAFT }, DRAFTS)).json();
+    expect(json.data).toMatchObject({ id: DRAFT, entry_status: 'confirmed' });
+    expect(drafts()).toHaveLength(0);
+  });
+
+  it('POST with neither (a fresh id) is a NEW entry: the draft stays (client must confirm / delete it)', async () => {
+    const json = await (await create(body, DRAFTS)).json();
+    expect(json.data.id).not.toBe(DRAFT);
+    expect(drafts()).toHaveLength(1);
+  });
+
+  it('PATCH edits a draft but does not confirm it', async () => {
+    await patch(DRAFT, { title: 'Apple' });
+    expect(drafts()).toHaveLength(1);
+  });
+});

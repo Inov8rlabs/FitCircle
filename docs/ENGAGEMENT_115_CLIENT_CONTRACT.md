@@ -478,7 +478,13 @@ A Draft meal is a normal food-log row with:
   (entry_status "confirmed", image_urls), meta: { streak, alreadyConfirmed? } }`, same `meta.streak`
   as a create. Idempotent (`meta.alreadyConfirmed: true`, nothing re-runs). Other user / deleted → 404.
   Send `Meal Logged {method, from_draft: true}` client-side.
-- **Edit before confirm:** `PATCH` works; sharing fields are ignored on a draft.
+- **Saving a draft through the normal create** is also a confirm: `POST /api/mobile/food-log` with
+  `id` = the draft's id, or `analysis_id` = its `draft_analysis_id` (same value), confirms THAT
+  entry with the body (no copy; response `data.entry_status: "confirmed"`, `meta.duplicate` on a
+  retry). A create with a NEW id and no `analysis_id` is a separate entry: the draft stays.
+  Either way, replace / drop the local draft row by the response `data.id`.
+- **Edit before confirm:** `PATCH` works; sharing fields are ignored on a draft. `PATCH` never
+  confirms: the entry stays a draft until `/confirm` (or a create as above).
 - **Discard a draft:** the normal `DELETE /api/mobile/food-log/{id}`.
 - **Share:** `POST /api/mobile/food-log/{id}/share` on a draft → 400 `UNSHAREABLE` (confirm first).
 - **Lifetime:** drafts older than 14 days are deleted with their photo. No push for drafts.

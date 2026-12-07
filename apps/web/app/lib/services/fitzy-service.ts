@@ -36,6 +36,7 @@ import { hasEmoji, stripEmoji } from '../text/strip-emoji';
 import type { FitzyAction, FitzyChatResponse, FitzyMessage, FitzyTier, IFitzyService } from '../types/fitzy';
 
 import { BodyCompTrendsService, extractBodyFatGoal } from './body-comp-trends-service';
+import { HAS_CORE_METRIC_FILTER } from './body-composition-service';
 import { DietaryPreferencesService } from './dietary-preferences-service';
 import { EntitlementService } from './entitlement-service';
 import { FitzyConversationService, HISTORY_TURNS, LEGACY_REUSE_HOURS } from './fitzy-conversation-service';
@@ -798,6 +799,8 @@ export class FitzyService implements IFitzyService {
           .from('body_composition_logs')
           .select('measured_at, source, weight_kg, body_fat_pct, skeletal_muscle_mass_kg, fat_mass_kg')
           .eq('user_id', userId)
+          // Skip tape-only logs (migration 141): the grounding is the latest weight / scan.
+          .or(HAS_CORE_METRIC_FILTER)
           .order('measured_at', { ascending: false })
           .limit(1)
           .maybeSingle();

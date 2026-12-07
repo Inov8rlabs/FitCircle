@@ -13,9 +13,13 @@ import {
   type BodyCompLog,
   type BodyCompSource,
   type BodyCompUpdate,
+  type CircumferenceKey,
+  type Circumferences,
   type SegmentalData,
   BODY_COMP_SOURCES,
+  CIRCUMFERENCE_FIELDS,
 } from '../types/body-composition';
+import { isMissingColumnError } from '../validators/exercise-source';
 import { logIgnoredQueryError } from '@/lib/api/route-errors';
 
 /**
@@ -109,6 +113,8 @@ interface BodyCompRow {
   visceral_fat_level: number | null;
   bmr_kcal: number | null;
   segmental: SegmentalData | null;
+  /** Migration 141; absent from rows read before it is applied. */
+  circumferences?: Record<string, number> | null;
   source: BodyCompSource;
   source_external_id: string | null;
   photo_urls: string[] | null;
@@ -117,8 +123,74 @@ interface BodyCompRow {
   updated_at: string;
 }
 
-const ROW_COLUMNS =
+/** Columns that exist without migration 141 (the import path never needs circumferences). */
+const LEGACY_ROW_COLUMNS =
   'id, user_id, measured_at, weight_kg, body_fat_pct, fat_mass_kg, skeletal_muscle_mass_kg, lean_body_mass_kg, body_water_kg, bone_mass_kg, visceral_fat_level, bmr_kcal, segmental, source, source_external_id, photo_urls, notes, created_at, updated_at';
+const ROW_COLUMNS = `${LEGACY_ROW_COLUMNS}, circumferences`;
+
+/** PostgREST filter: rows with at least one core metric (every row before migration 141). */
+export const HAS_CORE_METRIC_FILTER =
+  'weight_kg.not.is.null,body_fat_pct.not.is.null,skeletal_muscle_mass_kg.not.is.null,fat_mass_kg.not.is.null';
+
+// ============================================================================
+// Migration 141 (circumferences) guard: until it is applied, queries naming the column fail
+// with a missing-column error. Each call site runs with the column, and on that error runs
+// again without it; the miss is remembered for a few minutes so most requests try once.
+// ============================================================================
+
+const CIRCUMFERENCES_COLUMN = 'circumferences';
+const MISSING_COLUMN_RECHECK_MS = 5 * 60_000;
+let circumferencesMissingAt: number | null = null;
+
+/** Test hook: forget a remembered missing column. */
+export function resetCircumferencesColumnProbe(): void {
+  circumferencesMissingAt = null;
+}
+
+export async function withCircumferencesColumn<T extends { error: DbError | null }>(
+  run: (hasColumn: boolean) => PromiseLike<T>
+): Promise<T> {
+  const knownMissing = circumferencesMissingAt != null && Date.now() - circumferencesMissingAt < MISSING_COLUMN_RECHECK_MS;
+  if (!knownMissing) {
+    const result = await run(true);
+    if (!isMissingColumnError(result.error, CIRCUMFERENCES_COLUMN)) {
+      circumferencesMissingAt = null;
+      return result;
+    }
+    circumferencesMissingAt = Date.now();
+    console.warn('[BodyCompositionService] circumferences column missing (migration 141 not applied); retrying without it');
+  }
+  return run(false);
+}
+
+/** Wire (camelCase) → stored jsonb (snake_case); null when empty. */
+export function circumferencesToRow(c: Circumferences | null | undefined): Record<string, number> | null {
+  if (!c) return null;
+  const out: Record<string, number> = {};
+  for (const [key, column] of Object.entries(CIRCUMFERENCE_FIELDS) as [CircumferenceKey, string][]) {
+    const v = c[key];
+    if (typeof v === 'number' && Number.isFinite(v)) out[column] = v;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** Stored jsonb → wire; unknown / non-numeric keys are ignored; undefined when empty. */
+export function circumferencesFromRow(raw: unknown): Circumferences | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const stored = raw as Record<string, unknown>;
+  const out: Circumferences = {};
+  for (const [key, column] of Object.entries(CIRCUMFERENCE_FIELDS) as [CircumferenceKey, string][]) {
+    const v = typeof stored[column] === 'string' ? Number(stored[column]) : stored[column];
+    if (typeof v === 'number' && Number.isFinite(v)) out[key] = v;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Waist-to-height ratio (2 decimals) or undefined. */
+export function waistToHeightRatio(waistCm: number | undefined, heightCm: number | null | undefined): number | undefined {
+  if (waistCm == null || heightCm == null || !Number.isFinite(heightCm) || heightCm < 50 || heightCm > 280) return undefined;
+  return Math.round((waistCm / heightCm) * 100) / 100;
+}
 
 // ============================================================================
 // Pure derivation helpers (exported for unit tests)
@@ -283,36 +355,45 @@ export class BodyCompositionService {
       photo_urls: input.photoUrls ?? null,
       notes: input.notes ?? null,
     };
+    // Migration 141: only written when the client sent the key, so an old client's re-POST of
+    // the same (user, measured_at, source) never wipes measurements a newer client stored.
+    const circumferences = input.circumferences !== undefined ? circumferencesToRow(input.circumferences) : undefined;
+    const rowFor = (hasColumn: boolean) => (hasColumn && circumferences !== undefined ? { ...row, circumferences } : row);
 
     let saved: BodyCompRow;
-    const { data, error } = await supabase
-      .from('body_composition_logs')
-      .upsert(row, { onConflict: 'user_id,measured_at,source' })
-      .select(ROW_COLUMNS)
-      .single();
+    const { data, error } = await withCircumferencesColumn((hasColumn) =>
+      supabase
+        .from('body_composition_logs')
+        .upsert(rowFor(hasColumn), { onConflict: 'user_id,measured_at,source' })
+        .select(hasColumn ? ROW_COLUMNS : LEGACY_ROW_COLUMNS)
+        .single()
+    );
 
     if (error) {
       // The other unique index — (user, source, source_external_id) — can still fire
       // when a re-POST carries the same external id at a different measured_at.
       if (error.code === '23505' && input.sourceExternalId) {
-        const { user_id: _u, source: _s, source_external_id: _e, ...updatable } = row;
-        const { data: updated, error: updateError } = await supabase
-          .from('body_composition_logs')
-          .update(updatable)
-          .eq('user_id', userId)
-          .eq('source', input.source)
-          .eq('source_external_id', input.sourceExternalId)
-          .select(ROW_COLUMNS)
-          .single();
+        const externalId = input.sourceExternalId;
+        const { data: updated, error: updateError } = await withCircumferencesColumn((hasColumn) => {
+          const { user_id: _u, source: _s, source_external_id: _e, ...updatable } = rowFor(hasColumn);
+          return supabase
+            .from('body_composition_logs')
+            .update(updatable)
+            .eq('user_id', userId)
+            .eq('source', input.source)
+            .eq('source_external_id', externalId)
+            .select(hasColumn ? ROW_COLUMNS : LEGACY_ROW_COLUMNS)
+            .single();
+        });
         if (updateError || !updated) {
           throw new Error(`body-comp create failed: ${updateError?.message ?? 'conflict'}`);
         }
-        saved = updated as BodyCompRow;
+        saved = updated as unknown as BodyCompRow;
       } else {
         throw new Error(`body-comp create failed: ${error.message}`);
       }
     } else {
-      saved = data as BodyCompRow;
+      saved = data as unknown as BodyCompRow;
     }
 
     if (saved.weight_kg != null) {
@@ -321,7 +402,7 @@ export class BodyCompositionService {
       await this.syncDailyWeight(userId, input.measuredAt, saved.weight_kg, supabase);
     }
 
-    return toBodyCompLog(saved);
+    return (await this.withWaistToHeight(userId, [toBodyCompLog(saved)], supabase))[0];
   }
 
   /** List logs (GET /body-comp), newest first, cursor-paginated by measuredAt. */
@@ -335,28 +416,29 @@ export class BodyCompositionService {
     // skipped forever. Over-fetch by the maximum tie size and extend the page through
     // the boundary group (a page may exceed `limit` by up to 5 rows).
     const maxTies = BODY_COMP_SOURCES.length;
-    let q = supabase
-      .from('body_composition_logs')
-      .select(ROW_COLUMNS)
-      .eq('user_id', userId)
-      .order('measured_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(limit + maxTies);
-    if (query.start) q = q.gte('measured_at', query.start);
-    if (query.end) q = q.lte('measured_at', query.end);
-    if (query.before) q = q.lt('measured_at', query.before);
-
-    const { data, error } = await q;
+    const { data, error } = await withCircumferencesColumn((hasColumn) => {
+      let q = supabase
+        .from('body_composition_logs')
+        .select(hasColumn ? ROW_COLUMNS : LEGACY_ROW_COLUMNS)
+        .eq('user_id', userId)
+        .order('measured_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(limit + maxTies);
+      if (query.start) q = q.gte('measured_at', query.start);
+      if (query.end) q = q.lte('measured_at', query.end);
+      if (query.before) q = q.lt('measured_at', query.before);
+      return q;
+    });
     if (error) throw new Error(`body-comp list failed: ${error.message}`);
 
-    const rows = (data ?? []) as BodyCompRow[];
+    const rows = (data ?? []) as unknown as BodyCompRow[];
     const page = rows.slice(0, limit);
     for (let i = limit; i < rows.length; i++) {
       if (rows[i].measured_at !== page[page.length - 1]?.measured_at) break;
       page.push(rows[i]);
     }
     const hasMore = rows.length > page.length;
-    const logs = page.map(toBodyCompLog);
+    const logs = await this.withWaistToHeight(userId, page.map(toBodyCompLog), supabase);
     return {
       logs,
       hasMore,
@@ -364,18 +446,25 @@ export class BodyCompositionService {
     };
   }
 
-  /** Most recent log (GET /body-comp/latest) or null. */
+  /**
+   * Most recent log WITH a core metric (GET /body-comp/latest) or null. A tape-only log
+   * (migration 141) never becomes "latest": the dashboard card shows weight / composition.
+   * Before 141 every row has a core metric, so the filter changes nothing for existing data.
+   */
   static async getLatest(userId: string): Promise<BodyCompLog | null> {
     const supabase = createAdminSupabase();
-    const { data, error } = await supabase
-      .from('body_composition_logs')
-      .select(ROW_COLUMNS)
-      .eq('user_id', userId)
-      .order('measured_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const { data, error } = await withCircumferencesColumn((hasColumn) =>
+      supabase
+        .from('body_composition_logs')
+        .select(hasColumn ? ROW_COLUMNS : LEGACY_ROW_COLUMNS)
+        .eq('user_id', userId)
+        .or(HAS_CORE_METRIC_FILTER)
+        .order('measured_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    );
     if (error) throw new Error(`body-comp latest failed: ${error.message}`);
-    return data ? toBodyCompLog(data as BodyCompRow) : null;
+    return data ? (await this.withWaistToHeight(userId, [toBodyCompLog(data as unknown as BodyCompRow)], supabase))[0] : null;
   }
 
   /**
@@ -385,15 +474,17 @@ export class BodyCompositionService {
    */
   static async updateLog(userId: string, id: string, patch: BodyCompUpdate): Promise<BodyCompLog> {
     const supabase = createAdminSupabase();
-    const { data: existing, error: fetchError } = await supabase
-      .from('body_composition_logs')
-      .select(ROW_COLUMNS)
-      .eq('id', id)
-      .eq('user_id', userId)
-      .maybeSingle();
+    const { data: existing, error: fetchError } = await withCircumferencesColumn((hasColumn) =>
+      supabase
+        .from('body_composition_logs')
+        .select(hasColumn ? ROW_COLUMNS : LEGACY_ROW_COLUMNS)
+        .eq('id', id)
+        .eq('user_id', userId)
+        .maybeSingle()
+    );
     if (fetchError) throw new Error(`body-comp update failed: ${fetchError.message}`);
     if (!existing) throw new Error('NOT_FOUND');
-    const row = existing as BodyCompRow;
+    const row = existing as unknown as BodyCompRow;
 
     const oldDerived = computeDerivedFlags({
       weightKg: row.weight_kg,
@@ -420,11 +511,15 @@ export class BodyCompositionService {
 
     const skeletalMuscleMassKg =
       patch.skeletalMuscleMassKg !== undefined ? patch.skeletalMuscleMassKg : row.skeletal_muscle_mass_kg;
+    // Migration 141: the patch replaces the measurements as a whole (null / {} clears).
+    const circumferences =
+      patch.circumferences !== undefined ? circumferencesToRow(patch.circumferences) : circumferencesToRow(circumferencesFromRow(row.circumferences));
     if (
       merged.weightKg == null &&
       merged.bodyFatPct == null &&
       skeletalMuscleMassKg == null &&
-      fatMassKg == null
+      fatMassKg == null &&
+      circumferences == null
     ) {
       throw new Error('AT_LEAST_ONE_METRIC_REQUIRED');
     }
@@ -444,20 +539,22 @@ export class BodyCompositionService {
     if (patch.segmental !== undefined) updatePayload.segmental = patch.segmental;
     if (patch.notes !== undefined) updatePayload.notes = patch.notes;
 
-    const { data: updated, error: updateError } = await supabase
-      .from('body_composition_logs')
-      .update(updatePayload)
-      .eq('id', id)
-      .eq('user_id', userId)
-      .select(ROW_COLUMNS)
-      .single();
+    const { data: updated, error: updateError } = await withCircumferencesColumn((hasColumn) =>
+      supabase
+        .from('body_composition_logs')
+        .update(hasColumn && patch.circumferences !== undefined ? { ...updatePayload, circumferences } : updatePayload)
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select(hasColumn ? ROW_COLUMNS : LEGACY_ROW_COLUMNS)
+        .single()
+    );
     if (updateError || !updated) {
       // Moving measuredAt onto another same-source row's timestamp hits the
       // (user, measured_at, source) unique index — a user action, not a server fault.
       if (updateError?.code === '23505') throw new Error('DUPLICATE_ENTRY');
       throw new Error(`body-comp update failed: ${updateError?.message ?? 'unknown'}`);
     }
-    const savedRow = updated as BodyCompRow;
+    const savedRow = updated as unknown as BodyCompRow;
 
     if (savedRow.weight_kg != null) {
       // Prefer the client's patch timestamp (carries the user's UTC offset) over the
@@ -470,7 +567,26 @@ export class BodyCompositionService {
       );
     }
 
-    return toBodyCompLog(savedRow);
+    return (await this.withWaistToHeight(userId, [toBodyCompLog(savedRow)], supabase))[0];
+  }
+
+  /**
+   * Waist-to-height ratio on logs carrying a waist (migration 141). One profile read, and
+   * only when some log has a waist: every other request reads nothing extra. Never throws.
+   */
+  private static async withWaistToHeight(userId: string, logs: BodyCompLog[], supabase: SupabaseClient): Promise<BodyCompLog[]> {
+    if (!logs.some((l) => l.circumferences?.waistCm != null)) return logs;
+    try {
+      const { data, error } = await supabase.from('profiles').select('height_cm').eq('id', userId).maybeSingle();
+      logIgnoredQueryError('BodyCompositionService.withWaistToHeight', error);
+      const heightCm = data?.height_cm == null ? null : Number(data.height_cm);
+      return logs.map((l) => {
+        const ratio = waistToHeightRatio(l.circumferences?.waistCm, heightCm);
+        return ratio === undefined ? l : { ...l, waistToHeightRatio: ratio };
+      });
+    } catch {
+      return logs;
+    }
   }
 
   /**
@@ -651,7 +767,7 @@ export class BodyCompositionService {
       // weight): merge into an existing row of the same source within the window.
       const { data: nearRows, error: nearError } = await supabase
         .from('body_composition_logs')
-        .select(ROW_COLUMNS)
+        .select(LEGACY_ROW_COLUMNS)
         .eq('user_id', userId)
         .eq('source', source)
         .gte('measured_at', new Date(groupTime - windowMs).toISOString())
@@ -835,7 +951,13 @@ function numEquals(a: number | null | undefined, b: number | null | undefined): 
   return Math.abs(a - b) < 0.005;
 }
 
+/** A log with no core metric = tape measurements only (possible since migration 141). */
+export function isMeasurementsOnly(log: BodyCompLog): boolean {
+  return log.weightKg == null && log.bodyFatPct == null && log.skeletalMuscleMassKg == null && log.fatMassKg == null;
+}
+
 function toBodyCompLog(row: BodyCompRow): BodyCompLog {
+  const circumferences = circumferencesFromRow(row.circumferences);
   const derived = computeDerivedFlags({
     weightKg: row.weight_kg,
     bodyFatPct: row.body_fat_pct,
@@ -855,6 +977,7 @@ function toBodyCompLog(row: BodyCompRow): BodyCompLog {
     visceralFatLevel: row.visceral_fat_level ?? undefined,
     bmrKcal: row.bmr_kcal ?? undefined,
     segmental: row.segmental ?? undefined,
+    ...(circumferences ? { circumferences } : {}),
     source: row.source,
     notes: row.notes ?? undefined,
     photoUrls: row.photo_urls ?? undefined,

@@ -137,6 +137,19 @@ class FakeQuery {
     return this;
   }
 
+  /** PostgREST `.or('a.not.is.null,b.is.null,c.eq.x')` — only these forms. */
+  or(expr: string) {
+    const terms = expr.split(',').map(t => {
+      const m = /^([a-z_][a-z0-9_]*)\.(not\.)?(is|eq)\.(.*)$/.exec(t.trim());
+      if (!m) throw new Error(`FakeSupabase: unsupported or(${t})`);
+      const [, col, not, op, raw] = m;
+      const hit = (r: Row) => (op === 'is' && raw === 'null' ? r[col] == null : String(r[col]) === raw);
+      return (r: Row) => (not ? !hit(r) : hit(r));
+    });
+    this.filters.push(r => terms.some(t => t(r)));
+    return this;
+  }
+
   in(column: string, values: any[]) {
     this.filters.push(r => values.includes(r[column]));
     return this;

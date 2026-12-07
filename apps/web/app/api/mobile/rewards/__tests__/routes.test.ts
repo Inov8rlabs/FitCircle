@@ -21,7 +21,7 @@ vi.mock('@/lib/middleware/mobile-auth', () => ({
 
 import { MemoryRewardClaimStore } from '@/lib/rewards/__tests__/memory-store';
 import { signAdMobQuery, ssvMessage, testVerifierKeys } from '@/lib/rewards/__tests__/ssv-signer';
-import { setVerifierKeyFetcher } from '@/lib/rewards/ssv';
+import { setVerifierKeyFetcher, ssvUserToken } from '@/lib/rewards/ssv';
 import { RewardedProService } from '@/lib/services/rewarded-pro-service';
 
 import { GET as ssvRoute } from '../../../ads/admob-ssv/route';
@@ -89,12 +89,12 @@ describe('rewards routes', () => {
 
     const ok = await createClaim(req('/api/mobile/rewards/claims', { as: U, method: 'POST', body: { offer: 'pro_pass', placement: 'onboarding_paywall' } }));
     const { data } = await ok.json();
-    expect(data).toEqual({ claimId: data.claimId, ssv: { userId: U, customData: data.claimId }, expiresAt: expect.any(String) });
+    expect(data).toEqual({ claimId: data.claimId, ssv: { userId: ssvUserToken(data.claimId), customData: data.claimId }, expiresAt: expect.any(String) });
 
     // require_ssv = 1: complete waits for SSV; the SSV callback grants; the poll sees it.
     const waiting = await (await complete(req(`/api/mobile/rewards/claims/${data.claimId}/complete`, { as: U, method: 'POST', body: { adRewarded: true, adNetwork: 'admob', adUnitId: null } }), params(data.claimId))).json();
     expect(waiting.data.status).toBe('pending_verification');
-    const cb = await ssvRoute(new NextRequest(`https://www.fitcircle.ai/api/ads/admob-ssv?${signAdMobQuery(ssvMessage({ claimId: data.claimId, userId: U, transactionId: 't-1' }))}`));
+    const cb = await ssvRoute(new NextRequest(`https://www.fitcircle.ai/api/ads/admob-ssv?${signAdMobQuery(ssvMessage({ claimId: data.claimId, userId: ssvUserToken(data.claimId), transactionId: 't-1' }))}`));
     expect(cb.status).toBe(200);
     expect(await cb.json()).toEqual({ ok: true, outcome: 'granted' });
     const polled = await (await getClaim(req(`/api/mobile/rewards/claims/${data.claimId}`, { as: U }), params(data.claimId))).json();

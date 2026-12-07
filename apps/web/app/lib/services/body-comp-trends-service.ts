@@ -9,6 +9,8 @@ import {
   type BodyCompTrends,
 } from '../types/body-composition';
 
+import { circumferencesFromRow, withCircumferencesColumn } from './body-composition-service';
+
 /**
  * BodyCompTrendsService — the server-side trend engine (BODY_COMP_BUILD_CONTRACT §2).
  * Clients are thin renderers: state, series, deltas, projection band, and every insight
@@ -57,6 +59,8 @@ export interface TrendInputLog {
   bodyFatPct?: number | null;
   fatMassKg?: number | null;
   skeletalMuscleMassKg?: number | null;
+  /** Tape waist in cm (migration 141). Series only: no state, delta or insight uses it. */
+  waistCm?: number | null;
 }
 
 export interface TrendInput {
@@ -151,6 +155,10 @@ export function computeBodyCompTrends(input: TrendInput): BodyCompTrends {
       consider(date, 'skeletalMuscleMassKg', { value: log.skeletalMuscleMassKg, priority, timeMs });
     }
   }
+  // Tape waist: series only, kept out of byDay so it never counts as data for state /
+  // sufficiency / projection span. Latest measurement of the day wins.
+  const waistByDay = new Map<string, number>();
+  for (const log of logs) if (log.waistCm != null) waistByDay.set(log.measuredAt.slice(0, 10), log.waistCm);
 
   const allDays = [...byDay.keys()].sort();
 
@@ -163,7 +171,7 @@ export function computeBodyCompTrends(input: TrendInput): BodyCompTrends {
   const smoothedByDay = new Map(interpolated.map((p, i) => [p.date, ema[i]]));
 
   // --- Series -----------------------------------------------------------------------
-  const seriesDays = [...new Set([...smoothedByDay.keys(), ...allDays])].sort();
+  const seriesDays = [...new Set([...smoothedByDay.keys(), ...allDays, ...waistByDay.keys()])].sort();
   const series: BodyCompTrendPoint[] = seriesDays.map((date) => {
     const day = byDay.get(date);
     const smoothed = smoothedByDay.get(date);
@@ -172,6 +180,8 @@ export function computeBodyCompTrends(input: TrendInput): BodyCompTrends {
     if (day?.fatMassKg != null) point.fatMassKg = day.fatMassKg.value;
     if (day?.skeletalMuscleMassKg != null) point.skeletalMuscleMassKg = day.skeletalMuscleMassKg.value;
     if (day?.bodyFatPct != null) point.bodyFatPct = day.bodyFatPct.value;
+    const waist = waistByDay.get(date);
+    if (waist != null) point.waistCm = waist;
     return point;
   });
 
@@ -400,12 +410,18 @@ export class BodyCompTrendsService {
         .gte('tracking_date', sinceDate)
         .not('weight_kg', 'is', null)
         .order('tracking_date', { ascending: true }),
-      supabase
-        .from('body_composition_logs')
-        .select('measured_at, source, weight_kg, body_fat_pct, fat_mass_kg, skeletal_muscle_mass_kg')
-        .eq('user_id', userId)
-        .gte('measured_at', sinceISO)
-        .order('measured_at', { ascending: true }),
+      withCircumferencesColumn((hasColumn) =>
+        supabase
+          .from('body_composition_logs')
+          .select(
+            hasColumn
+              ? 'measured_at, source, weight_kg, body_fat_pct, fat_mass_kg, skeletal_muscle_mass_kg, circumferences'
+              : 'measured_at, source, weight_kg, body_fat_pct, fat_mass_kg, skeletal_muscle_mass_kg'
+          )
+          .eq('user_id', userId)
+          .gte('measured_at', sinceISO)
+          .order('measured_at', { ascending: true })
+      ),
       supabase.from('profiles').select('goals').eq('id', userId).maybeSingle(),
     ]);
 
@@ -416,13 +432,14 @@ export class BodyCompTrendsService {
       date: r.tracking_date as string,
       weightKg: Number(r.weight_kg),
     }));
-    const logs: TrendInputLog[] = (logsRes.data ?? []).map((r) => ({
+    const logs: TrendInputLog[] = ((logsRes.data ?? []) as unknown as Array<Record<string, any>>).map((r) => ({
       measuredAt: r.measured_at as string,
       source: r.source as BodyCompSource,
       weightKg: r.weight_kg,
       bodyFatPct: r.body_fat_pct,
       fatMassKg: r.fat_mass_kg,
       skeletalMuscleMassKg: r.skeletal_muscle_mass_kg,
+      waistCm: circumferencesFromRow(r.circumferences)?.waistCm ?? null,
     }));
 
     return computeBodyCompTrends({
