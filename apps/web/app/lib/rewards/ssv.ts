@@ -1,3 +1,4 @@
+import { createHmac } from 'crypto';
 /**
  * AdMob rewarded-ad server-side verification (docs/REWARDED_PRO_SPEC.md §3.4).
  *
@@ -143,4 +144,20 @@ export async function verifyAdMobSsv(rawQuery: string, now: number = Date.now())
       keyId,
     },
   };
+}
+
+/**
+ * The `userIdentifier` the apps hand to AdMob for a claim. It is a per-claim token
+ * (HMAC of the claim id), never the account id: Google only ever sees an opaque value
+ * that differs for every ad view, so it cannot link ad views to one person
+ * (no user ID is shared with the ad network — Play Data safety / App Store privacy).
+ * The callback is matched to its claim by `custom_data` and checked against this token.
+ */
+export function ssvUserToken(claimId: string): string {
+  const secret =
+    process.env.REWARDS_SSV_SECRET ||
+    process.env.JWT_SECRET ||
+    (process.env.NODE_ENV === 'test' || process.env.VITEST ? 'test-ssv-secret' : '');
+  if (!secret) throw new Error('REWARDS_SSV_SECRET (or JWT_SECRET) is not configured');
+  return createHmac('sha256', secret).update(`admob-ssv:${claimId.toLowerCase()}`).digest('base64url').slice(0, 32);
 }

@@ -33,7 +33,7 @@ import {
   type OfferFacts,
 } from '../rewards/eligibility';
 import { effectiveTier, hasStoreOrTrial, isRewardPinned, proPassOf, proSourceOf, rewardProExpired, type ProfileSubscriptionFields } from '../rewards/pro-state';
-import { verifyAdMobSsv } from '../rewards/ssv';
+import { ssvUserToken, verifyAdMobSsv } from '../rewards/ssv';
 import { activeRewardPro, fitzyBonusSince, RewardStoreUnavailableError, supabaseRewardClaimStore, type RewardClaimStore } from '../rewards/store';
 import {
   CLAIM_TTL_MS,
@@ -360,7 +360,8 @@ export class RewardedProService {
       if (err instanceof RewardStoreUnavailableError) throw new RewardUnavailableError('disabled');
       throw err;
     }
-    return { claimId: id, ssv: { userId, customData: id }, expiresAt };
+    // userId for AdMob is a per-claim token, never the account id (privacy: no user ID to the ad network).
+    return { claimId: id, ssv: { userId: ssvUserToken(id), customData: id }, expiresAt };
   }
 
   private static async ownClaim(userId: string, id: string): Promise<RewardClaimRow> {
@@ -548,7 +549,11 @@ export class RewardedProService {
       throw err;
     }
     if (!claim || claim.offer === 'winner_pro') return { status: 200, outcome: 'unknown_claim' };
-    if (!p.userId || claim.user_id.toLowerCase() !== p.userId.toLowerCase()) {
+    // Current apps send the per-claim token; claims created before 2026-12-06 carried the
+    // account id (accepted for those only — they expire 30 minutes after creation).
+    const sentUser = p.userId ?? '';
+    const userOk = !!sentUser && (sentUser === ssvUserToken(claim.id) || claim.user_id.toLowerCase() === sentUser.toLowerCase());
+    if (!userOk) {
       console.warn('[admob-ssv] user mismatch for claim', claim.id);
       return { status: 200, outcome: 'user_mismatch' };
     }

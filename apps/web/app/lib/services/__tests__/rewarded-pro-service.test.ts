@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase-admin', () => ({
 
 import { MemoryRewardClaimStore } from '../../rewards/__tests__/memory-store';
 import { signAdMobQuery, ssvMessage, testVerifierKeys } from '../../rewards/__tests__/ssv-signer';
-import { setVerifierKeyFetcher } from '../../rewards/ssv';
+import { setVerifierKeyFetcher, ssvUserToken } from '../../rewards/ssv';
 import { activeRewardPro } from '../../rewards/store';
 import { RewardNotFoundError, RewardUnavailableError, type RewardedConfig } from '../../rewards/types';
 import { RewardedProService, type RewardProfile } from '../rewarded-pro-service';
@@ -119,7 +119,7 @@ const claimAndComplete = async (offer: 'pro_pass' | 'fitzy_messages' | 'streak_s
   const c = await RewardedProService.createClaim(userId, { offer, placement: 'feed_card' }, ctx);
   return RewardedProService.completeClaim(userId, c.claimId, { adRewarded: true, adNetwork: 'admob', adUnitId: 'ca-app-pub-x/1' }, ctx);
 };
-const ssv = (claimId: string, transactionId: string, userId = U) => signAdMobQuery(ssvMessage({ claimId, userId, transactionId }));
+const ssv = (claimId: string, transactionId: string, userId = ssvUserToken(claimId)) => signAdMobQuery(ssvMessage({ claimId, userId, transactionId }));
 
 describe('GET /rewards', () => {
   it('new free user: all offers available, no pass, hard paywall', async () => {
@@ -170,7 +170,10 @@ describe('claim lifecycle', () => {
   it('create → pending claim with SSV options and a 30-minute expiry, local day in the user zone', async () => {
     clock = new Date('2026-12-05T07:30:00Z'); // 23:30 Dec 4 in LA
     const c = await RewardedProService.createClaim(U, { offer: 'pro_pass', placement: 'onboarding_paywall' }, ctx);
-    expect(c).toEqual({ claimId: c.claimId, ssv: { userId: U, customData: c.claimId }, expiresAt: '2026-12-05T08:00:00.000Z' });
+    expect(c).toEqual({ claimId: c.claimId, ssv: { userId: ssvUserToken(c.claimId), customData: c.claimId }, expiresAt: '2026-12-05T08:00:00.000Z' });
+    // Never the account id: AdMob gets an opaque per-claim token.
+    expect(c.ssv.userId).not.toContain(U);
+    expect(c.ssv.userId).toHaveLength(32);
     expect(store.rows[0]).toMatchObject({ status: 'pending', offer: 'pro_pass', placement: 'onboarding_paywall', local_day: '2026-12-04', reward: { type: 'pro_pass', hours: 24 } });
   });
 
@@ -254,7 +257,12 @@ describe('claim lifecycle', () => {
     const tampered = ssv(c.claimId, 'txn-2').replace('transaction_id=txn-2', 'transaction_id=txn-3');
     expect(await RewardedProService.handleSsv(tampered)).toEqual({ status: 400, outcome: 'bad_signature' });
     expect(await RewardedProService.handleSsv(ssv(c.claimId, 'txn-2', OTHER))).toEqual({ status: 200, outcome: 'user_mismatch' });
+    // Another claim's token is not this claim's token.
+    expect(await RewardedProService.handleSsv(ssv(c.claimId, 'txn-3', ssvUserToken('00000000-0000-4000-8000-000000000000')))).toEqual({ status: 200, outcome: 'user_mismatch' });
     expect(await RewardedProService.handleSsv(ssv('7c9e6679-7425-40de-944b-ffffffffffff', 'txn-4'))).toEqual({ status: 200, outcome: 'unknown_claim' });
+    // Claims created by the earlier backend carried the account id: still accepted for them.
+    const legacy = await RewardedProService.createClaim(U, { offer: 'fitzy_messages' }, ctx);
+    expect((await RewardedProService.handleSsv(ssv(legacy.claimId, 'txn-legacy', U))).outcome).toBe('granted');
     expect(await RewardedProService.handleSsv(signAdMobQuery('ad_network=1&custom_data=&transaction_id=x&user_id=y'))).toEqual({ status: 200, outcome: 'no_claim' });
     expect(store.rows[0].status).toBe('pending');
     store.missing = true;
