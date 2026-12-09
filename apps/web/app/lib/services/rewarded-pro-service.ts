@@ -302,6 +302,40 @@ export class RewardedProService {
     }
   }
 
+  /**
+   * The admin preview's typical member (no real account, no claims): the `rewarded_offer@1`
+   * props a free member `daysSinceSignup` into their account gets from the live config before
+   * watching anything today. Same pick as [feedCard]: a pass while the window is open, else a
+   * Fitzy unlock (when Fitzy is metered), else a shield. Never throws.
+   */
+  static async previewFeedCard(
+    profile: ProfileSubscriptionFields & { created_at?: string | null },
+    info: { platform?: 'ios' | 'android' | 'web' | null; appVersion?: string | null; clientTimezone?: string | null },
+    now?: Date
+  ): Promise<RewardedCardProps | null> {
+    try {
+      const at = now ?? this.deps.now();
+      // Pro (a lifecycle persona's free Pro, a pass) never sees the card.
+      if (proSourceOf(profile, at) !== null) return null;
+      const ctx: RewardRequestContext = { platform: info.platform ?? null, appVersion: info.appVersion ?? null, timezone: info.clientTimezone ?? null };
+      const cfg = await this.deps.config(null, ctx);
+      const fitzyMetered = cfg.enabled && cfg.fitzyMaxPerDay > 0 ? await this.deps.fitzyMetered().catch(() => false) : false;
+      const facts: OfferFacts = {
+        proSource: null,
+        daysSinceSignup: daysSince(profile.created_at, at),
+        usedToday: {},
+        shieldsThisWeek: 0,
+        fitzyMetered,
+        shieldRoom: null,
+        storeAvailable: true,
+      };
+      return feedCardProps(REWARDED_OFFERS.map((o) => decideOffer(o, cfg, facts)), cfg, null);
+    } catch (err: any) {
+      console.warn('[rewards] previewFeedCard failed:', err?.message ?? err);
+      return null;
+    }
+  }
+
   // ------------------------------------------------------------------ claims
 
   static async createClaim(userId: string, body: { offer?: unknown; placement?: unknown }, ctx: RewardRequestContext): Promise<CreateClaimResponse> {

@@ -34,6 +34,7 @@ import { rowToFlat, rulesetVersion } from '@/lib/home-feed/admin/ruleset';
 import { readRequestInfo } from '@/lib/home-feed/context';
 import { defaultClientDeclaration, PERSONA_USER_ID } from '@/lib/services/home-feed-admin-service';
 import { HomeFeedService } from '@/lib/services/home-feed-service';
+import { RewardedProService } from '@/lib/services/rewarded-pro-service';
 
 import { GET as changesRoute } from '../changes/route';
 import { GET as previewGet, POST as previewPost } from '../preview/route';
@@ -272,6 +273,45 @@ describe('POST preview (draft)', () => {
     });
   });
 
+  describe('rewarded_offer@1 (iOS + Android 1.1.9)', () => {
+    const CFG = { enabled: true, proPassHours: 24, proPassWindowDays: 7, proPassMaxPerDay: 1, fitzyMessages: 10, fitzyMaxPerDay: 2, shieldMaxPerWeek: 1, requireSsv: false, skipAllowed: false, winnerProDays: 7 };
+    beforeEach(() => RewardedProService.useDeps({ config: async () => ({ ...CFG }), fitzyMetered: async () => true }));
+    afterEach(() => RewardedProService.useDeps(null));
+
+    it('declared by every 1.1.9 build and iOS 1.1.8 from build 110, not before', () => {
+      for (const platform of ['ios', 'android'] as const) {
+        expect(defaultClientDeclaration(platform, '1.1.9').cards).toContain('rewarded_offer@1');
+        expect(defaultClientDeclaration(platform, '1.1.10').cards).toContain('rewarded_offer@1');
+        expect(defaultClientDeclaration(platform, '1.1.2', 91).cards).not.toContain('rewarded_offer');
+      }
+      expect(defaultClientDeclaration('android', '1.1.8', 66).cards).not.toContain('rewarded_offer');
+      expect(defaultClientDeclaration('ios', '1.1.8', 109).cards).not.toContain('rewarded_offer');
+      expect(defaultClientDeclaration('ios', '1.1.8', 110).cards).toContain('rewarded_offer@1');
+      expect(defaultClientDeclaration('web', '1.1.9').cards).not.toContain('rewarded_offer');
+    });
+
+    it('the typical persona on 1.1.9 shows the card with its live offer; a draft move places it under Daily goals', async () => {
+      const draft = [{ key: 'video_under_goals', enabled: true, priority: 1100, actions: [{ op: 'move', card: 'rewarded_offer', after: 'daily_goals' }] }];
+      for (const platform of ['ios', 'android'] as const) {
+        const { status, body } = await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform, version: '1.1.9', persona: 'typical', draft: { rules: draft } }))));
+        expect(status).toBe(200);
+        const card = body.data.before.feed.cards.find((c: any) => c.type === 'rewarded_offer');
+        // 60 days in: the pass window is closed, so the typical member is offered Fitzy messages.
+        expect(card.props).toMatchObject({ offer: 'fitzy_messages', title: '10 more Fitzy messages', cta: 'Watch video' });
+        const after = ids(body.data.after.feed);
+        expect(after[after.indexOf('daily_goals') + 1]).toBe('rewarded_offer');
+        // Older builds don't declare it: no card.
+        const old = (await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform, version: '1.1.2', persona: 'typical' }))))).body.data;
+        expect(ids(old.after.feed)).not.toContain('rewarded_offer');
+      }
+    });
+
+    it('lifecycle personas (free Pro ending / ended) follow Pro: no card while Pro', async () => {
+      const { body } = await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform: 'ios', version: '1.1.9', persona: 'pro_expiring' }))));
+      expect(ids(body.data.after.feed)).not.toContain('rewarded_offer');
+    });
+  });
+
   it('persona id is never a real user', () => {
     expect(PERSONA_USER_ID).toMatch(/^00000000-0000-4000-8000-0000000000/);
   });
@@ -304,7 +344,7 @@ describe('POST publish', () => {
     expect(d.change.changes.map((c: any) => c.op)).toEqual(['create', 'disable', 'update']);
     expect(d.change.descriptions).toEqual(['Move Campaign to after Vitals']);
     expect(d.change.rulesBefore.map((r: any) => r.key).sort()).toEqual(['hide_charts', 'new_user_goals_first']);
-    expect(d.change.layoutBefore).toMatchObject({ persona: 'typical', appVersion: '1.1.0' });
+    expect(d.change.layoutBefore).toMatchObject({ persona: 'typical', appVersion: '1.1.9' });
     expect(d.change.layoutAfter.ios.length).toBeGreaterThan(5);
     expect(d.propagation.otherInstances).toMatch(/30 s/);
 
