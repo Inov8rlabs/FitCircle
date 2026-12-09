@@ -50,6 +50,7 @@ import {
 } from '@/lib/home-feed/admin/ruleset';
 import { activeCampaignsCache, buildFeedContext, defaultContextLoaders, readRequestInfo, type ContextLoaders, type FeedProfile, type FeedRequestInfo } from '@/lib/home-feed/context';
 import { HomeFeedError } from '@/lib/home-feed/http';
+import type { WorkoutTodayCardProps } from '@/lib/workouts/types';
 import { DEFAULT_SAMPLE, personaLifecycle, type PersonaSample, type ProLifecycleState } from '@/lib/pro-lifecycle';
 import { completionView } from '@/lib/profile-completion/model';
 import { PROMO_CARD_TYPE, PROMO_CARD_VERSION, PROMO_STYLE_FEATURE, PROMO_STYLE_VERSION, parsePromoClient, type PromoClientSupport } from '@/lib/promos';
@@ -127,7 +128,8 @@ export const REWARDED_FIRST_118_IOS_BUILD = 110;
  * profile_completion@1 (iOS HomeFeedCardType.profileCompletion, Android
  * HomeFeedCardType.PROFILE_COMPLETION); promo_style@1 from 1.1.2
  * (build ≥ PROMO_STYLE_FIRST_112_BUILD; no build = an early 1.1.2 build without it) and
- * every 1.1.3+; rewarded_offer@1 from 1.1.9 (iOS 1.1.8 build ≥ REWARDED_FIRST_118_IOS_BUILD).
+ * every 1.1.3+; rewarded_offer@1 from 1.1.9 (iOS 1.1.8 build ≥ REWARDED_FIRST_118_IOS_BUILD);
+ * workout_today@1 from 1.2.0.
  * Web: its own list.
  */
 export function defaultClientDeclaration(
@@ -143,6 +145,8 @@ export function defaultClientDeclaration(
   const rewarded =
     atLeast(version, [1, 1, 9]) || (platform === 'ios' && atLeast(version, [1, 1, 8]) && build != null && build >= REWARDED_FIRST_118_IOS_BUILD);
   if (rewarded) types.push('rewarded_offer');
+  // Workouts (WORKOUTS_SPEC §3.12.8): every 1.2.0+ build of both apps declares workout_today@1.
+  if (atLeast(version, [1, 2, 0])) types.push('workout_today');
   // Server-controlled promo button styles + card surface (docs/PROMO_BUTTON_STYLE_SPEC.md).
   const promoStyle = atLeast(version, [1, 1, 3]) || (atLeast(version, [1, 1, 2]) && build != null && build >= PROMO_STYLE_FIRST_112_BUILD[platform]);
   return {
@@ -358,8 +362,25 @@ export function personaLoaders(base: ContextLoaders = defaultContextLoaders): Co
     // The live config's card for a free member with no claims today (60 days in: past the pass window).
     rewardedOffer: (profile, info, now) =>
       import('./rewarded-pro-service').then(({ RewardedProService }) => RewardedProService.previewFeedCard(profile as Parameters<typeof RewardedProService.previewFeedCard>[0], info, now)),
+    // A member on a Full Body plan with today's day due (sample data; no DB read).
+    workoutToday: async () => PERSONA_WORKOUT_TODAY,
   };
 }
+
+/** The persona's workout_today card: an active Full Body 3x plan, Day A due today (WORKOUTS_SPEC §4 template). */
+export const PERSONA_WORKOUT_TODAY: WorkoutTodayCardProps = {
+  kind: 'workout',
+  day_name: 'Full Body A',
+  focus_muscles: ['quads', 'chest', 'lats'],
+  estimated_minutes: 45,
+  preview: [
+    { name: 'Back Squat', target_text: '3 × 6–10 · 60 kg' },
+    { name: 'Dumbbell Bench Press', target_text: '3 × 8–12 · 22 kg' },
+    { name: 'Lat Pulldown', target_text: '3 × 10–12 · 45 kg' },
+  ],
+  active_session_id: null,
+  plan_day_id: null,
+};
 
 function displayName(profile: FeedProfile): string {
   for (const k of ['display_name', 'full_name', 'name', 'username']) {

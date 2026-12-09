@@ -235,6 +235,19 @@ describe('POST preview (draft)', () => {
     expect((await previewGet(req(`/api/admin/home-feed/preview?userId=${USER}`, tools()))).status).toBe(200);
   });
 
+  describe('workout_today@1 (1.2.0+)', () => {
+    it('1.2.0 declares the card on both platforms (1.1.9 does not) and the typical persona shows it', async () => {
+      for (const platform of ['ios', 'android'] as const) {
+        expect(defaultClientDeclaration(platform, '1.1.9').cards).not.toContain('workout_today');
+        expect(defaultClientDeclaration(platform, '1.2.0').cards).toContain('workout_today@1');
+        const { body } = await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform, version: '1.2.0', persona: 'typical' }))));
+        const card = body.data.after.feed.cards.find((c: any) => c.type === 'workout_today');
+        expect(card?.props).toMatchObject({ kind: 'workout', day_name: 'Full Body A' });
+        expect(card.props.preview).toHaveLength(3);
+      }
+    });
+  });
+
   describe('profile_completion@1 (clients that declare it)', () => {
     const withCard = (platform: 'ios' | 'android') => `${defaultClientDeclaration(platform, '1.1.0').cards},profile_completion@1`;
 
