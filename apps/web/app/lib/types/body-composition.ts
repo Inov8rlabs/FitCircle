@@ -46,7 +46,19 @@ export const PRO_FEATURE_KEYS = [
 ] as const;
 export type ProFeatureKey = (typeof PRO_FEATURE_KEYS)[number];
 
-export const ALL_FEATURE_KEYS = [...BODY_COMP_FEATURE_KEYS, ...PRO_FEATURE_KEYS] as const;
+/**
+ * Workouts Pro gates (docs/WORKOUTS_SPEC.md §10.1), seeded `premium` by migration 142. Kept in
+ * sync with `WORKOUT_FEATURE_KEYS` in lib/workouts/types.ts (asserted by the workouts
+ * integration test); listed here so GET /api/mobile/entitlements always carries them (§3.12.7).
+ */
+export const WORKOUT_PRO_FEATURE_KEYS = [
+  'workouts_ai_plans',
+  'workouts_unlimited_plans',
+  'workouts_progression',
+  'workouts_analytics',
+] as const;
+
+export const ALL_FEATURE_KEYS = [...BODY_COMP_FEATURE_KEYS, ...PRO_FEATURE_KEYS, ...WORKOUT_PRO_FEATURE_KEYS] as const;
 
 // ============================================================================
 // Entitlements (GET /api/mobile/entitlements and GET /api/entitlements)

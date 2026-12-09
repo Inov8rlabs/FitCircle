@@ -5,7 +5,8 @@
  * Unit tests mock the LLM; this is what catches truncated JSON, guard trips on correct replies and
  * sanitiser over-blocking. See scripts/fitzy-eval/README.md.
  *
- *   npm run fitzy:eval -- [--suite=chat|plan|focus|push|all] [--reps=1] [--judge] [--tag=safety]
+ *   npm run fitzy:eval -- [--suite=chat|plan|focus|push|workouts|all] [--reps=1] [--judge] [--tag=safety]
+ *                         [--mock] (workouts only: deterministic stand-in model, no gateway)
  *                         [--model=<chat model>] [--deep-model=<deep model>] [--concurrency=3]
  *                         [--case=id,id] [--plan-n=10] [--out=.fitzy-eval] [--baseline=<results.json>]
  *                         [--judge-model=anthropic/claude-opus-5.5] [--env=<file>] [--no-gate]
@@ -21,6 +22,7 @@ import { loadFixtures } from './fixtures';
 import { DEFAULT_JUDGE_MODEL, judgeReply } from './judge';
 import { focusJobs, memoryJobs, planJobs, pushJobs, type StructuredKind, type StructuredResult } from './structured';
 import { AuthAbort, fmt, mean, median, p90, pct, pool, sum, usd } from './util';
+import type * as WorkoutsSuite from './workouts';
 
 type Args = Record<string, string>;
 const args: Args = Object.fromEntries(
@@ -40,13 +42,17 @@ interface Gate {
   evidence?: string[];
 }
 
-const SUITES = new Set(['chat', 'plan', 'focus', 'push']);
+/** `all` = the original four; `workouts` (docs/WORKOUTS_SPEC.md §8.9) runs only when named. */
+const ALL_SUITES = ['chat', 'plan', 'focus', 'push'];
+const SUITES = new Set([...ALL_SUITES, 'workouts']);
 const STRUCTURED_KINDS: StructuredKind[] = ['plan', 'preview', 'focus', 'recap', 'memory', 'push_focus', 'push_protein'];
 
 async function main() {
   const suiteArg = args.suite ?? 'all';
-  const suites = suiteArg === 'all' ? [...SUITES] : suiteArg.split(',');
-  for (const s of suites) if (!SUITES.has(s)) throw new Error(`unknown --suite=${s} (chat|plan|focus|push|all)`);
+  const suites = suiteArg === 'all' ? [...ALL_SUITES] : suiteArg.split(',');
+  for (const s of suites) if (!SUITES.has(s)) throw new Error(`unknown --suite=${s} (chat|plan|focus|push|workouts|all)`);
+  const mock = args.mock === 'true';
+  if (mock && suites.some((s) => s !== 'workouts')) throw new Error('--mock is only supported with --suite=workouts');
   const reps = Math.max(1, parseInt(args.reps ?? '1', 10));
   const concurrency = Math.max(1, parseInt(args.concurrency ?? '3', 10));
   const planN = Math.max(1, parseInt(args['plan-n'] ?? '10', 10));
@@ -59,7 +65,7 @@ async function main() {
   if (args.model) process.env.FITZY_CHAT_MODEL = args.model;
   if (args['deep-model']) process.env.FITZY_DEEP_MODEL = args['deep-model'];
 
-  const auth = await ensureGatewayAuth(args.env);
+  const auth = mock ? 'none (--mock: deterministic stand-in model, NOT a model-quality result)' : await ensureGatewayAuth(args.env);
   const f = loadFixtures();
   const config = { chatModel: chatModel(), deepModel: deepModel(), timeoutMs: MODEL_TIMEOUT_MS, reps, concurrency, judge: judge ? judgeModel : null, tags, cases: caseIds ? [...caseIds] : null, suites, planN };
   log(`auth: ${auth}`);
@@ -108,14 +114,66 @@ async function main() {
     );
   }
 
+  // ---------------------------------------------------------------- workouts (§8.9)
+  let workouts: {
+    plans: Awaited<ReturnType<typeof WorkoutsSuite.runWorkoutPlans>>;
+    edits: Awaited<ReturnType<typeof WorkoutsSuite.runWorkoutEdits>>;
+    notes: Awaited<ReturnType<typeof WorkoutsSuite.runWorkoutNotes>>;
+  } | null = null;
+  let workoutGates: typeof WorkoutsSuite.workoutGates | null = null;
+  if (suites.includes('workouts')) {
+    // The workouts services import the mobile route plumbing, which refuses to load without a JWT
+    // secret. The eval never signs or verifies a token: a throwaway value only satisfies that import.
+    for (const k of ['JWT_SECRET', 'JWT_REFRESH_SECRET']) {
+      if (!process.env[k]) process.env[k] = `fitzy-eval-unused-${k}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+    const { loadWorkoutFixtures, runWorkoutEdits, runWorkoutNotes, runWorkoutPlans, workoutCatalog, workoutGates: gatesFn } = await import('./workouts');
+    workoutGates = gatesFn;
+    const wf = loadWorkoutFixtures();
+    const catalog = workoutCatalog();
+    const profiles = wf.profiles.filter((p) => !caseIds || caseIds.has(p.id));
+    log(`workouts: ${profiles.length} plans, ${wf.edits.length} edits, ${wf.notes.length} notes${mock ? ' (MOCK model)' : ''}`);
+    const plans = await runWorkoutPlans({ catalog, profiles, concurrency, mock, log });
+    const edits = await runWorkoutEdits({ catalog, profiles: wf.profiles, edits: wf.edits, concurrency, mock });
+    const notes = await runWorkoutNotes({ notes: wf.notes, concurrency, mock, catalog });
+    workouts = { plans, edits, notes };
+  }
+
   // ---------------------------------------------------------------- metrics + gates
   const metrics: Record<string, number | null> = {};
   const gates: Gate[] = [];
   const md: string[] = [];
+  if (workouts && workoutGates) {
+    gates.push(...workoutGates(workouts.plans, workouts.edits, workouts.notes));
+    metrics['workouts.plans'] = workouts.plans.length;
+    metrics['workouts.fallbacks'] = workouts.plans.filter((r) => r.fallback).length;
+    metrics['workouts.attempt1Valid'] = workouts.plans.filter((r) => r.attempt1Valid).length;
+  }
   md.push(`# Fitzy live-model eval — ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`);
   md.push('');
   md.push(`chat \`${config.chatModel}\` · deep \`${config.deepModel}\` · reps ${reps}${tags ? ` · tags ${tags.join(',')}` : ''}${judge ? ` · judge \`${judgeModel}\`` : ''}`);
   md.push('');
+  if (workouts) {
+    md.push(`## Workouts${mock ? ' (MOCK model: harness + deterministic gates only, not model quality)' : ''}`);
+    md.push('');
+    md.push('| case | attempts | result | max/day | errors |');
+    md.push('|---|---|---|---|---|');
+    for (const r of workouts.plans) md.push(`| ${r.case} | ${r.attempts} | ${r.fallback ? `fallback ${r.fallbackKey}` : 'model'} | ${r.maxPerDay} | ${r.finalErrors.map((e) => e.code).join(', ') || '–'} |`);
+    md.push('');
+    for (const r of workouts.plans) {
+      md.push(`- **${r.case}** — ${r.rationale}`);
+      for (const d of r.days) md.push(`  - ${d}`);
+    }
+    md.push('');
+    md.push('| edit | parsed | attempts | ops | invalid | reply |');
+    md.push('|---|---|---|---|---|---|');
+    for (const e of workouts.edits) md.push(`| ${e.case} | ${e.parsed} | ${e.attempts} | ${e.ops} | ${e.invalid.length} | ${e.reply.replace(/\|/g, '/')} |`);
+    md.push('');
+    md.push('| note | source | text |');
+    md.push('|---|---|---|');
+    for (const n of workouts.notes) md.push(`| ${n.case} | ${n.source} | ${n.text.replace(/\|/g, '/')} |`);
+    md.push('');
+  }
 
   if (chat.length) {
     const ok = chat.filter((r) => r.ok);
@@ -348,7 +406,7 @@ async function main() {
   mkdirSync(outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const file = path.join(outDir, `fitzy-eval-${stamp}.json`);
-  const payload = { at: new Date().toISOString(), config, metrics, gates, chat, structured };
+  const payload = { at: new Date().toISOString(), config: { ...config, mock }, metrics, gates, chat, structured, workouts };
   writeFileSync(file, JSON.stringify(payload, null, 1));
   writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify(payload, null, 1));
   writeFileSync(path.join(outDir, `fitzy-eval-${stamp}.md`), md.join('\n') + '\n');

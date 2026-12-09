@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'crypto';
 
-import { mealReminderCopy } from '../journey/meal-reminders';
 import { firstMealNudgeCopy } from '../journey/first-meal-nudge';
+import { mealReminderCopy } from '../journey/meal-reminders';
 import { audienceSuppression } from '../notifications/audience';
 import { pushPlatformFor, recordPushSent, type PushSentOutcome } from '../notifications/push-sent-events';
 import { DEFERRED_REASON, isDeferrable, planDeferral } from '../notifications/quiet-hours-deferral';
@@ -221,7 +221,10 @@ export type NotificationType =
   | 'dont_miss_twice'
   | 'streak_save_offer'
   // 1.1.5 "Snap your first meal" (docs/ENGAGEMENT_115_SPEC.md §14.7; MealReminderService). Once per user.
-  | 'first_meal_nudge';
+  | 'first_meal_nudge'
+  // Workouts (docs/WORKOUTS_SPEC.md §11.7; WorkoutReminderService). Only to devices declaring workouts@1.
+  | 'workout_reminder'
+  | 'workout_recap';
 
 interface NotificationContent {
   title: string;
@@ -343,6 +346,9 @@ export const TYPE_SCREEN_MAP: Record<NotificationType, NotificationScreen> = {
   streak_save_offer: 'streaks',
   // Food Log on old apps; data.route = log_meal_camera opens the camera logger (1.1.0+).
   first_meal_nudge: 'food_log',
+  // The Exercise tab is the Workouts tab (§11.1); data.deepLink carries workouts/today | workouts/recap.
+  workout_reminder: 'exercise_log',
+  workout_recap: 'exercise_log',
 };
 
 /** Coach pushes: Android "Coach" channel (FCM falls back to the default channel on older builds). */
@@ -369,11 +375,19 @@ const ROUTE_OVERRIDE_TYPES: Partial<Record<NotificationType, ReadonlySet<string>
   milestone_achieved: new Set(['streak_milestone']),
 };
 
+/** Types only delivered to devices that declared this X-Client-Features token (PushService.forDevice). */
+export const REQUIRED_CLIENT_FEATURE: Partial<Record<NotificationType, string>> = {
+  workout_reminder: 'workouts@1',
+  workout_recap: 'workouts@1',
+};
+
 /** Extra string data keys forwarded for these types (all values stringified; absent keys omitted). */
 const STREAK_PUSH_DATA_KEYS: Partial<Record<NotificationType, readonly string[]>> = {
   dont_miss_twice: ['mealType', 'variant', 'missedDate', 'streakDays'],
   streak_save_offer: ['missedDate', 'lostStreak', 'offerId'],
   milestone_achieved: ['milestone'],
+  workout_reminder: ['planDayId', 'localDate'],
+  workout_recap: ['week'],
 };
 
 export function screenFor(type: NotificationType, data: NotificationData): NotificationScreen {
@@ -520,6 +534,23 @@ export const NOTIFICATION_TEMPLATES: Record<
   meal_reminder_dinner: (data) => ({ ...mealReminderCopy('dinner', data.localDate, data.currentMomentum), category: 'momentum' }),
   // Same category as the meal reminders (their toggle mutes it); counts toward the daily cap.
   first_meal_nudge: (data) => ({ ...firstMealNudgeCopy(data.mealType), category: 'momentum' }),
+  // docs/WORKOUTS_SPEC.md §11.7 copy. No emoji.
+  workout_reminder: (data) => ({
+    title: 'Training day',
+    body:
+      typeof data.minutes === 'number' && data.minutes > 0
+        ? `${String(data.dayName || 'Your workout')} is ready. About ${data.minutes} minutes.`
+        : `${String(data.dayName || 'Your workout')} is ready.`,
+    category: 'momentum',
+  }),
+  workout_recap: (data) => ({
+    title: 'Your training week is in',
+    body:
+      typeof data.planned === 'number' && data.planned > 0
+        ? `${Number(data.done ?? 0)} of ${data.planned} sessions. See your recap.`
+        : `${Number(data.done ?? 0)} ${Number(data.done ?? 0) === 1 ? 'session' : 'sessions'} this week. See your recap.`,
+    category: 'momentum',
+  }),
 
   // ---- State - Circle (S5/S6/S12) ----
   circle_boost_threshold: (data) => ({
@@ -1300,6 +1331,8 @@ export class NotificationOrchestrator {
       // The base notification is the legacy (non-quiet) one; chat_quiet devices
       // get the quiet variant / burst delivery from PushService.forDevice.
       const notification = await this.buildPushNotification(userId, type, { ...data, quiet: false }, content, dedupeKey, notificationId);
+      const requiredFeature = REQUIRED_CLIENT_FEATURE[type];
+      if (requiredFeature) notification.requiredClientFeature = requiredFeature;
       if (type === 'chat_message' && chatCircleId) {
         notification.chatDelivery = { quiet: data.quiet === true, burstFollowUp };
       }

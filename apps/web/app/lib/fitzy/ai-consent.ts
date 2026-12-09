@@ -13,7 +13,7 @@
  *
  * Fails closed: a query error means "no evidence" (no model call).
  */
-import { ConsentService } from '../services/consent-service';
+import { ConsentService, type AiConsentBasis } from '../services/consent-service';
 import { createAdminSupabase } from '../supabase-admin';
 
 const CHUNK = 200;
@@ -25,6 +25,21 @@ export async function hasAiConsentEvidence(userId: string): Promise<boolean> {
   } catch (err: any) {
     console.error('[AiConsent] consent check failed (treated as no consent):', err?.message ?? err);
     return false;
+  }
+}
+
+/**
+ * The basis of the server AI decision: 'record' (a granted ai_processing record), 'chat_evidence'
+ * (no record, legacy hotfix evidence), or a not-allowed basis. Fails closed ('missing').
+ * Workout prompts send health-derived context (limitations, pain flags) only on a 'record' basis.
+ */
+export async function aiConsentBasis(userId: string): Promise<AiConsentBasis> {
+  try {
+    const d = await ConsentService.aiDecision(userId, { feature: 'fitzy_focus', initiator: 'server' });
+    return d.allowed ? d.basis : d.basis === 'withdrawn' ? 'withdrawn' : 'missing';
+  } catch (err: any) {
+    console.error('[AiConsent] consent check failed (treated as no consent):', err?.message ?? err);
+    return 'missing';
   }
 }
 

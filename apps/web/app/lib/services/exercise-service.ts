@@ -11,12 +11,12 @@
  */
 
 import { type SupabaseClient } from '@supabase/supabase-js';
-import { localToday } from '../streaks/streak-calculator';
-import { workoutCountsForStreak } from '../streaks/workout-claim-policy';
-import { isMissingColumnError } from '../validators/exercise-source';
-import { StreakClaimingService } from './streak-claiming-service';
-import type { AutoClaimResult } from '../types/streak-claiming';
 
+import { logIgnoredQueryError } from '@/lib/api/route-errors';
+import { confirmedOnly } from '@/lib/meal-drafts/config';
+
+import { localToday } from '../streaks/streak-calculator';
+import { workoutCountsForStreak, type WorkoutSource } from '../streaks/workout-claim-policy';
 import type {
   ExerciseLog,
   ExerciseLogCreateInput,
@@ -39,8 +39,14 @@ import type {
   ExerciseHistorySession,
   ExerciseTrackingType,
 } from '../types/exercise';
-import { logIgnoredQueryError } from '@/lib/api/route-errors';
-import { confirmedOnly } from '@/lib/meal-drafts/config';
+import type { AutoClaimResult } from '../types/streak-claiming';
+import { isMissingColumnError } from '../validators/exercise-source';
+import type { ExerciseRefSource } from '../workouts/exercise-ref';
+import { CATALOG_TAXONOMY_COLUMNS, catalogTaxonomyFields } from '../workouts/legacy-compat';
+import { completedOnly, withWorkoutSessionColumns } from '../workouts/session-columns';
+
+import { StreakClaimingService } from './streak-claiming-service';
+
 
 // MET values for calorie estimation (MET × weight_kg × duration_hours)
 const MET_VALUES: Record<string, number> = {
@@ -281,53 +287,15 @@ export class ExerciseService {
         }
       }
 
-      // Engagement HISTORY only (the activity feed / calendar). The streak
-      // claim itself is written by the route via
-      // StreakClaimingService.autoClaimForManualLog — recordActivity does not
-      // create a streak_claims row, so it never counted toward the streak.
-      // Same policy as the claim: any manual log, or a synced workout of
-      // >= 10 minutes (see workout-claim-policy).
-      const shouldClaimStreak = workoutCountsForStreak(data.duration_minutes, source);
-      if (shouldClaimStreak) {
-        try {
-          const { EngagementStreakService } = await import('./engagement-streak-service');
-          await EngagementStreakService.recordActivity(
-            userId,
-            'exercise_log',
-            exercise.id,
-            exerciseDate
-          );
-        } catch (streakError) {
-          // Non-blocking: streak failure shouldn't fail the exercise log
-          console.error('[ExerciseService] Streak recording failed:', streakError);
-        }
-      }
-
-      // Trigger momentum check-in and circle boost if workout qualifies
-      if (countsAsCheckin) {
-        try {
-          const { MomentumService } = await import('./momentum-service');
-          await MomentumService.checkIn(userId);
-        } catch (momentumError) {
-          console.error('[ExerciseService] Momentum check-in failed:', momentumError);
-        }
-
-        try {
-          const { BoostService } = await import('./boost-service');
-          await BoostService.recalculateAllCirclesForUser(userId);
-        } catch (boostError) {
-          console.error('[ExerciseService] Boost recalculation failed:', boostError);
-        }
-      }
-
-      // Post a "workout done" system post to the user's circle chats.
-      // Manual entries only — HealthKit/Health Connect imports are historical backfill
-      // and must NOT spam the chat (consistent with bulkSyncExercises, which omits this).
-      // Fire-and-forget: a chat failure must never affect the exercise log.
-      if (source === 'manual') {
-        const { ChatActivityHooks } = await import('./chat-activity-hooks');
-        ChatActivityHooks.onWorkoutCompleted(userId, exercise.id).catch(() => {});
-      }
+      // Engagement history, momentum / circle boosts, circle chat post: shared with the
+      // live-session finish (docs/WORKOUTS_SPEC.md §3.7 step 9).
+      await this.afterWorkoutCompleted(userId, {
+        id: exercise.id,
+        exercise_date: exerciseDate,
+        duration_minutes: data.duration_minutes,
+        counts_as_checkin: countsAsCheckin,
+        source,
+      });
 
       // Detect milestones and PRs (workout-level PRs + strength/set-level PRs)
       const milestones = await this.detectMilestones(userId, supabase);
@@ -346,6 +314,57 @@ export class ExerciseService {
         data: null,
         error: err instanceof Error ? err : new Error('Failed to create exercise'),
       };
+    }
+  }
+
+  /**
+   * Side effects of a finished workout, shared by `createExercise` (legacy manual log) and the
+   * live-session finish (docs/WORKOUTS_SPEC.md §3.7 step 9). Every step is failure-isolated.
+   * - Engagement HISTORY only (activity feed / calendar) when the claim policy counts the
+   *   workout (any manual log, or a synced workout of >= 10 minutes; workout-claim-policy).
+   *   The streak claim itself is written by the route (StreakClaimingService.autoClaimForManualLog);
+   *   recordActivity never creates a streak_claims row.
+   * - Momentum check-in + circle boosts when the workout counts as a check-in.
+   * - "workout done" circle chat post for MANUAL entries only (Health imports are historical
+   *   backfill and must not spam the chat). Fire-and-forget.
+   */
+  static async afterWorkoutCompleted(
+    userId: string,
+    log: { id: string; exercise_date: string; duration_minutes: number; counts_as_checkin: boolean; source: WorkoutSource }
+  ): Promise<void> {
+    if (workoutCountsForStreak(log.duration_minutes, log.source)) {
+      try {
+        const { EngagementStreakService } = await import('./engagement-streak-service');
+        await EngagementStreakService.recordActivity(userId, 'exercise_log', log.id, log.exercise_date);
+      } catch (streakError) {
+        // Non-blocking: streak failure shouldn't fail the exercise log
+        console.error('[ExerciseService] Streak recording failed:', streakError);
+      }
+    }
+
+    if (log.counts_as_checkin) {
+      try {
+        const { MomentumService } = await import('./momentum-service');
+        await MomentumService.checkIn(userId);
+      } catch (momentumError) {
+        console.error('[ExerciseService] Momentum check-in failed:', momentumError);
+      }
+
+      try {
+        const { BoostService } = await import('./boost-service');
+        await BoostService.recalculateAllCirclesForUser(userId);
+      } catch (boostError) {
+        console.error('[ExerciseService] Boost recalculation failed:', boostError);
+      }
+    }
+
+    if (log.source === 'manual') {
+      try {
+        const { ChatActivityHooks } = await import('./chat-activity-hooks');
+        ChatActivityHooks.onWorkoutCompleted(userId, log.id).catch(() => {});
+      } catch (chatError) {
+        console.error('[ExerciseService] Workout chat post failed:', chatError);
+      }
     }
   }
 
@@ -555,25 +574,31 @@ export class ExerciseService {
       const limit = Math.min(options.limit || 20, 100);
       const offset = (page - 1) * limit;
 
-      let query = supabase
-        .from('exercise_logs')
-        .select('*', { count: 'exact' })
-        .eq('user_id', userId)
-        .eq('is_deleted', false)
-        .order('exercise_date', { ascending: false })
-        .order('started_at', { ascending: false, nullsFirst: false });
+      // Finished workouts only: live sessions (status in_progress) never list (§3.12.2).
+      const { data, error, count } = await withWorkoutSessionColumns((hasStatus) => {
+        let query = completedOnly(
+          supabase
+            .from('exercise_logs')
+            .select('*', { count: 'exact' })
+            .eq('user_id', userId)
+            .eq('is_deleted', false),
+          hasStatus
+        )
+          .order('exercise_date', { ascending: false })
+          .order('started_at', { ascending: false, nullsFirst: false });
 
-      if (options.startDate) {
-        query = query.gte('exercise_date', options.startDate);
-      }
-      if (options.endDate) {
-        query = query.lte('exercise_date', options.endDate);
-      }
-      if (options.category) {
-        query = query.eq('category', options.category);
-      }
+        if (options.startDate) {
+          query = query.gte('exercise_date', options.startDate);
+        }
+        if (options.endDate) {
+          query = query.lte('exercise_date', options.endDate);
+        }
+        if (options.category) {
+          query = query.eq('category', options.category);
+        }
 
-      const { data, error, count } = await query.range(offset, offset + limit - 1);
+        return query.range(offset, offset + limit - 1);
+      });
 
       if (error) {
         return { data: [], total: 0, hasMore: false, totalMinutes: 0, totalCalories: 0, error: new Error(error.message) };
@@ -587,17 +612,22 @@ export class ExerciseService {
       let hasMoreStats = true;
 
       while (hasMoreStats) {
-        let statsQuery = supabase
-          .from('exercise_logs')
-          .select('duration_minutes, calories_burned')
-          .eq('user_id', userId)
-          .eq('is_deleted', false);
+        const { data: statsPage } = await withWorkoutSessionColumns((hasStatus) => {
+          let statsQuery = completedOnly(
+            supabase
+              .from('exercise_logs')
+              .select('duration_minutes, calories_burned')
+              .eq('user_id', userId)
+              .eq('is_deleted', false),
+            hasStatus
+          );
 
-        if (options.startDate) statsQuery = statsQuery.gte('exercise_date', options.startDate);
-        if (options.endDate) statsQuery = statsQuery.lte('exercise_date', options.endDate);
-        if (options.category) statsQuery = statsQuery.eq('category', options.category);
+          if (options.startDate) statsQuery = statsQuery.gte('exercise_date', options.startDate);
+          if (options.endDate) statsQuery = statsQuery.lte('exercise_date', options.endDate);
+          if (options.category) statsQuery = statsQuery.eq('category', options.category);
 
-        const { data: statsPage } = await statsQuery.range(statsOffset, statsOffset + statsPageSize - 1);
+          return statsQuery.range(statsOffset, statsOffset + statsPageSize - 1);
+        });
 
         if (statsPage && statsPage.length > 0) {
           allStatsData = allStatsData.concat(statsPage);
@@ -637,16 +667,20 @@ export class ExerciseService {
   static async getExercise(
     exerciseId: string,
     userId: string,
-    supabase: SupabaseClient
+    supabase: SupabaseClient,
+    options: { includeInProgress?: boolean } = {}
   ): Promise<{ data: ExerciseLog | null; error: Error | null }> {
     try {
-      const { data, error } = await supabase
-        .from('exercise_logs')
-        .select('*')
-        .eq('id', exerciseId)
-        .eq('user_id', userId)
-        .eq('is_deleted', false)
-        .single();
+      // A live session is not a finished workout: 404 unless the client speaks workouts@1 (§3.12.2).
+      const { data, error } = await withWorkoutSessionColumns((hasStatus) => {
+        const query = supabase
+          .from('exercise_logs')
+          .select('*')
+          .eq('id', exerciseId)
+          .eq('user_id', userId)
+          .eq('is_deleted', false);
+        return (options.includeInProgress ? query : completedOnly(query, hasStatus)).single();
+      });
 
       if (error) {
         return { data: null, error: new Error(error.message) };
@@ -839,6 +873,10 @@ export class ExerciseService {
     options: { replace: boolean }
   ): Promise<{ error: Error | null }> {
     try {
+      // Live-session fields (migration 142) survive a legacy replace-write (§3.12.3): carried
+      // over by (exercise_id, position) and, for sets, (exercise_id, set_number).
+      const carry = options.replace ? await this.loadSessionCarryOver(exerciseLogId, supabase) : null;
+
       // Replace semantics: clear existing workout_exercises (sets cascade-delete).
       if (options.replace) {
         const { error: delError } = await supabase
@@ -865,6 +903,7 @@ export class ExerciseService {
             position: ex.position ?? i,
             notes: ex.notes ?? null,
             rest_seconds: ex.rest_seconds ?? null,
+            ...(carry?.exercises.get(`${resolvedId}:${ex.position ?? i}`) ?? {}),
           })
           .select('id')
           .single();
@@ -884,6 +923,7 @@ export class ExerciseService {
             distance_meters: s.distance_meters ?? null,
             rpe: s.rpe ?? null,
             is_completed: s.is_completed ?? true,
+            ...(carry?.sets.get(`${resolvedId}:${s.set_number ?? idx + 1}`) ?? {}),
           }));
 
           const { error: setError } = await supabase.from('exercise_sets').insert(setRows);
@@ -897,6 +937,53 @@ export class ExerciseService {
       return { error: null };
     } catch (err) {
       return { error: err instanceof Error ? err : new Error('Failed to persist exercise log') };
+    }
+  }
+
+  /**
+   * Live-session columns of a log's current rows (migration 142), keyed for a legacy
+   * replace-write: exercises by `exercise_id:position`, sets by `exercise_id:set_number`.
+   * Null when the log has none or the columns do not exist yet (pre-142: nothing to carry).
+   */
+  private static async loadSessionCarryOver(
+    exerciseLogId: string,
+    supabase: SupabaseClient
+  ): Promise<{ exercises: Map<string, Record<string, unknown>>; sets: Map<string, Record<string, unknown>> } | null> {
+    try {
+      const { data: weRows, error } = await supabase
+        .from('workout_exercises')
+        .select('id, exercise_id, position, plan_exercise_id, effort, swapped_from_exercise_id, ended_reason')
+        .eq('exercise_log_id', exerciseLogId);
+      if (error || !weRows || weRows.length === 0) return null;
+      const exercises = new Map<string, Record<string, unknown>>();
+      const exerciseOfWe = new Map<string, string>();
+      for (const r of weRows as Record<string, unknown>[]) {
+        exerciseOfWe.set(String(r.id), String(r.exercise_id));
+        const fields: Record<string, unknown> = {};
+        for (const k of ['plan_exercise_id', 'effort', 'swapped_from_exercise_id', 'ended_reason']) {
+          if (r[k] != null) fields[k] = r[k];
+        }
+        if (Object.keys(fields).length > 0) exercises.set(`${r.exercise_id}:${r.position}`, fields);
+      }
+      const { data: setRows, error: setError } = await supabase
+        .from('exercise_sets')
+        .select('workout_exercise_id, set_number, target_reps, target_weight_kg, target_rir, target_seconds, completed_at, pain_flag')
+        .in('workout_exercise_id', [...exerciseOfWe.keys()]);
+      const sets = new Map<string, Record<string, unknown>>();
+      if (!setError) {
+        for (const r of (setRows ?? []) as Record<string, unknown>[]) {
+          const fields: Record<string, unknown> = {};
+          for (const k of ['target_reps', 'target_weight_kg', 'target_rir', 'target_seconds', 'completed_at']) {
+            if (r[k] != null) fields[k] = r[k];
+          }
+          if (r.pain_flag === true) fields.pain_flag = true;
+          const key = `${exerciseOfWe.get(String(r.workout_exercise_id))}:${r.set_number}`;
+          if (Object.keys(fields).length > 0 && !sets.has(key)) sets.set(key, fields);
+        }
+      }
+      return exercises.size > 0 || sets.size > 0 ? { exercises, sets } : null;
+    } catch {
+      return null;
     }
   }
 
@@ -947,9 +1034,25 @@ export class ExerciseService {
     return null;
   }
 
+  /** Session-exercise ids whose exercise tracks `assisted` (no volume). Best effort: errors → none. */
+  private static async assistedWorkoutExerciseIds(
+    supabase: SupabaseClient,
+    weRows: readonly { id: string; exercise_id?: string | null }[]
+  ): Promise<Set<string>> {
+    const out = new Set<string>();
+    const exerciseIds = [...new Set(weRows.map((r) => r.exercise_id).filter((x): x is string => !!x))];
+    if (exerciseIds.length === 0) return out;
+    const { data, error } = await supabase.from('exercises').select('id, tracking_type').in('id', exerciseIds);
+    logIgnoredQueryError('ExerciseService.assistedWorkoutExerciseIds', error);
+    const assisted = new Set(((data as { id: string; tracking_type: string | null }[] | null) ?? []).filter((e) => e.tracking_type === 'assisted').map((e) => e.id));
+    for (const r of weRows) if (r.exercise_id && assisted.has(r.exercise_id)) out.add(r.id);
+    return out;
+  }
+
   /**
    * Recompute and persist the denormalized rollups on exercise_logs.
-   * total_volume_kg = Σ(reps × weight_kg) over COMPLETED, NON-warmup sets.
+   * total_volume_kg = Σ(reps × weight_kg) over COMPLETED, NON-warmup sets of non-assisted exercises
+   * (an assisted exercise's weight_kg is the assistance, migration 142).
    */
   private static async recomputeRollups(
     exerciseLogId: string,
@@ -957,7 +1060,7 @@ export class ExerciseService {
   ): Promise<void> {
     const { data: weRows, error: weRowsError } = await supabase
       .from('workout_exercises')
-      .select('id')
+      .select('id, exercise_id')
       .eq('exercise_log_id', exerciseLogId);
     logIgnoredQueryError('ExerciseService.recomputeRollups', weRowsError);
 
@@ -967,6 +1070,7 @@ export class ExerciseService {
 
     if (exerciseCount > 0) {
       const weIds = weRows!.map((r) => r.id);
+      const assistedWe = await this.assistedWorkoutExerciseIds(supabase, weRows as { id: string; exercise_id?: string | null }[]);
       const { data: sets, error: setsError } = await supabase
         .from('exercise_sets')
         .select('reps, weight_kg, set_type, is_completed, workout_exercise_id')
@@ -976,7 +1080,7 @@ export class ExerciseService {
       for (const s of sets || []) {
         totalSets++;
         const isWorking = s.set_type !== 'warmup' && s.is_completed !== false;
-        if (isWorking && s.reps != null && s.weight_kg != null) {
+        if (isWorking && !assistedWe.has(s.workout_exercise_id) && s.reps != null && s.weight_kg != null) {
           totalVolume += Number(s.reps) * Number(s.weight_kg);
         }
       }
@@ -1004,29 +1108,56 @@ export class ExerciseService {
     try {
       const limit = Math.min(options.limit || 50, 200);
 
-      let query = supabase
-        .from('exercises')
-        .select('id, name, primary_muscle, equipment, tracking_type, is_custom')
-        .eq('is_deleted', false)
-        .or(`is_public.eq.true,created_by.eq.${userId}`);
+      // §3.12.6: the ExerciseRef taxonomy is added when migration 142 is applied; before that
+      // the select falls back to the legacy columns. The legacy muscle/equipment filters keep
+      // using the coarse columns.
+      const run = (withTaxonomy: boolean) => {
+        let query = supabase
+          .from('exercises')
+          .select(
+            withTaxonomy
+              ? `id, name, primary_muscle, equipment, tracking_type, is_custom, ${CATALOG_TAXONOMY_COLUMNS}`
+              : 'id, name, primary_muscle, equipment, tracking_type, is_custom'
+          )
+          .eq('is_deleted', false)
+          .or(`is_public.eq.true,created_by.eq.${userId}`);
 
-      if (options.search && options.search.trim().length > 0) {
-        query = query.ilike('name', `%${options.search.trim()}%`);
-      }
-      if (options.muscle) {
-        query = query.eq('primary_muscle', options.muscle);
-      }
-      if (options.equipment) {
-        query = query.eq('equipment', options.equipment);
-      }
+        if (options.search && options.search.trim().length > 0) {
+          query = query.ilike('name', `%${options.search.trim()}%`);
+        }
+        if (options.muscle) {
+          query = query.eq('primary_muscle', options.muscle);
+        }
+        if (options.equipment) {
+          query = query.eq('equipment', options.equipment);
+        }
 
-      const { data, error } = await query.order('name', { ascending: true }).limit(limit);
+        return query.order('name', { ascending: true }).limit(limit);
+      };
+
+      let withTaxonomy = true;
+      let { data, error } = await run(true);
+      if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+        withTaxonomy = false;
+        ({ data, error } = await run(false));
+      }
 
       if (error) {
         return { data: [], error: new Error(error.message) };
       }
 
-      return { data: (data as ExerciseCatalogSummary[]) || [], error: null };
+      const rows = ((data ?? []) as unknown as Array<Record<string, any>>).map((r) => {
+        const base: ExerciseCatalogSummary = {
+          id: r.id,
+          name: r.name,
+          primary_muscle: r.primary_muscle ?? null,
+          equipment: r.equipment ?? null,
+          tracking_type: r.tracking_type,
+          is_custom: r.is_custom,
+        };
+        return withTaxonomy ? { ...base, ...catalogTaxonomyFields(r as ExerciseRefSource) } : base;
+      });
+      return { data: rows, error: null };
     } catch (err) {
       return { data: [], error: err instanceof Error ? err : new Error('Failed to search catalog') };
     }
@@ -1159,16 +1290,22 @@ export class ExerciseService {
       }
 
       // All of the user's performances of this movement, with the parent log's date.
-      const { data: rows, error } = await supabase
-        .from('workout_exercises')
-        .select(
-          `id, exercise_log_id,
-           log:exercise_logs!inner ( exercise_date, user_id, is_deleted ),
-           sets:exercise_sets ( id, set_number, set_type, weight_kg, reps, duration_seconds, distance_meters, rpe, is_completed )`
+      const { data: rows, error } = await withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(
+          supabase
+            .from('workout_exercises')
+            .select(
+              `id, exercise_log_id,
+               log:exercise_logs!inner ( exercise_date, user_id, is_deleted${hasStatus ? ', status' : ''} ),
+               sets:exercise_sets ( id, set_number, set_type, weight_kg, reps, duration_seconds, distance_meters, rpe, is_completed )`
+            )
+            .eq('exercise_id', exerciseId)
+            .eq('log.user_id', userId)
+            .eq('log.is_deleted', false),
+          hasStatus,
+          'log.status'
         )
-        .eq('exercise_id', exerciseId)
-        .eq('log.user_id', userId)
-        .eq('log.is_deleted', false);
+      );
 
       if (error) {
         return { data: null, error: new Error(error.message) };
@@ -1207,7 +1344,8 @@ export class ExerciseService {
         let bestSet: ExerciseSetRead | null = null;
         let bestSetWeight = -1;
         let bestE1rm: number | null = null;
-        for (const s of working) {
+        // Assisted: weight_kg is the assistance — no volume, heaviest set or e1RM (migration 142).
+        for (const s of cat.tracking_type === 'assisted' ? [] : working) {
           if (s.reps != null && s.weight_kg != null) {
             volume += s.reps * s.weight_kg;
             if (s.weight_kg > bestSetWeight) {
@@ -1316,17 +1454,22 @@ export class ExerciseService {
         if (curWeight <= 0 && curE1rm <= 0) continue;
 
         // Prior history for this movement (all the user's OTHER logs).
-        const { data: priorWe, error: priorWeError } = await supabase
-          .from('workout_exercises')
-          .select(
-            `id, exercise_log_id,
-             log:exercise_logs!inner ( user_id, is_deleted ),
-             sets:exercise_sets ( set_type, weight_kg, reps, is_completed )`
-          )
-          .eq('exercise_id', we.exercise_id as string)
-          .eq('log.user_id', userId)
-          .eq('log.is_deleted', false)
-          .neq('exercise_log_id', exerciseLogId);
+        const { data: priorWe, error: priorWeError } = await withWorkoutSessionColumns((hasStatus) =>
+          completedOnly(
+            supabase
+              .from('workout_exercises')
+              .select(
+                `id, exercise_log_id,
+                 log:exercise_logs!inner ( user_id, is_deleted${hasStatus ? ', status' : ''} ),
+                 sets:exercise_sets ( set_type, weight_kg, reps, is_completed )`
+              )
+              .eq('exercise_id', we.exercise_id as string)
+              .eq('log.user_id', userId)
+              .eq('log.is_deleted', false),
+            hasStatus,
+            'log.status'
+          ).neq('exercise_log_id', exerciseLogId)
+        );
         logIgnoredQueryError('ExerciseService.detectStrengthPRs', priorWeError);
 
         let prevWeight = -1;
@@ -1441,14 +1584,15 @@ export class ExerciseService {
       let hasMoreData = true;
 
       while (hasMoreData) {
-        const { data: page, error } = await supabase
-          .from('exercise_logs')
-          .select('*')
-          .eq('user_id', userId)
-          .eq('is_deleted', false)
-          .gte('exercise_date', startDate)
-          .lte('exercise_date', endDate)
-          .range(fetchOffset, fetchOffset + fetchPageSize - 1);
+        const { data: page, error } = await withWorkoutSessionColumns((hasStatus) =>
+          completedOnly(
+            supabase.from('exercise_logs').select('*').eq('user_id', userId).eq('is_deleted', false),
+            hasStatus
+          )
+            .gte('exercise_date', startDate)
+            .lte('exercise_date', endDate)
+            .range(fetchOffset, fetchOffset + fetchPageSize - 1)
+        );
 
         if (error) {
           return { data: null, error: new Error(error.message) };
@@ -1565,15 +1709,20 @@ export class ExerciseService {
   ): Promise<{ data: RecentExerciseType[]; error: Error | null }> {
     try {
       // Get most recent manual exercises (limit to recent history for performance)
-      const { data: exercises, error } = await supabase
-        .from('exercise_logs')
-        .select('exercise_type, category, duration_minutes, calories_burned, exercise_date')
-        .eq('user_id', userId)
-        .eq('is_deleted', false)
-        .eq('source', 'manual')
-        .order('exercise_date', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(200);
+      const { data: exercises, error } = await withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(
+          supabase
+            .from('exercise_logs')
+            .select('exercise_type, category, duration_minutes, calories_burned, exercise_date')
+            .eq('user_id', userId)
+            .eq('is_deleted', false)
+            .eq('source', 'manual'),
+          hasStatus
+        )
+          .order('exercise_date', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(200)
+      );
 
       if (error) {
         return { data: [], error: new Error(error.message) };
@@ -1617,12 +1766,12 @@ export class ExerciseService {
   ): Promise<{ data: CalorieBalanceResponse | null; error: Error | null }> {
     try {
       // Exercise calories burned
-      const { data: exercises, error: exError } = await supabase
-        .from('exercise_logs')
-        .select('calories_burned')
-        .eq('user_id', userId)
-        .eq('exercise_date', date)
-        .eq('is_deleted', false);
+      const { data: exercises, error: exError } = await withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(
+          supabase.from('exercise_logs').select('calories_burned').eq('user_id', userId).eq('exercise_date', date).eq('is_deleted', false),
+          hasStatus
+        )
+      );
 
       if (exError) {
         return { data: null, error: new Error(exError.message) };
@@ -1692,11 +1841,12 @@ export class ExerciseService {
     const milestones: DetectedMilestone[] = [];
 
     try {
-      const { count, error: countError } = await supabase
-        .from('exercise_logs')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('is_deleted', false);
+      const { count, error: countError } = await withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(
+          supabase.from('exercise_logs').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('is_deleted', false),
+          hasStatus
+        )
+      );
       logIgnoredQueryError('ExerciseService.detectMilestones', countError);
 
       const total = count || 0;
@@ -1720,13 +1870,14 @@ export class ExerciseService {
       let mOffset = 0;
       let mHasMore = true;
       while (mHasMore) {
-        const { data: mPage, error: mPageError } = await supabase
-          .from('exercise_logs')
-          .select('duration_minutes')
-          .eq('user_id', userId)
-          .eq('is_deleted', false)
-          .order('created_at', { ascending: false })
-          .range(mOffset, mOffset + 999);
+        const { data: mPage, error: mPageError } = await withWorkoutSessionColumns((hasStatus) =>
+          completedOnly(
+            supabase.from('exercise_logs').select('duration_minutes').eq('user_id', userId).eq('is_deleted', false),
+            hasStatus
+          )
+            .order('created_at', { ascending: false })
+            .range(mOffset, mOffset + 999)
+        );
         logIgnoredQueryError('ExerciseService.detectMilestones', mPageError);
 
         if (mPage && mPage.length > 0) {
@@ -1752,12 +1903,12 @@ export class ExerciseService {
       // Check this week's workouts
       const weekAgo = new Date();
       weekAgo.setDate(weekAgo.getDate() - 7);
-      const { count: weekCount, error: weekCountError } = await supabase
-        .from('exercise_logs')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('is_deleted', false)
-        .gte('exercise_date', weekAgo.toISOString().split('T')[0]);
+      const { count: weekCount, error: weekCountError } = await withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(
+          supabase.from('exercise_logs').select('*', { count: 'exact', head: true }).eq('user_id', userId).eq('is_deleted', false),
+          hasStatus
+        ).gte('exercise_date', weekAgo.toISOString().split('T')[0])
+      );
       logIgnoredQueryError('ExerciseService.detectMilestones', weekCountError);
 
       if (weekCount === 5) {
@@ -1769,11 +1920,9 @@ export class ExerciseService {
       }
 
       // Check category variety
-      const { data: categories, error: categoriesError } = await supabase
-        .from('exercise_logs')
-        .select('category')
-        .eq('user_id', userId)
-        .eq('is_deleted', false);
+      const { data: categories, error: categoriesError } = await withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(supabase.from('exercise_logs').select('category').eq('user_id', userId).eq('is_deleted', false), hasStatus)
+      );
       logIgnoredQueryError('ExerciseService.detectMilestones', categoriesError);
 
       const uniqueCategories = new Set((categories || []).map((e) => e.category));
@@ -1803,16 +1952,21 @@ export class ExerciseService {
 
     try {
       // Get previous max duration for this exercise type
-      const { data: prevDuration, error: prevDurationError } = await supabase
-        .from('exercise_logs')
-        .select('duration_minutes')
-        .eq('user_id', userId)
-        .eq('exercise_type', exerciseLog.exercise_type)
-        .eq('is_deleted', false)
-        .neq('id', exerciseLog.id)
-        .order('duration_minutes', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const { data: prevDuration, error: prevDurationError } = await withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(
+          supabase
+            .from('exercise_logs')
+            .select('duration_minutes')
+            .eq('user_id', userId)
+            .eq('exercise_type', exerciseLog.exercise_type)
+            .eq('is_deleted', false),
+          hasStatus
+        )
+          .neq('id', exerciseLog.id)
+          .order('duration_minutes', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      );
       logIgnoredQueryError('ExerciseService.detectPRs', prevDurationError);
 
       if (prevDuration && exerciseLog.duration_minutes > prevDuration.duration_minutes) {
@@ -1827,17 +1981,22 @@ export class ExerciseService {
 
       // Check distance PR (for distance-relevant types)
       if (exerciseLog.distance_meters && exerciseLog.distance_meters > 0) {
-        const { data: prevDistance, error: prevDistanceError } = await supabase
-          .from('exercise_logs')
-          .select('distance_meters')
-          .eq('user_id', userId)
-          .eq('exercise_type', exerciseLog.exercise_type)
-          .eq('is_deleted', false)
+        const { data: prevDistance, error: prevDistanceError } = await withWorkoutSessionColumns((hasStatus) =>
+          completedOnly(
+            supabase
+              .from('exercise_logs')
+              .select('distance_meters')
+              .eq('user_id', userId)
+              .eq('exercise_type', exerciseLog.exercise_type)
+              .eq('is_deleted', false),
+            hasStatus
+          )
           .neq('id', exerciseLog.id)
           .not('distance_meters', 'is', null)
           .order('distance_meters', { ascending: false })
           .limit(1)
-          .maybeSingle();
+          .maybeSingle()
+        );
         logIgnoredQueryError('ExerciseService.detectPRs', prevDistanceError);
 
         if (prevDistance && Number(exerciseLog.distance_meters) > Number(prevDistance.distance_meters)) {
@@ -1853,18 +2012,23 @@ export class ExerciseService {
 
       // Check calories PR
       if (exerciseLog.calories_burned && Number(exerciseLog.calories_burned) > 0 && !exerciseLog.calories_estimated) {
-        const { data: prevCalories, error: prevCaloriesError } = await supabase
-          .from('exercise_logs')
-          .select('calories_burned')
-          .eq('user_id', userId)
-          .eq('exercise_type', exerciseLog.exercise_type)
-          .eq('is_deleted', false)
-          .eq('calories_estimated', false)
-          .neq('id', exerciseLog.id)
-          .not('calories_burned', 'is', null)
-          .order('calories_burned', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        const { data: prevCalories, error: prevCaloriesError } = await withWorkoutSessionColumns((hasStatus) =>
+          completedOnly(
+            supabase
+              .from('exercise_logs')
+              .select('calories_burned')
+              .eq('user_id', userId)
+              .eq('exercise_type', exerciseLog.exercise_type)
+              .eq('is_deleted', false)
+              .eq('calories_estimated', false),
+            hasStatus
+          )
+            .neq('id', exerciseLog.id)
+            .not('calories_burned', 'is', null)
+            .order('calories_burned', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        );
         logIgnoredQueryError('ExerciseService.detectPRs', prevCaloriesError);
 
         if (prevCalories && Number(exerciseLog.calories_burned) > Number(prevCalories.calories_burned)) {

@@ -53,7 +53,7 @@ export interface CandidateSet {
 /** Why a card is hinted ineligible, or null when it is eligible. */
 export function ineligibleReason(type: CardType, ctx: FeedContext | null): string | null {
   // Needs its props (the questions left): without context there is nothing to render.
-  if (!ctx) return type === 'profile_completion' || type === 'rewarded_offer' ? 'no_context' : null;
+  if (!ctx) return type === 'profile_completion' || type === 'rewarded_offer' || type === 'workout_today' ? 'no_context' : null;
   switch (type) {
     case 'campaign':
       return ctx.campaign?.present === false ? 'no_campaign' : null;
@@ -75,6 +75,9 @@ export function ineligibleReason(type: CardType, ctx: FeedContext | null): strin
     case 'rewarded_offer':
       // Props come from the context; none = no offer (Pro, pass running, caps, switched off, unknown).
       return ctx.rewardedOffer ? null : 'no_rewarded_offer';
+    case 'workout_today':
+      // Props come from the workouts Today; none = nothing due / snoozed door / switched off / unknown.
+      return ctx.workoutToday ? null : 'no_workout_today';
     case 'circle_chat':
       if (ctx.hasCircle === false) return 'no_circle';
       return ctx.chatUnread && ctx.chatUnread.total_unread === 0 ? 'no_unread_chat' : null;
@@ -107,6 +110,9 @@ function candidateFor(type: CardType, ctx: FeedContext | null): Candidate {
     const v = ctx.profileCompletion.view;
     const props = { percent: v.percent, answered: v.answered, total: v.total, remaining: v.remaining, units: v.units, hints: v.hints, goal: v.goal };
     return { id: cardId(type), type, version, props, dismissible: true };
+  }
+  if (type === 'workout_today' && ctx?.workoutToday) {
+    return { id: cardId(type), type, version, props: { ...ctx.workoutToday }, dismissible: true };
   }
   if (type === 'rewarded_offer' && ctx?.rewardedOffer) {
     // Dismiss = hidden until the next local day (client-side).

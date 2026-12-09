@@ -1,0 +1,1174 @@
+[
+  {
+    "slug": "drag-curl",
+    "overrides": {
+      "contraindications": [
+        "wrist",
+        "shoulder"
+      ]
+    },
+    "override_notes": "Straight bar like barbell-curl (wrist). Driving the elbows behind the torso under load stresses the front of the shoulder.",
+    "content": {
+      "instructions": [
+        "Stand tall holding the bar with an underhand grip, hands about shoulder-width apart, bar resting against your thighs.",
+        "Start the curl by pulling your elbows back behind your body instead of letting them swing forward.",
+        "Keep the bar close to your body so it slides up your stomach toward your lower chest.",
+        "Stop when the bar reaches your lower chest and squeeze your biceps.",
+        "Lower slowly along the same path, keeping the bar close, until your arms are straight."
+      ],
+      "setup": [
+        "Use a lighter weight than your regular barbell curl; the range is shorter and the shoulder position is less forgiving.",
+        "Wear a shirt the bar can slide over without catching."
+      ],
+      "cues": [
+        "Elbows travel back, not forward",
+        "Keep the bar brushing your body",
+        "Shoulders down, chest tall"
+      ],
+      "mistakes": [
+        "Shrugging your shoulders up toward your ears as the bar rises.",
+        "Letting the bar drift away from your body, which turns it into a regular curl with poor form."
+      ],
+      "safety": [
+        "Pulling the elbows back stretches the front of the shoulder; keep the range comfortable. Stop if you feel sharp pain in your shoulder, elbow or wrist."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "barbell-curl",
+          "ez-bar-curl"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-preacher-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit at a preacher bench holding a dumbbell in each hand with an underhand grip.",
+        "Rest the backs of your upper arms flat on the pad, with your armpits snug against the top edge.",
+        "Curl both dumbbells up, stopping just before your forearms reach vertical so your biceps stay loaded.",
+        "Squeeze your biceps at the top without bending your wrists.",
+        "Lower slowly until your arms are almost straight, then start the next rep."
+      ],
+      "setup": [
+        "Adjust the seat so your armpits sit snugly against the top of the pad and your upper arms lie flat on it.",
+        "Start with a weight you can lower slowly; the bottom of this lift is the hardest and most stretched point."
+      ],
+      "cues": [
+        "Upper arms stay on the pad",
+        "Wrists neutral, not curled",
+        "Slow, controlled lowering"
+      ],
+      "mistakes": [
+        "Dropping fast into the bottom and bouncing out of the stretch.",
+        "Lifting your elbows or shoulders off the pad to finish the rep."
+      ],
+      "safety": [
+        "Stop just short of locking your elbows at the bottom; this position loads the elbow and biceps tendon. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "machine-preacher-curl",
+          "cable-preacher-curl"
+        ],
+        "harder": [
+          "spider-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-reverse-curl",
+    "overrides": {
+      "contraindications": [
+        "wrist"
+      ]
+    },
+    "override_notes": "Palms-down curls load the wrist extensors and the outer elbow; same flag as barbell-curl.",
+    "content": {
+      "instructions": [
+        "Stand tall with a dumbbell in each hand, arms by your sides, palms facing behind you.",
+        "Keep your elbows close to your sides and your wrists straight, in line with your forearms.",
+        "Curl the dumbbells up by bending your elbows, keeping your palms facing down the whole time.",
+        "Stop when your forearms are close to vertical and pause briefly.",
+        "Lower slowly until your arms are straight."
+      ],
+      "setup": [
+        "Use a noticeably lighter weight than your regular curl; the palms-down grip is weaker."
+      ],
+      "cues": [
+        "Palms face down the whole rep",
+        "Wrists straight, in line with your forearms",
+        "Elbows stay by your sides"
+      ],
+      "mistakes": [
+        "Letting your wrists bend down as the weight rises.",
+        "Swinging your body to get the dumbbells moving."
+      ],
+      "safety": [
+        "The palms-down grip puts extra stress on the wrists and outer elbow; go light. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "hammer-curl"
+        ],
+        "harder": [
+          "zottman-curl",
+          "reverse-barbell-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "ez-bar-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall holding an EZ bar on the angled grips with an underhand grip, palms angled slightly in toward each other.",
+        "Let the bar hang at your thighs with your arms straight and your elbows by your sides.",
+        "Curl the bar up toward your shoulders by bending only at the elbows.",
+        "Squeeze your biceps at the top without letting your elbows drift forward.",
+        "Lower slowly until your arms are straight again."
+      ],
+      "setup": [
+        "Grip the inner or outer bends of the bar, whichever feels more comfortable on your wrists.",
+        "Stand with feet hip-width apart and knees soft for a stable base."
+      ],
+      "cues": [
+        "Elbows stay by your sides",
+        "Stand tall, no leaning back",
+        "Lower slower than you lift"
+      ],
+      "mistakes": [
+        "Swinging the bar up with your hips and lower back.",
+        "Cutting the lowering short instead of returning to straight arms."
+      ],
+      "safety": [
+        "Avoid snapping your elbows straight at the bottom. Stop if you feel sharp pain in your wrists or elbows."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-curl",
+          "machine-biceps-curl"
+        ],
+        "harder": [
+          "drag-curl",
+          "ez-bar-spider-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "ez-bar-spider-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set an incline bench to about 30 to 45 degrees and lie chest-down on it, with the top of the pad at your upper chest.",
+        "Hold an EZ bar on the angled grips with an underhand grip and let your arms hang straight down toward the floor.",
+        "Curl the bar up toward your shoulders, keeping your upper arms pointing straight down.",
+        "Squeeze your biceps hard at the top.",
+        "Lower slowly until your arms hang straight again."
+      ],
+      "setup": [
+        "Have a partner hand you the bar, or pick it up from the floor before you lie down.",
+        "Your chest should be supported so your arms can hang freely in front of the bench."
+      ],
+      "cues": [
+        "Upper arms hang straight down",
+        "Chest stays on the pad",
+        "Squeeze hard at the top"
+      ],
+      "mistakes": [
+        "Letting your elbows swing forward so your shoulders help lift the bar.",
+        "Lifting your chest off the pad to generate momentum."
+      ],
+      "safety": [
+        "Get on and off the bench carefully while holding the bar. Stop if you feel sharp pain in your elbows or wrists."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "preacher-curl",
+          "ez-bar-curl"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "incline-dumbbell-curl",
+    "overrides": {
+      "contraindications": [
+        "shoulder"
+      ]
+    },
+    "override_notes": "Arms hang behind the torso, putting the front of the shoulder and the long biceps tendon on stretch under load.",
+    "content": {
+      "instructions": [
+        "Set a bench to a moderate incline and sit back with a dumbbell in each hand.",
+        "Let your arms hang straight down from your shoulders, palms facing forward.",
+        "Keep your upper arms still and curl both dumbbells up toward your shoulders.",
+        "Squeeze your biceps at the top.",
+        "Lower slowly until your arms hang straight again."
+      ],
+      "setup": [
+        "Keep your head and upper back against the bench for the whole set.",
+        "Choose a lighter weight than for standing curls; this position stretches the biceps more."
+      ],
+      "cues": [
+        "Upper arms stay pointing at the floor",
+        "Shoulders back against the bench",
+        "Lower slowly into the stretch"
+      ],
+      "mistakes": [
+        "Letting your elbows swing forward as you curl, which shortens the stretch.",
+        "Lifting your shoulders off the bench to finish reps."
+      ],
+      "safety": [
+        "This position stretches the front of the shoulder; use a more upright incline if it feels strained. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "seated-dumbbell-curl"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "incline-hammer-curl",
+    "overrides": {
+      "contraindications": [
+        "shoulder"
+      ]
+    },
+    "override_notes": "Same arms-behind-the-body incline position as incline-dumbbell-curl.",
+    "content": {
+      "instructions": [
+        "Set a bench to a moderate incline and sit back with a dumbbell in each hand.",
+        "Let your arms hang straight down with your palms facing each other.",
+        "Keep your upper arms still and curl both dumbbells up, keeping your palms facing in.",
+        "Squeeze at the top.",
+        "Lower slowly until your arms hang straight again."
+      ],
+      "setup": [
+        "Keep your head and upper back against the bench for the whole set."
+      ],
+      "cues": [
+        "Thumbs up, palms facing in",
+        "Upper arms stay pointing at the floor",
+        "Shoulders stay on the bench"
+      ],
+      "mistakes": [
+        "Swinging your elbows forward to help lift the weight.",
+        "Rushing the lowering instead of controlling it."
+      ],
+      "safety": [
+        "If the front of your shoulder feels strained, raise the incline. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "hammer-curl"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "machine-biceps-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit in the machine and grip the handles with your palms facing up.",
+        "Rest the backs of your upper arms on the pad with your elbows lined up with the machine's pivot point.",
+        "Curl the handles toward your shoulders, keeping your upper arms on the pad.",
+        "Squeeze your biceps at the top.",
+        "Lower slowly until your arms are almost straight."
+      ],
+      "setup": [
+        "Adjust the seat so your elbows sit level with the machine's pivot and your armpits are near the top of the pad."
+      ],
+      "cues": [
+        "Elbows lined up with the pivot",
+        "Upper arms stay on the pad",
+        "Smooth, controlled reps"
+      ],
+      "mistakes": [
+        "Setting the seat too high or low so your elbows do not match the machine's pivot.",
+        "Letting the weight stack slam down between reps."
+      ],
+      "safety": [
+        "Avoid locking your elbows hard at the bottom. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "dumbbell-curl",
+          "ez-bar-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "machine-preacher-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit in the machine and rest the backs of your upper arms flat on the angled pad.",
+        "Grip the handles with your palms facing up.",
+        "Curl the handles up toward your shoulders, keeping your arms on the pad.",
+        "Squeeze your biceps at the top.",
+        "Lower slowly until your arms are almost straight."
+      ],
+      "setup": [
+        "Adjust the seat so your armpits sit snugly against the top of the pad and your elbows line up with the pivot."
+      ],
+      "cues": [
+        "Upper arms glued to the pad",
+        "Squeeze at the top",
+        "Slow, controlled lowering"
+      ],
+      "mistakes": [
+        "Lifting your shoulders or hips off the seat to move the weight.",
+        "Dropping quickly into the bottom position."
+      ],
+      "safety": [
+        "Stop just short of locking your elbows at the bottom. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "dumbbell-preacher-curl",
+          "preacher-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "preacher-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit at a preacher bench and take an EZ bar or barbell with an underhand grip, hands about shoulder-width apart.",
+        "Rest the backs of your upper arms flat on the pad, with your armpits snug against the top edge.",
+        "Curl the bar up, keeping your upper arms on the pad and stopping just before your forearms reach vertical.",
+        "Squeeze your biceps at the top.",
+        "Lower slowly until your arms are almost straight."
+      ],
+      "setup": [
+        "Set the seat so your armpits sit snugly against the top of the pad.",
+        "An EZ bar is usually more comfortable on the wrists than a straight bar."
+      ],
+      "cues": [
+        "Upper arms stay on the pad",
+        "Wrists in line with your forearms",
+        "Lower under control"
+      ],
+      "mistakes": [
+        "Dropping fast into the bottom and bouncing out of it.",
+        "Lifting your elbows or hips to finish reps."
+      ],
+      "safety": [
+        "Stop just short of locking your elbows at the bottom; this position loads the elbow and biceps tendon. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "machine-preacher-curl",
+          "dumbbell-preacher-curl"
+        ],
+        "harder": [
+          "ez-bar-spider-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "reverse-barbell-curl",
+    "overrides": {
+      "contraindications": [
+        "wrist"
+      ]
+    },
+    "override_notes": "Fixed palms-down straight-bar grip loads the wrists and outer elbow; same flag as barbell-curl.",
+    "content": {
+      "instructions": [
+        "Stand tall holding the bar with an overhand grip, palms facing down, hands about shoulder-width apart.",
+        "Let the bar hang at your thighs with your arms straight and your elbows by your sides.",
+        "Curl the bar up by bending your elbows, keeping your wrists straight and your palms down.",
+        "Pause when your forearms are close to vertical.",
+        "Lower slowly until your arms are straight."
+      ],
+      "setup": [
+        "Use a much lighter weight than your regular barbell curl; an empty bar or an EZ bar is a good start."
+      ],
+      "cues": [
+        "Wrists flat, knuckles up",
+        "Elbows stay by your sides",
+        "Stand tall, no leaning back"
+      ],
+      "mistakes": [
+        "Letting your wrists bend down as the bar rises.",
+        "Swinging your hips to get the bar moving."
+      ],
+      "safety": [
+        "The palms-down grip puts extra stress on the wrists and outer elbow; an EZ bar can ease it. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-reverse-curl",
+          "hammer-curl"
+        ],
+        "harder": [
+          "zottman-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "seated-dumbbell-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit on the end of a bench or on a bench with a back support, a dumbbell in each hand.",
+        "Let your arms hang at your sides with your palms facing forward.",
+        "Keep your elbows by your sides and curl both dumbbells up toward your shoulders.",
+        "Squeeze your biceps at the top.",
+        "Lower slowly until your arms are straight."
+      ],
+      "setup": [
+        "Sit tall with your feet flat on the floor; a back support makes it harder to swing."
+      ],
+      "cues": [
+        "Sit tall, chest up",
+        "Elbows stay by your sides",
+        "Lower slower than you lift"
+      ],
+      "mistakes": [
+        "Rocking your torso back to help lift the weight.",
+        "Letting your elbows drift forward at the top."
+      ],
+      "safety": [
+        "Avoid snapping your elbows straight at the bottom. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "machine-biceps-curl"
+        ],
+        "harder": [
+          "incline-dumbbell-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-arm-cable-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Attach a single handle to a low pulley and grip it with one hand, palm facing up.",
+        "Stand facing the machine, step back until there is tension on the cable, and keep your elbow by your side.",
+        "Curl the handle up toward your shoulder without moving your upper arm.",
+        "Squeeze your biceps at the top.",
+        "Lower slowly until your arm is straight, then finish all reps before switching sides."
+      ],
+      "setup": [
+        "Brace your free hand on the machine or your hip to keep your torso still."
+      ],
+      "cues": [
+        "Elbow stays by your side",
+        "Torso stays square",
+        "Keep tension at the bottom"
+      ],
+      "mistakes": [
+        "Twisting your torso or leaning back to move the weight.",
+        "Letting your elbow drift forward so your shoulder helps."
+      ],
+      "safety": [
+        "Avoid snapping your elbow straight at the bottom. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "cable-curl"
+        ],
+        "harder": [
+          "high-cable-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "spider-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set an incline bench to about 30 to 45 degrees and lie chest-down on it, with the top of the pad at your upper chest.",
+        "Hold a dumbbell in each hand and let your arms hang straight down, palms facing forward.",
+        "Curl the dumbbells up toward your shoulders, keeping your upper arms pointing straight down.",
+        "Squeeze your biceps hard at the top.",
+        "Lower slowly until your arms hang straight again."
+      ],
+      "setup": [
+        "Pick up the dumbbells before lying down, or have them placed beside the bench within reach.",
+        "Your chest should be supported so your arms can hang freely in front of the bench."
+      ],
+      "cues": [
+        "Upper arms hang straight down",
+        "Chest stays on the pad",
+        "Squeeze hard at the top"
+      ],
+      "mistakes": [
+        "Swinging your elbows forward so your shoulders help lift the weights.",
+        "Shortening the lowering instead of returning to straight arms."
+      ],
+      "safety": [
+        "Get on and off the bench carefully while holding the weights. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-preacher-curl",
+          "seated-dumbbell-curl"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "zottman-curl",
+    "overrides": {
+      "contraindications": [
+        "wrist"
+      ]
+    },
+    "override_notes": "Palms-down lowering loads the wrist extensors and outer elbow, like the reverse curls.",
+    "content": {
+      "instructions": [
+        "Stand tall with a dumbbell in each hand at your sides, palms facing forward.",
+        "Curl both dumbbells up toward your shoulders, keeping your elbows by your sides.",
+        "At the top, rotate your forearms so your palms face down, keeping your wrists straight.",
+        "Lower the dumbbells slowly with your palms facing down.",
+        "At the bottom, turn your palms forward again and start the next rep."
+      ],
+      "setup": [
+        "Choose a weight you can lower slowly with your palms down; that part decides the weight, not the curl up."
+      ],
+      "cues": [
+        "Curl up palms up, lower palms down",
+        "Rotate your hands only at the top and bottom",
+        "Slow on the way down"
+      ],
+      "mistakes": [
+        "Rotating your hands in the middle of the movement instead of at the top and bottom.",
+        "Using a weight that is too heavy to control on the palms-down lowering."
+      ],
+      "safety": [
+        "The palms-down lowering stresses the wrists and outer elbow; keep the weight modest. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-curl",
+          "hammer-curl"
+        ],
+        "harder": [
+          "zottman-preacher-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "standing-calf-raise",
+    "overrides": {
+      "contraindications": [
+        "lower_back"
+      ]
+    },
+    "override_notes": "Shoulder pads load the spine from above; seated and leg-press calf raises remain for lower-back limitations.",
+    "content": {
+      "instructions": [
+        "Step under the shoulder pads and place the balls of your feet on the edge of the platform, heels hanging off.",
+        "Stand up tall to lift the weight, with your legs straight but knees not locked.",
+        "Lower your heels slowly below the platform until you feel a stretch in your calves.",
+        "Push through the balls of your feet to rise as high onto your toes as you can.",
+        "Pause at the top, then lower slowly into the next rep."
+      ],
+      "setup": [
+        "Set the pads so you start with a slight bend at the knees and the weight resting on your shoulders.",
+        "Keep your feet about hip-width apart with your toes pointing forward."
+      ],
+      "cues": [
+        "Pause at the top",
+        "Full stretch at the bottom",
+        "Push through the big toe"
+      ],
+      "mistakes": [
+        "Bouncing quickly at the bottom instead of controlling the stretch.",
+        "Bending and straightening your knees to move the weight."
+      ],
+      "safety": [
+        "Keep your torso upright with your ribs over your hips; do not arch your lower back or lean forward under the pads. Stop if you feel sharp pain in your Achilles or calves."
+      ],
+      "breathing": [
+        "Breathe out as you rise onto your toes, breathe in as you lower your heels."
+      ],
+      "variations": {
+        "easier": [
+          "bodyweight-calf-raise",
+          "dumbbell-calf-raise"
+        ],
+        "harder": [
+          "donkey-calf-raise"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "barbell-calf-raise",
+    "overrides": {
+      "contraindications": [
+        "lower_back"
+      ],
+      "level": "intermediate"
+    },
+    "override_notes": "Bar on the back loads the spine like a back squat. Balancing on the toes under a free barbell needs more experience than the machine versions.",
+    "content": {
+      "instructions": [
+        "Inside a power rack, set a barbell on your upper back as you would for a squat and step back just enough to clear the hooks.",
+        "Stand with the balls of your feet on a sturdy low plate or step, heels hanging off, feet hip-width apart.",
+        "Rise as high onto your toes as you can, keeping your legs straight but knees not locked.",
+        "Pause at the top, then lower your heels slowly below the step."
+      ],
+      "setup": [
+        "Set the safety bars just below the height of the bar when your heels are at their lowest, so they can catch it if you lose balance.",
+        "Doing these on the flat floor is a steadier way to start before adding a step."
+      ],
+      "cues": [
+        "Stand tall, core braced",
+        "Pause at the top",
+        "Slow on the way down"
+      ],
+      "mistakes": [
+        "Rushing the reps and losing balance with the bar on your back.",
+        "Bending your knees to bounce the weight up."
+      ],
+      "safety": [
+        "Balancing on your toes with a loaded bar is tricky; stay inside the rack with safeties set, use a step that cannot slide, and keep the weight modest. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you rise onto your toes, breathe in as you lower your heels."
+      ],
+      "variations": {
+        "easier": [
+          "smith-machine-calf-raise",
+          "dumbbell-calf-raise"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "bodyweight-calf-raise",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall with your feet hip-width apart, holding a wall or sturdy support lightly for balance.",
+        "Push through the balls of your feet to rise as high onto your toes as you can.",
+        "Pause at the top and squeeze your calves.",
+        "Lower your heels slowly back to the floor."
+      ],
+      "setup": [
+        "Stand on the edge of a step with your heels hanging off to work through a bigger range."
+      ],
+      "cues": [
+        "Rise as high as you can",
+        "Pause at the top",
+        "Lower slowly"
+      ],
+      "mistakes": [
+        "Bouncing quickly through reps instead of pausing at the top.",
+        "Rolling onto the outside edges of your feet as you rise."
+      ],
+      "safety": [
+        "Use a support for balance, especially on a step. Stop if you feel sharp pain in your Achilles or calves."
+      ],
+      "breathing": [
+        "Breathe out as you rise onto your toes, breathe in as you lower your heels."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "single-leg-calf-raise",
+          "dumbbell-calf-raise"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-calf-raise",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall holding a dumbbell in each hand at your sides, feet hip-width apart.",
+        "Push through the balls of your feet to rise as high onto your toes as you can.",
+        "Pause at the top and squeeze your calves.",
+        "Lower your heels slowly back down."
+      ],
+      "setup": [
+        "Stand on the edge of a step with your heels hanging off for a bigger stretch, keeping one hand near a support.",
+        "For balance, hold one dumbbell and keep the other hand on a wall."
+      ],
+      "cues": [
+        "Stand tall, arms relaxed",
+        "Pause at the top",
+        "Full stretch at the bottom"
+      ],
+      "mistakes": [
+        "Bouncing through the bottom instead of controlling it.",
+        "Bending your knees to help push the weight up."
+      ],
+      "safety": [
+        "Keep a support within reach when using a step. Stop if you feel sharp pain in your Achilles or calves."
+      ],
+      "breathing": [
+        "Breathe out as you rise onto your toes, breathe in as you lower your heels."
+      ],
+      "variations": {
+        "easier": [
+          "bodyweight-calf-raise"
+        ],
+        "harder": [
+          "single-leg-calf-raise"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "leg-press-calf-raise",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit in the leg press and place the balls of your feet on the bottom edge of the platform, heels hanging off.",
+        "Press the platform up until your legs are straight but your knees are not locked.",
+        "Push through the balls of your feet to press the platform away by pointing your toes.",
+        "Pause, then let your ankles bend slowly back until you feel a stretch in your calves."
+      ],
+      "setup": [
+        "Use a lighter weight than you would for leg presses; your calves are doing all the work.",
+        "If your machine's safety stops can stay engaged during the set, keep them on so the platform cannot come down if your feet slip."
+      ],
+      "cues": [
+        "Knees straight but soft",
+        "Move only at the ankles",
+        "Pause at full stretch"
+      ],
+      "mistakes": [
+        "Placing too little of your foot on the platform so your feet can slip off.",
+        "Bending your knees to help move the sled."
+      ],
+      "safety": [
+        "Keep the balls of your feet firmly on the platform and your knees straight but soft; a slipping foot lets the sled drop toward you. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you press the platform away with your toes, breathe in as your ankles bend back."
+      ],
+      "variations": {
+        "easier": [
+          "seated-calf-raise",
+          "bodyweight-calf-raise"
+        ],
+        "harder": [
+          "standing-calf-raise"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "seated-calf-raise",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit in the machine with the balls of your feet on the foot plate, heels hanging off.",
+        "Set the knee pad snugly on your lower thighs and lift the weight just enough to release the safety lever.",
+        "Lower your heels slowly until you feel a stretch in your calves.",
+        "Push through the balls of your feet to raise your heels as high as you can.",
+        "Pause at the top, then lower slowly into the next rep. Re-engage the lever when you finish."
+      ],
+      "setup": [
+        "Adjust the knee pad so it rests just above your knees and holds your thighs firmly."
+      ],
+      "cues": [
+        "Pause at the top",
+        "Full stretch at the bottom",
+        "Push through the big toe"
+      ],
+      "mistakes": [
+        "Bouncing out of the bottom instead of controlling the stretch.",
+        "Using a short, fast range of motion."
+      ],
+      "safety": [
+        "Always re-engage the safety lever before you get out of the machine. Stop if you feel sharp pain in your Achilles or calves."
+      ],
+      "breathing": [
+        "Breathe out as you rise onto your toes, breathe in as you lower your heels."
+      ],
+      "variations": {
+        "easier": [
+          "bodyweight-calf-raise"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-leg-calf-raise",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand on one foot with the ball of your foot on the edge of a step and your heel hanging off.",
+        "Hold a wall or rail lightly for balance and tuck your other foot behind your ankle.",
+        "Lower your heel slowly until you feel a stretch in your calf.",
+        "Push through the ball of your foot to rise as high onto your toes as you can.",
+        "Pause at the top, then finish all reps before switching legs."
+      ],
+      "setup": [
+        "Use a step or stair with a sturdy rail; start on the flat floor if balance is new to you."
+      ],
+      "cues": [
+        "Rise as high as you can",
+        "Keep your ankle from rolling out",
+        "Lower slowly"
+      ],
+      "mistakes": [
+        "Pulling yourself up with your hand on the support.",
+        "Rolling onto the outside edge of your foot as you rise."
+      ],
+      "safety": [
+        "Hold a support at all times on a step. Stop if you feel sharp pain in your Achilles or calf."
+      ],
+      "breathing": [
+        "Breathe out as you rise onto your toes, breathe in as you lower your heels."
+      ],
+      "variations": {
+        "easier": [
+          "bodyweight-calf-raise"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "smith-machine-calf-raise",
+    "overrides": {
+      "contraindications": [
+        "lower_back"
+      ]
+    },
+    "override_notes": "Bar on the upper back loads the spine from above, like the standing calf machine.",
+    "content": {
+      "instructions": [
+        "Set the bar at shoulder height, step under it and rest it across your upper back.",
+        "Place the balls of your feet on a sturdy low plate or step under the bar, heels hanging off.",
+        "Unrack the bar and stand tall, legs straight but knees not locked.",
+        "Rise as high onto your toes as you can and pause.",
+        "Lower your heels slowly below the step, then repeat. Rack the bar when you finish."
+      ],
+      "setup": [
+        "Set the safety stops just below the height of the bar when your heels are at their lowest.",
+        "Line up your feet directly under the bar so you rise straight up."
+      ],
+      "cues": [
+        "Stand tall, core braced",
+        "Pause at the top",
+        "Full stretch at the bottom"
+      ],
+      "mistakes": [
+        "Standing too far in front of or behind the bar so you tip as you rise.",
+        "Bouncing through the bottom instead of controlling it."
+      ],
+      "safety": [
+        "Make sure the step cannot slide before you load the bar. Stop if you feel sharp pain in your Achilles or calves."
+      ],
+      "breathing": [
+        "Breathe out as you rise onto your toes, breathe in as you lower your heels."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-calf-raise",
+          "bodyweight-calf-raise"
+        ],
+        "harder": [
+          "barbell-calf-raise"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cable-fly",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set both pulleys at about shoulder height and hold a handle in each hand.",
+        "Step forward into a staggered stance, arms out to the sides with a slight bend in your elbows.",
+        "Bring your hands together in front of your chest in a wide hugging arc.",
+        "Squeeze your chest when your hands meet.",
+        "Open your arms slowly until you feel a stretch across your chest, keeping the same elbow bend."
+      ],
+      "setup": [
+        "Step far enough forward that the weight stacks stay lifted at the end of each rep."
+      ],
+      "cues": [
+        "Keep a soft, fixed bend in your elbows",
+        "Chest up, shoulders down and back",
+        "Hug a big tree"
+      ],
+      "mistakes": [
+        "Bending and straightening your elbows so the fly turns into a press.",
+        "Letting your arms travel far behind your body at the stretch, which strains the front of your shoulders."
+      ],
+      "safety": [
+        "Only open as far as your shoulders feel comfortable. Stop if you feel sharp pain in your shoulder."
+      ],
+      "breathing": [
+        "Breathe in as your arms open and your chest stretches, breathe out as you bring your hands together."
+      ],
+      "variations": {
+        "easier": [
+          "pec-deck-machine"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "pec-deck-machine",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit with your back flat against the pad and your feet flat on the floor.",
+        "Grip the handles, or place your forearms on the pads, with your elbows slightly bent.",
+        "Bring the handles together in front of your chest in a wide arc.",
+        "Squeeze your chest when the handles meet.",
+        "Let the handles open slowly until you feel a stretch across your chest."
+      ],
+      "setup": [
+        "Adjust the seat so the handles are at about chest height.",
+        "Set the start position so your arms are not pulled further back than your shoulders comfortably allow."
+      ],
+      "cues": [
+        "Back stays on the pad",
+        "Elbows soft and fixed",
+        "Squeeze at the middle"
+      ],
+      "mistakes": [
+        "Letting the handles pull your arms far behind your body at the start of each rep.",
+        "Rounding your shoulders forward to bring the handles together."
+      ],
+      "safety": [
+        "Keep the stretch comfortable rather than maximal. Stop if you feel sharp pain in your shoulder."
+      ],
+      "breathing": [
+        "Breathe in as your arms open and your chest stretches, breathe out as you bring your hands together."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "cable-fly",
+          "dumbbell-fly"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "decline-dumbbell-fly",
+    "overrides": {
+      "contraindications": [
+        "shoulder",
+        "hypertension_valsalva",
+        "pregnancy"
+      ]
+    },
+    "override_notes": "Head-below-heart position, same flags as the decline presses in core-04.",
+    "content": {
+      "instructions": [
+        "Lie on a decline bench with your legs secured, holding a dumbbell in each hand above your chest, palms facing each other.",
+        "Bend your elbows slightly and keep that bend fixed.",
+        "Lower the dumbbells out to the sides in a wide arc until your upper arms are about level with your torso and you feel a stretch across your chest.",
+        "Bring the dumbbells back together above your chest along the same arc."
+      ],
+      "setup": [
+        "Use a gentle decline and secure your legs under the pads before picking up the weights.",
+        "Have the dumbbells within reach, or have a partner hand them to you."
+      ],
+      "cues": [
+        "Fixed, soft elbows",
+        "Lower until you feel the stretch, not further",
+        "Shoulder blades pinned to the bench"
+      ],
+      "mistakes": [
+        "Dropping the dumbbells too low so your shoulders take the strain.",
+        "Turning the fly into a press by bending your elbows a lot."
+      ],
+      "safety": [
+        "Head-down positions raise blood pressure; avoid this if you have high blood pressure or are pregnant.",
+        "Bring the dumbbells to your chest before sitting up, and sit up slowly. Stop if you feel sharp pain or dizziness."
+      ],
+      "breathing": [
+        "Breathe in as your arms open and your chest stretches, breathe out as you bring your hands together."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-fly",
+          "high-cable-fly"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-fly",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Lie on a flat bench with a dumbbell in each hand held above your chest, palms facing each other.",
+        "Bend your elbows slightly and keep that bend fixed.",
+        "Lower the dumbbells out to the sides in a wide arc until your upper arms are about level with the bench and you feel a stretch across your chest.",
+        "Bring the dumbbells back together above your chest along the same arc."
+      ],
+      "setup": [
+        "Sit on the end of the bench with the dumbbells on your thighs, then lie back and bring them up over your chest.",
+        "Keep your feet flat on the floor and your shoulder blades pulled back into the bench."
+      ],
+      "cues": [
+        "Fixed, soft elbows",
+        "Lower until you feel the stretch, not further",
+        "Hug a big tree"
+      ],
+      "mistakes": [
+        "Lowering the dumbbells far below the bench so your shoulders take the strain.",
+        "Bending your elbows a lot so the fly turns into a press."
+      ],
+      "safety": [
+        "Start light; the stretched position puts leverage on your shoulders. Stop if you feel sharp pain in your shoulder."
+      ],
+      "breathing": [
+        "Breathe in as your arms open and your chest stretches, breathe out as you bring your hands together."
+      ],
+      "variations": {
+        "easier": [
+          "pec-deck-machine",
+          "machine-chest-fly"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "high-cable-fly",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set both pulleys high, above your head, and hold a handle in each hand.",
+        "Step forward into a staggered stance and lean your torso slightly forward, arms out wide with elbows slightly bent.",
+        "Pull the handles down and together in an arc until your hands meet in front of your lower chest or upper stomach.",
+        "Squeeze your chest at the bottom.",
+        "Let your arms rise back up and out slowly until you feel a stretch across your chest."
+      ],
+      "setup": [
+        "Step far enough forward that the weight stacks stay lifted at the top of each rep."
+      ],
+      "cues": [
+        "Fixed, soft elbows",
+        "Arc down and in, hands meet low",
+        "Shoulders stay down"
+      ],
+      "mistakes": [
+        "Bending your elbows so the fly turns into a press.",
+        "Shrugging your shoulders up toward your ears as your arms rise."
+      ],
+      "safety": [
+        "Only let your arms open as far as your shoulders feel comfortable. Stop if you feel sharp pain in your shoulder."
+      ],
+      "breathing": [
+        "Breathe in as your arms open and your chest stretches, breathe out as you bring your hands together."
+      ],
+      "variations": {
+        "easier": [
+          "pec-deck-machine"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  }
+]

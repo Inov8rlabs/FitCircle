@@ -1,0 +1,326 @@
+{
+  "batch": "gaps-legacy",
+  "format": "Content batch: per slug, `content` replaces ExerciseSeed.content (§9.1, variations as slug arrays; empty = none) and `overrides` replaces the named ExerciseSeed taxonomy fields of base.json (full new value). content_reviewed stays false until trainer review.",
+  "written_by": "FitCircle (original wording). Covers the 8 legacy (migration 079) rows that are not in core-350.json, so every exercise existing users already log has written content. Wording follows the QA-corrected core counterparts (barbell-row, chin-up, deadlift, barbell-back-squat, overhead-press, hip-thrust, close-grip-bench-press).",
+  "items": [
+    {
+      "slug": "barbell-hip-thrust",
+      "name": "Barbell Hip Thrust",
+      "content": {
+        "instructions": [
+          "Sit on the floor with the bench edge just below your shoulder blades and roll the padded bar into the crease of your hips.",
+          "Plant your feet flat about hip-width apart, close enough that your shins will be vertical at the top.",
+          "Brace, tuck your chin slightly and drive through your heels to lift your hips until your torso is level with the floor.",
+          "Squeeze your glutes at the top without arching your lower back, then lower your hips under control."
+        ],
+        "setup": [
+          "Use a stable bench that will not slide; brace it against a wall or rack if needed.",
+          "Use a bar pad and full-size plates so the bar rolls over your legs easily."
+        ],
+        "cues": [
+          "Ribs down and chin tucked, eyes looking forward.",
+          "Shins vertical at the top.",
+          "Finish with your glutes, not by arching your lower back."
+        ],
+        "mistakes": [
+          "Overarching the lower back to get the hips higher.",
+          "Feet too far away so the hamstrings take over."
+        ],
+        "safety": [
+          "Keep the bar balanced with both hands throughout. Stop if you feel sharp pain."
+        ],
+        "breathing": [
+          "Breathe in and brace at the bottom; breathe out as you lift your hips."
+        ],
+        "variations": {
+          "easier": ["dumbbell-hip-thrust", "glute-bridge"],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": ["pregnancy"]
+      },
+      "override_notes": "Same lift as hip-thrust (core), which carries pregnancy (lying on the back under a loaded bar)."
+    },
+    {
+      "slug": "bent-over-barbell-row",
+      "name": "Bent-Over Barbell Row",
+      "content": {
+        "instructions": [
+          "Deadlift the bar to standing with a flat back, then soften your knees and push your hips back until your torso leans well forward.",
+          "Keep your back flat and let the bar hang at arm's length below your shoulders.",
+          "Pull the bar to your lower ribs or upper belly, driving your elbows back.",
+          "Squeeze your shoulder blades together at the top without standing up.",
+          "Lower the bar under control until your arms are straight, keeping your torso still."
+        ],
+        "setup": [
+          "Stand with your feet hip-width apart and the bar over your mid-foot.",
+          "Grip the bar overhand, just outside your knees."
+        ],
+        "cues": [
+          "Keep your back flat and your chest proud.",
+          "Pull with your elbows, not your hands.",
+          "Hold your torso angle; do not stand up to finish."
+        ],
+        "mistakes": [
+          "Rounding your lower back, especially as you get tired.",
+          "Swinging your torso up to heave the weight instead of keeping it still."
+        ],
+        "safety": [
+          "Use a weight you can row without your back rounding, and end the set when your position breaks down. Stop if you feel sharp pain in your back."
+        ],
+        "breathing": [
+          "Breathe in and brace before each pull, and breathe out as the bar reaches your body."
+        ],
+        "variations": {
+          "easier": ["chest-supported-dumbbell-row", "seated-cable-row"],
+          "harder": ["pendlay-row"]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "chin-up-biceps-focus",
+      "name": "Chin-Up (Biceps Focus)",
+      "content": {
+        "instructions": [
+          "Hang from the bar with palms facing you, hands slightly narrower than shoulder-width, and arms fully straight.",
+          "Brace your core and squeeze your glutes so your legs stay still.",
+          "Pull your shoulder blades down, then bend your elbows and keep them close to your body as you pull.",
+          "Keep pulling until your chin clears the bar, with your chest up and neck neutral.",
+          "Lower yourself slowly until your arms are straight again."
+        ],
+        "setup": [
+          "Use a sturdy bar high enough that your feet clear the floor when your arms are straight.",
+          "Step up from a box if you can't reach the bar flat-footed."
+        ],
+        "cues": [
+          "Elbows stay close and in front of your body.",
+          "Think about curling yourself up to the bar.",
+          "Lower slowly to a full hang every rep."
+        ],
+        "mistakes": [
+          "Kicking or swinging your legs to get up instead of pulling with your arms and back.",
+          "Dropping quickly from the top instead of lowering under control."
+        ],
+        "safety": [
+          "If you can't do a few clean reps yet, use a band, an assisted machine or slow negatives first. Stop if you feel sharp pain in your elbows, wrists or shoulders."
+        ],
+        "breathing": [
+          "Breathe out as you pull, breathe in as you lower."
+        ],
+        "variations": {
+          "easier": ["band-assisted-pull-up", "negative-pull-up"],
+          "harder": ["weighted-pull-up"]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": ["shoulder", "wrist"]
+      },
+      "override_notes": "Same flags as chin-up (core): an underhand hang loads the shoulders and wrists."
+    },
+    {
+      "slug": "conventional-deadlift",
+      "name": "Conventional Deadlift",
+      "content": {
+        "instructions": [
+          "Stand with the bar over the middle of your feet, feet about hip-width apart and toes turned out slightly.",
+          "Hinge at your hips and bend your knees to grip the bar just outside your legs with both palms facing you.",
+          "Lower your hips until your shins touch the bar without rolling it forward, lift your chest until your back is flat, and pull the slack out of the bar.",
+          "Brace your core and push the floor away with your legs, keeping the bar against your legs as it rises.",
+          "Once the bar passes your knees, drive your hips forward and stand tall without leaning back.",
+          "Lower the bar by pushing your hips back first, then bend your knees once it passes them."
+        ],
+        "setup": [
+          "Raise the bar on blocks or plates if you cannot reach it with a flat back.",
+          "Chalk or lifting straps help if your grip gives out first."
+        ],
+        "cues": [
+          "Keep the bar close, brushing your legs.",
+          "Push the floor away.",
+          "Chest up, back flat."
+        ],
+        "mistakes": [
+          "Rounding your lower back as you pull.",
+          "Jerking the bar off the floor or letting it drift away from your body."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your back or hips. Lower the weight rather than pulling with a rounded back.",
+          "Finish standing tall; do not lean back at the top."
+        ],
+        "breathing": [
+          "Breathe in and brace before the bar leaves the floor, and breathe out at the top or once it is back down; reset each rep."
+        ],
+        "variations": {
+          "easier": ["trap-bar-deadlift", "kettlebell-deadlift"],
+          "harder": ["deficit-deadlift"]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "high-bar-back-squat",
+      "name": "High-Bar Back Squat",
+      "content": {
+        "instructions": [
+          "Set the bar in a rack at about mid-chest (armpit) height, with the safety arms just below the lowest point the bar will reach.",
+          "Step under the bar with both feet beneath it and rest it high on your upper traps, below the bony part of your neck, hands just outside your shoulders.",
+          "Brace your core, stand up to lift the bar off the hooks, and take a few small steps back.",
+          "Set your feet about shoulder-width apart with your toes turned out slightly.",
+          "Bend your hips and knees together to sit straight down between your heels, keeping your torso fairly upright.",
+          "Drive through your whole foot to stand up with the bar over your midfoot, then walk the bar back into the rack when done."
+        ],
+        "setup": [
+          "Squeeze the bar and pull your shoulder blades together to make a solid shelf on your traps.",
+          "Practice with the empty bar before adding weight."
+        ],
+        "cues": [
+          "Brace your core before every rep.",
+          "Knees travel forward and out over your toes.",
+          "Chest up, bar over your midfoot."
+        ],
+        "mistakes": [
+          "Resting the bar on the bony part of your neck instead of the muscle of your traps.",
+          "Letting your heels lift or your knees cave in."
+        ],
+        "safety": [
+          "Always squat inside a rack with the safety arms set, or with a trained spotter.",
+          "Stop if you feel sharp pain in your knees, hips or back. Lighten the load before chasing depth."
+        ],
+        "breathing": [
+          "Breathe in and brace before you lower, keep the brace through the bottom, and breathe out as you stand back up."
+        ],
+        "variations": {
+          "easier": ["goblet-squat", "box-squat"],
+          "harder": ["barbell-front-squat"]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "jm-press",
+      "name": "JM Press",
+      "content": {
+        "instructions": [
+          "Lie on a flat bench and grip the bar about shoulder-width apart, as for a close-grip bench press.",
+          "Unrack the bar and hold it over your upper chest with your arms straight and elbows pointing toward your feet.",
+          "Bend your elbows and let your upper arms drift slightly toward your feet, lowering the bar in a straight line toward your chin.",
+          "Stop when your forearms nearly touch your upper arms, with the bar still clear of your face and neck.",
+          "Straighten your elbows to press the bar back up over your upper chest."
+        ],
+        "setup": [
+          "Work in a rack with safety arms set just below the bottom of your range, or use a spotter.",
+          "Wrap your thumbs around the bar; never use a thumbless grip."
+        ],
+        "cues": [
+          "Elbows point toward your feet.",
+          "Lower the bar in a straight line.",
+          "Control the bottom, then press."
+        ],
+        "mistakes": [
+          "Flaring your elbows out so it turns into a bench press.",
+          "Lowering too fast or too far, so the bar comes too close to your face."
+        ],
+        "safety": [
+          "The bar travels close to your face and neck: start light and only add weight while every rep stays controlled.",
+          "Stop if you feel sharp pain in your elbows or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower the bar, and breathe out as you press it back up."
+        ],
+        "variations": {
+          "easier": ["close-grip-bench-press", "skull-crusher"],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": ["shoulder", "pregnancy"]
+      },
+      "override_notes": "Lying press under a loaded bar: pregnancy, as for barbell-bench-press and skull-crusher."
+    },
+    {
+      "slug": "low-bar-back-squat",
+      "name": "Low-Bar Back Squat",
+      "content": {
+        "instructions": [
+          "Set the bar in a rack a little below mid-chest height, with the safety arms just below the lowest point the bar will reach.",
+          "Step under the bar with both feet beneath it and rest it across your rear shoulders, just below the top of your shoulder blades, hands a little wider than for a high-bar squat.",
+          "Brace your core, stand up to lift the bar off the hooks, and take a few small steps back.",
+          "Set your feet about shoulder-width apart with your toes turned out slightly.",
+          "Push your hips back and bend your knees, letting your chest lean forward so the bar stays over your midfoot, down to at least parallel.",
+          "Drive your hips up and through your whole foot to stand, then walk the bar back into the rack when done."
+        ],
+        "setup": [
+          "Pull your shoulder blades together and lift your chest to make a shelf for the bar across your rear shoulders.",
+          "Keep your wrists straight; let your back hold the bar, not your hands."
+        ],
+        "cues": [
+          "Hips back, knees out.",
+          "Bar stays over your midfoot.",
+          "Drive your hips up out of the bottom."
+        ],
+        "mistakes": [
+          "Letting your hips shoot up first so the squat turns into a good morning.",
+          "Bending your wrists back to hold the bar, which strains the wrists and elbows."
+        ],
+        "safety": [
+          "Always squat inside a rack with the safety arms set, or with a trained spotter.",
+          "Stop if you feel sharp pain in your shoulders, knees, hips or back."
+        ],
+        "breathing": [
+          "Breathe in and brace before you lower, keep the brace through the bottom, and breathe out as you stand back up."
+        ],
+        "variations": {
+          "easier": ["high-bar-back-squat", "box-squat"],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "standing-barbell-overhead-press",
+      "name": "Standing Barbell Overhead Press",
+      "content": {
+        "instructions": [
+          "Set the bar at upper-chest height in a rack and grip it just outside shoulder-width.",
+          "Unrack it so the bar rests on the front of your shoulders, elbows slightly in front of the bar, and step back.",
+          "Squeeze your glutes, brace, and press the bar straight up, moving your head back slightly to let it pass your face.",
+          "Once the bar passes your forehead, bring your head through so the bar finishes over the middle of your feet.",
+          "Lower the bar under control back to your shoulders."
+        ],
+        "setup": [
+          "Stand with feet about hip-width apart.",
+          "Keep your forearms vertical with the bar resting low in your palms."
+        ],
+        "cues": [
+          "Glutes and abs tight.",
+          "Bar travels in a straight line.",
+          "Head through at the top."
+        ],
+        "mistakes": [
+          "Leaning back and arching the lower back to get the bar up.",
+          "Pressing the bar forward around your face instead of straight up."
+        ],
+        "safety": [
+          "Learn the lift with an empty bar. If a rep stalls, lower the bar back to your shoulders under control and re-rack it; do not push a stuck bar forward.",
+          "Stop if you feel sharp pain in your shoulders or lower back."
+        ],
+        "breathing": [
+          "Take a breath and brace at the shoulders, then breathe out as you press past the hardest point."
+        ],
+        "variations": {
+          "easier": ["seated-barbell-overhead-press", "landmine-press"],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": ["shoulder", "lower_back"]
+      },
+      "override_notes": "Same lift as overhead-press (core), which carries shoulder and lower_back."
+    }
+  ]
+}

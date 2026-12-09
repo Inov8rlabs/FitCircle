@@ -15,6 +15,7 @@ import {
   mapExercisesToInput,
 } from '@/lib/validators/exercise-nested';
 import { exerciseSourceInputSchema, resolveExerciseSource } from '@/lib/validators/exercise-source';
+import { LegacyPrHooks } from '@/lib/workouts/services/legacy-pr-hooks';
 
 const createExerciseSchema = z.object({
   exerciseType: z.string().min(1).max(50),
@@ -87,6 +88,11 @@ export async function POST(request: NextRequest) {
         { success: false, data: null, error: { code: 'CREATE_FAILED', message: result.error.message } },
         { status: 400 }
       );
+    }
+
+    // §3.12.5: keep personal_records in step for structured logs (best effort; response unchanged).
+    if (validated.exercises && validated.exercises.length > 0) {
+      await LegacyPrHooks.afterCreate(user.id, result.data?.exercise?.id, timezone);
     }
 
     // A workout claims the streak day it was done on: any manual log, or a

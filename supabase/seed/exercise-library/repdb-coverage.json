@@ -1,0 +1,5861 @@
+{
+  "source": "RepDB coverage manifest (exercise-list.json, slugs only) + RepDB preview (30 exercises). No RepDB text or media is stored here.",
+  "generated_by": "scripts/exercise-library/import-fedb.mjs",
+  "matching": "manual map (curation.mjs REPDB_MANUAL) first, else exact normalised-name match to exactly one RepDB exercise. Conservative: unclear equivalents stay null.",
+  "summary": {
+    "exercises": 959,
+    "matched": 337,
+    "core": 347,
+    "core_matched": 301,
+    "repdb_total": 708,
+    "repdb_used": 334
+  },
+  "preview": {
+    "ab-wheel-rollout": [
+      "ab-wheel-rollout"
+    ],
+    "balance-dome-crunch": [
+      "stability-dome-crunch"
+    ],
+    "banded-lateral-walk": [
+      "band-lateral-walk"
+    ],
+    "barbell-reverse-lunge": [
+      "barbell-reverse-lunge"
+    ],
+    "bench-leg-pull-in": [
+      "bench-leg-pull-in"
+    ],
+    "bent-over-db-row": [
+      "dumbbell-row"
+    ],
+    "bicep-curl": [
+      "dumbbell-curl"
+    ],
+    "cat-cow": [
+      "cat-cow"
+    ],
+    "concentration-curl": [
+      "concentration-curl"
+    ],
+    "cross-body-hammer-curl": [
+      "cross-body-hammer-curl"
+    ],
+    "decline-db-fly": [
+      "decline-dumbbell-fly"
+    ],
+    "ez-bar-spider-curl": [
+      "ez-bar-spider-curl"
+    ],
+    "ez-bar-upright-row": [
+      "ez-bar-upright-row"
+    ],
+    "front-squat": [
+      "barbell-front-squat"
+    ],
+    "glute-bridge": [
+      "glute-bridge"
+    ],
+    "incline-db-curl": [
+      "incline-dumbbell-curl"
+    ],
+    "incline-db-press": [
+      "incline-dumbbell-press"
+    ],
+    "kneeling-cable-row": [
+      "kneeling-cable-row"
+    ],
+    "machine-chest-fly": [
+      "machine-chest-fly"
+    ],
+    "mountain-climbers": [
+      "mountain-climber"
+    ],
+    "one-arm-kettlebell-row": [
+      "single-arm-kettlebell-row"
+    ],
+    "pull-up": [
+      "pull-up"
+    ],
+    "reverse-grip-lat-pulldown": [
+      "reverse-grip-lat-pulldown"
+    ],
+    "rowing-machine": [
+      "rowing-machine"
+    ],
+    "running": [
+      "running"
+    ],
+    "side-lying-lateral-raise": [
+      "side-lying-lateral-raise"
+    ],
+    "single-arm-tricep-pushdown": [
+      "single-arm-triceps-pushdown"
+    ],
+    "single-leg-box-squat": [
+      "single-leg-box-squat"
+    ],
+    "smith-machine-front-squat": [
+      "smith-machine-front-squat"
+    ],
+    "thruster": [
+      "thruster"
+    ]
+  },
+  "items": [
+    {
+      "slug": "3-4-sit-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "90-90-hamstring",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "90-90-hip-stretch",
+      "is_core": true,
+      "repdb_slug": "90-90-hold",
+      "match": "manual"
+    },
+    {
+      "slug": "ab-wheel-rollout",
+      "is_core": true,
+      "repdb_slug": "ab-wheel-rollout",
+      "match": "name"
+    },
+    {
+      "slug": "adductor",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "adductor-groin",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "advanced-kettlebell-windmill",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "all-fours-quad-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "alternate-leg-diagonal-bound",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "alternating-cable-shoulder-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "alternating-deltoid-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "alternating-dumbbell-curl",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "alternating-floor-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "alternating-hang-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "alternating-kettlebell-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "alternating-kettlebell-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "ankle-circles",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "ankle-on-the-knee",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "anterior-tibialis-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "anti-gravity-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "archer-push-up",
+      "is_core": true,
+      "repdb_slug": "archer-push-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "arm-circles",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "arnold-press",
+      "is_core": true,
+      "repdb_slug": "arnold-press",
+      "match": "name"
+    },
+    {
+      "slug": "around-the-worlds",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "assault-bike",
+      "is_core": true,
+      "repdb_slug": "air-bike",
+      "match": "manual"
+    },
+    {
+      "slug": "assisted-dip",
+      "is_core": true,
+      "repdb_slug": "assisted-dips",
+      "match": "manual"
+    },
+    {
+      "slug": "assisted-pull-up",
+      "is_core": true,
+      "repdb_slug": "assisted-pull-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "atlas-stone-trainer",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "atlas-stones",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "axle-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "back-extension",
+      "is_core": true,
+      "repdb_slug": "back-extension",
+      "match": "name"
+    },
+    {
+      "slug": "back-fly-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "backward-medicine-ball-throw",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "balance-board",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-assisted-pull-up",
+      "is_core": true,
+      "repdb_slug": "band-assisted-pull-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "band-bicep-curl",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-chest-press",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-external-rotation",
+      "is_core": true,
+      "repdb_slug": "band-shoulder-external-rotation",
+      "match": "manual"
+    },
+    {
+      "slug": "band-face-pull",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-glute-bridge",
+      "is_core": true,
+      "repdb_slug": "banded-glute-bridge",
+      "match": "manual"
+    },
+    {
+      "slug": "band-good-morning",
+      "is_core": true,
+      "repdb_slug": "banded-good-morning",
+      "match": "manual"
+    },
+    {
+      "slug": "band-hip-adductions",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-lat-pulldown",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-lateral-raise",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-lateral-walk",
+      "is_core": true,
+      "repdb_slug": "banded-lateral-walk",
+      "match": "manual"
+    },
+    {
+      "slug": "band-leg-curl",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-overhead-press",
+      "is_core": true,
+      "repdb_slug": "banded-overhead-press",
+      "match": "manual"
+    },
+    {
+      "slug": "band-overhead-triceps-extension",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-pallof-press",
+      "is_core": true,
+      "repdb_slug": "banded-pallof-press",
+      "match": "manual"
+    },
+    {
+      "slug": "band-pull-apart",
+      "is_core": true,
+      "repdb_slug": "band-pull-apart",
+      "match": "name"
+    },
+    {
+      "slug": "band-pull-through",
+      "is_core": true,
+      "repdb_slug": "band-pull-through",
+      "match": "manual"
+    },
+    {
+      "slug": "band-romanian-deadlift",
+      "is_core": true,
+      "repdb_slug": "banded-romanian-deadlift",
+      "match": "manual"
+    },
+    {
+      "slug": "band-row",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-skull-crusher",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "band-squat",
+      "is_core": true,
+      "repdb_slug": "banded-squat",
+      "match": "manual"
+    },
+    {
+      "slug": "band-triceps-pushdown",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-ab-rollout",
+      "is_core": false,
+      "repdb_slug": "barbell-ab-rollout",
+      "match": "manual"
+    },
+    {
+      "slug": "barbell-back-squat",
+      "is_core": true,
+      "repdb_slug": "squat",
+      "match": "manual"
+    },
+    {
+      "slug": "barbell-bench-press",
+      "is_core": true,
+      "repdb_slug": "bench-press",
+      "match": "name"
+    },
+    {
+      "slug": "barbell-calf-raise",
+      "is_core": true,
+      "repdb_slug": "barbell-calf-raise",
+      "match": "name"
+    },
+    {
+      "slug": "barbell-curl",
+      "is_core": true,
+      "repdb_slug": "barbell-curl",
+      "match": "name"
+    },
+    {
+      "slug": "barbell-curl-lying-against-an-incline",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-floor-press",
+      "is_core": true,
+      "repdb_slug": "floor-press",
+      "match": "manual"
+    },
+    {
+      "slug": "barbell-front-squat",
+      "is_core": true,
+      "repdb_slug": "front-squat",
+      "match": "manual"
+    },
+    {
+      "slug": "barbell-glute-bridge",
+      "is_core": true,
+      "repdb_slug": "barbell-glute-bridge",
+      "match": "name"
+    },
+    {
+      "slug": "barbell-guillotine-bench-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-hack-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-hip-thrust",
+      "is_core": false,
+      "repdb_slug": "hip-thrust",
+      "match": "manual"
+    },
+    {
+      "slug": "barbell-incline-shoulder-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-lunge",
+      "is_core": true,
+      "repdb_slug": "barbell-lunge",
+      "match": "name"
+    },
+    {
+      "slug": "barbell-pullover",
+      "is_core": true,
+      "repdb_slug": "barbell-pullover",
+      "match": "name"
+    },
+    {
+      "slug": "barbell-rear-delt-row",
+      "is_core": false,
+      "repdb_slug": "barbell-rear-delt-row",
+      "match": "name"
+    },
+    {
+      "slug": "barbell-reverse-lunge",
+      "is_core": true,
+      "repdb_slug": "barbell-reverse-lunge",
+      "match": "manual"
+    },
+    {
+      "slug": "barbell-rollout-from-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-row",
+      "is_core": true,
+      "repdb_slug": "barbell-row",
+      "match": "name"
+    },
+    {
+      "slug": "barbell-seated-calf-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-shrug",
+      "is_core": true,
+      "repdb_slug": "shrug",
+      "match": "manual"
+    },
+    {
+      "slug": "barbell-shrug-behind-the-back",
+      "is_core": false,
+      "repdb_slug": "behind-the-back-barbell-shrug",
+      "match": "name"
+    },
+    {
+      "slug": "barbell-side-bend",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-side-split-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-squat-to-a-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-step-up",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-walking-lunge",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "barbell-wrist-curl",
+      "is_core": true,
+      "repdb_slug": "barbell-wrist-curl",
+      "match": "name"
+    },
+    {
+      "slug": "battle-ropes",
+      "is_core": true,
+      "repdb_slug": "battle-ropes",
+      "match": "name"
+    },
+    {
+      "slug": "bear-crawl",
+      "is_core": true,
+      "repdb_slug": "bear-crawl",
+      "match": "name"
+    },
+    {
+      "slug": "bear-crawl-sled-drags",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "behind-head-chest-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bench-dip",
+      "is_core": true,
+      "repdb_slug": "bench-dips",
+      "match": "manual"
+    },
+    {
+      "slug": "bench-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bench-leg-pull-in",
+      "is_core": true,
+      "repdb_slug": "bench-leg-pull-in",
+      "match": "name"
+    },
+    {
+      "slug": "bench-press-powerlifting",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bench-press-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bench-press-with-chains",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bench-sprint",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bent-arm-dumbbell-pullover",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bent-knee-hip-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bent-over-barbell-row",
+      "is_core": false,
+      "repdb_slug": "barbell-row",
+      "match": "manual"
+    },
+    {
+      "slug": "bent-over-dumbbell-rear-delt-raise-with-head-on-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bent-over-low-pulley-side-lateral",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bent-over-one-arm-long-bar-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bent-over-two-arm-long-bar-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bent-over-two-dumbbell-row-with-palms-in",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bent-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bicycle-crunch",
+      "is_core": true,
+      "repdb_slug": "bicycle-crunch",
+      "match": "name"
+    },
+    {
+      "slug": "bird-dog",
+      "is_core": true,
+      "repdb_slug": "bird-dog",
+      "match": "name"
+    },
+    {
+      "slug": "board-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "body-tricep-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "body-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bodyweight-calf-raise",
+      "is_core": true,
+      "repdb_slug": "bodyweight-calf-raise",
+      "match": "name"
+    },
+    {
+      "slug": "bodyweight-fly",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bodyweight-mid-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bodyweight-reverse-lunge",
+      "is_core": true,
+      "repdb_slug": "bodyweight-reverse-lunge",
+      "match": "name"
+    },
+    {
+      "slug": "bodyweight-squat",
+      "is_core": true,
+      "repdb_slug": "bodyweight-squat",
+      "match": "name"
+    },
+    {
+      "slug": "bosu-ball-cable-crunch-with-side-bends",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bottoms-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bottoms-up-clean-from-the-hang-position",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "box-jump",
+      "is_core": true,
+      "repdb_slug": "box-jump",
+      "match": "name"
+    },
+    {
+      "slug": "box-jump-multiple-response",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "box-skip",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "box-squat",
+      "is_core": true,
+      "repdb_slug": "box-squat",
+      "match": "name"
+    },
+    {
+      "slug": "box-squat-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "box-squat-with-chains",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "brachialis-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bradford-rocky-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "bulgarian-split-squat",
+      "is_core": true,
+      "repdb_slug": "bulgarian-split-squat",
+      "match": "name"
+    },
+    {
+      "slug": "burpee",
+      "is_core": true,
+      "repdb_slug": "burpees",
+      "match": "manual"
+    },
+    {
+      "slug": "butt-ups",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-chest-press",
+      "is_core": true,
+      "repdb_slug": "cable-chest-press",
+      "match": "name"
+    },
+    {
+      "slug": "cable-crunch",
+      "is_core": true,
+      "repdb_slug": "cable-crunch",
+      "match": "name"
+    },
+    {
+      "slug": "cable-curl",
+      "is_core": true,
+      "repdb_slug": "cable-curl",
+      "match": "name"
+    },
+    {
+      "slug": "cable-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-external-rotation",
+      "is_core": true,
+      "repdb_slug": "cable-external-rotation",
+      "match": "name"
+    },
+    {
+      "slug": "cable-fly",
+      "is_core": true,
+      "repdb_slug": "cable-fly",
+      "match": "name"
+    },
+    {
+      "slug": "cable-front-raise",
+      "is_core": true,
+      "repdb_slug": "cable-front-raise",
+      "match": "name"
+    },
+    {
+      "slug": "cable-glute-kickback",
+      "is_core": true,
+      "repdb_slug": "cable-kickback",
+      "match": "manual"
+    },
+    {
+      "slug": "cable-hip-adduction",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-incline-pushdown",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-incline-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-internal-rotation",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-iron-cross",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-judo-flip",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-lateral-raise",
+      "is_core": true,
+      "repdb_slug": "cable-lateral-raise",
+      "match": "name"
+    },
+    {
+      "slug": "cable-lying-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-one-arm-tricep-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-preacher-curl",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-pull-through",
+      "is_core": true,
+      "repdb_slug": "cable-pull-through",
+      "match": "name"
+    },
+    {
+      "slug": "cable-rear-delt-fly",
+      "is_core": true,
+      "repdb_slug": "cable-reverse-fly",
+      "match": "manual"
+    },
+    {
+      "slug": "cable-reverse-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-rope-hammer-curl",
+      "is_core": true,
+      "repdb_slug": "cable-hammer-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "cable-rope-rear-delt-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-russian-twists",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-seated-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-seated-lateral-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-shoulder-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-shrug",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cable-triceps-kickback",
+      "is_core": true,
+      "repdb_slug": "cable-tricep-kickback",
+      "match": "manual"
+    },
+    {
+      "slug": "cable-upright-row",
+      "is_core": true,
+      "repdb_slug": "cable-upright-row",
+      "match": "name"
+    },
+    {
+      "slug": "cable-wrist-curl",
+      "is_core": false,
+      "repdb_slug": "cable-wrist-curl",
+      "match": "name"
+    },
+    {
+      "slug": "calf-machine-shoulder-shrug",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "calf-raise-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "calf-stretch-elbows-against-wall",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "calves-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "captain-s-chair-leg-raise",
+      "is_core": true,
+      "repdb_slug": "captains-chair-leg-raise",
+      "match": "manual"
+    },
+    {
+      "slug": "car-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "car-drivers",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "carioca-quick-step",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cat-cow",
+      "is_core": true,
+      "repdb_slug": "cat-cow",
+      "match": "manual"
+    },
+    {
+      "slug": "cat-stretch",
+      "is_core": false,
+      "repdb_slug": "cat-stretch",
+      "match": "manual"
+    },
+    {
+      "slug": "catch-and-overhead-throw",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chain-handle-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chain-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chair-leg-extended-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chair-lower-back-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chair-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chair-upper-body-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chest-and-front-of-shoulder-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chest-dip",
+      "is_core": true,
+      "repdb_slug": "dips",
+      "match": "manual"
+    },
+    {
+      "slug": "chest-push-from-3-point-stance",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chest-push-multiple-response",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chest-push-single-response",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chest-push-with-run-release",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chest-stretch-on-stability-ball",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chest-supported-dumbbell-row",
+      "is_core": true,
+      "repdb_slug": "chest-supported-db-row",
+      "match": "manual"
+    },
+    {
+      "slug": "childs-pose",
+      "is_core": true,
+      "repdb_slug": "childs-pose",
+      "match": "manual"
+    },
+    {
+      "slug": "chin-to-chest-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "chin-up",
+      "is_core": true,
+      "repdb_slug": "chin-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "chin-up-biceps-focus",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "circus-bell",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "clamshell",
+      "is_core": true,
+      "repdb_slug": "clamshells",
+      "match": "manual"
+    },
+    {
+      "slug": "clean",
+      "is_core": false,
+      "repdb_slug": "clean",
+      "match": "name"
+    },
+    {
+      "slug": "clean-and-jerk",
+      "is_core": true,
+      "repdb_slug": "clean-and-jerk",
+      "match": "name"
+    },
+    {
+      "slug": "clean-and-press",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "clean-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "clean-from-blocks",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "clean-pull",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "clean-shrug",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "clock-push-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "close-grip-bench-press",
+      "is_core": true,
+      "repdb_slug": "close-grip-bench-press",
+      "match": "name"
+    },
+    {
+      "slug": "close-grip-dumbbell-bench-press",
+      "is_core": true,
+      "repdb_slug": "close-grip-db-bench-press",
+      "match": "manual"
+    },
+    {
+      "slug": "close-grip-ez-bar-curl",
+      "is_core": true,
+      "repdb_slug": "close-grip-ez-bar-curl",
+      "match": "name"
+    },
+    {
+      "slug": "close-grip-ez-bar-curl-with-band",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "close-grip-ez-bar-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "close-grip-lat-pulldown",
+      "is_core": true,
+      "repdb_slug": "close-grip-lat-pulldown",
+      "match": "name"
+    },
+    {
+      "slug": "close-grip-push-up-off-of-a-dumbbell",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "close-grip-standing-barbell-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cobra-stretch",
+      "is_core": true,
+      "repdb_slug": "cobra-stretch",
+      "match": "manual"
+    },
+    {
+      "slug": "cocoons",
+      "is_core": false,
+      "repdb_slug": "cocoons",
+      "match": "name"
+    },
+    {
+      "slug": "conans-wheel",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "concentration-curl",
+      "is_core": true,
+      "repdb_slug": "concentration-curl",
+      "match": "name"
+    },
+    {
+      "slug": "conventional-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "copenhagen-plank",
+      "is_core": true,
+      "repdb_slug": "copenhagen-plank",
+      "match": "name"
+    },
+    {
+      "slug": "cossack-squat",
+      "is_core": true,
+      "repdb_slug": "cossack-squat",
+      "match": "name"
+    },
+    {
+      "slug": "cross-body-crunch",
+      "is_core": true,
+      "repdb_slug": "cross-body-crunch",
+      "match": "name"
+    },
+    {
+      "slug": "cross-body-hammer-curl",
+      "is_core": true,
+      "repdb_slug": "cross-body-hammer-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "cross-over-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "crossover-reverse-lunge",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "crucifix",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "crunch",
+      "is_core": true,
+      "repdb_slug": "crunches",
+      "match": "manual"
+    },
+    {
+      "slug": "crunch-hands-overhead",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "crunch-legs-on-exercise-ball",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cuban-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "cycling",
+      "is_core": true,
+      "repdb_slug": "cycling",
+      "match": "manual"
+    },
+    {
+      "slug": "dancers-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dead-bug",
+      "is_core": true,
+      "repdb_slug": "dead-bug",
+      "match": "name"
+    },
+    {
+      "slug": "dead-hang",
+      "is_core": true,
+      "repdb_slug": "dead-hang",
+      "match": "name"
+    },
+    {
+      "slug": "deadlift",
+      "is_core": true,
+      "repdb_slug": "deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "deadlift-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "deadlift-with-chains",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "decline-barbell-bench-press",
+      "is_core": true,
+      "repdb_slug": "decline-bench-press-barbell",
+      "match": "manual"
+    },
+    {
+      "slug": "decline-close-grip-bench-to-skull-crusher",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "decline-crunch",
+      "is_core": true,
+      "repdb_slug": "decline-crunch",
+      "match": "name"
+    },
+    {
+      "slug": "decline-dumbbell-fly",
+      "is_core": true,
+      "repdb_slug": "decline-db-fly",
+      "match": "manual"
+    },
+    {
+      "slug": "decline-dumbbell-press",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "decline-dumbbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "decline-ez-bar-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "decline-oblique-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "decline-push-up",
+      "is_core": true,
+      "repdb_slug": "decline-push-up",
+      "match": "name"
+    },
+    {
+      "slug": "decline-reverse-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "decline-sit-up",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "decline-smith-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "deficit-deadlift",
+      "is_core": true,
+      "repdb_slug": "deficit-deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "depth-jump-leap",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "diamond-push-up",
+      "is_core": true,
+      "repdb_slug": "diamond-push-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "donkey-calf-raise",
+      "is_core": false,
+      "repdb_slug": "donkey-calf-raise",
+      "match": "name"
+    },
+    {
+      "slug": "doorway-chest-stretch",
+      "is_core": true,
+      "repdb_slug": "doorway-chest-stretch",
+      "match": "manual"
+    },
+    {
+      "slug": "double-kettlebell-alternating-hang-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "double-kettlebell-jerk",
+      "is_core": false,
+      "repdb_slug": "double-kettlebell-jerk",
+      "match": "name"
+    },
+    {
+      "slug": "double-kettlebell-overhead-press",
+      "is_core": true,
+      "repdb_slug": "double-kettlebell-overhead-press",
+      "match": "manual"
+    },
+    {
+      "slug": "double-kettlebell-push-press",
+      "is_core": false,
+      "repdb_slug": "double-kettlebell-push-press",
+      "match": "name"
+    },
+    {
+      "slug": "double-kettlebell-row",
+      "is_core": true,
+      "repdb_slug": "double-kettlebell-row",
+      "match": "name"
+    },
+    {
+      "slug": "double-kettlebell-snatch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "double-kettlebell-windmill",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "double-leg-butt-kick",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "downward-dog",
+      "is_core": true,
+      "repdb_slug": "downward-dog",
+      "match": "manual"
+    },
+    {
+      "slug": "downward-facing-balance",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "drag-curl",
+      "is_core": true,
+      "repdb_slug": "drag-curl",
+      "match": "name"
+    },
+    {
+      "slug": "drop-push",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-bench-press",
+      "is_core": true,
+      "repdb_slug": "db-bench-press",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-bench-press-with-neutral-grip",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-calf-raise",
+      "is_core": true,
+      "repdb_slug": "dumbbell-calf-raise",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-curl",
+      "is_core": true,
+      "repdb_slug": "bicep-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-deadlift",
+      "is_core": true,
+      "repdb_slug": "dumbbell-deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-floor-press",
+      "is_core": true,
+      "repdb_slug": "dumbbell-floor-press",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-fly",
+      "is_core": true,
+      "repdb_slug": "db-fly",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-front-raise",
+      "is_core": true,
+      "repdb_slug": "dumbbell-front-raise",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-front-squat",
+      "is_core": true,
+      "repdb_slug": "dumbbell-front-squat",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-hip-thrust",
+      "is_core": true,
+      "repdb_slug": "dumbbell-hip-thrust",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-incline-shoulder-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-lateral-raise",
+      "is_core": true,
+      "repdb_slug": "lateral-raise",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-lunge",
+      "is_core": true,
+      "repdb_slug": "db-lunge",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-lying-one-arm-rear-lateral-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-lying-pronation",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-lying-rear-lateral-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-lying-supination",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-one-arm-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-one-arm-upright-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-overhead-carry",
+      "is_core": false,
+      "repdb_slug": "db-overhead-carry",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-preacher-curl",
+      "is_core": true,
+      "repdb_slug": "db-preacher-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-prone-incline-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-pullover",
+      "is_core": true,
+      "repdb_slug": "db-pullover",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-push-press",
+      "is_core": true,
+      "repdb_slug": "dumbbell-push-press",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-rear-delt-fly",
+      "is_core": true,
+      "repdb_slug": "rear-delt-fly",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-reverse-curl",
+      "is_core": true,
+      "repdb_slug": "db-reverse-curl",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-romanian-deadlift",
+      "is_core": true,
+      "repdb_slug": "dumbbell-romanian-deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-row",
+      "is_core": true,
+      "repdb_slug": "bent-over-db-row",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-scaption",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-seated-box-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-seated-one-leg-calf-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-shoulder-press",
+      "is_core": true,
+      "repdb_slug": "dumbbell-shoulder-press",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-shrug",
+      "is_core": true,
+      "repdb_slug": "db-shrug",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-side-bend",
+      "is_core": true,
+      "repdb_slug": "dumbbell-side-bend",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-skull-crusher",
+      "is_core": true,
+      "repdb_slug": "db-skull-crusher",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-split-squat",
+      "is_core": true,
+      "repdb_slug": "dumbbell-split-squat",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-squat",
+      "is_core": true,
+      "repdb_slug": "db-squat",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-squat-to-a-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-sumo-squat",
+      "is_core": true,
+      "repdb_slug": "db-sumo-squat",
+      "match": "manual"
+    },
+    {
+      "slug": "dumbbell-thruster",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-tricep-extension-pronated-grip",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dumbbell-upright-row",
+      "is_core": true,
+      "repdb_slug": "dumbbell-upright-row",
+      "match": "name"
+    },
+    {
+      "slug": "dumbbell-wrist-curl",
+      "is_core": true,
+      "repdb_slug": "dumbbell-wrist-curl",
+      "match": "name"
+    },
+    {
+      "slug": "dynamic-back-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "dynamic-chest-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "elbow-circles",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "elbow-to-knee",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "elbows-back",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "elevated-back-lunge",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "elevated-cable-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "elliptical",
+      "is_core": true,
+      "repdb_slug": "elliptical-trainer",
+      "match": "manual"
+    },
+    {
+      "slug": "exercise-ball-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "extended-range-one-arm-kettlebell-floor-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "external-rotation",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "ez-bar-curl",
+      "is_core": true,
+      "repdb_slug": "ez-bar-curl",
+      "match": "name"
+    },
+    {
+      "slug": "ez-bar-spider-curl",
+      "is_core": true,
+      "repdb_slug": "ez-bar-spider-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "ez-bar-upright-row",
+      "is_core": true,
+      "repdb_slug": "ez-bar-upright-row",
+      "match": "manual"
+    },
+    {
+      "slug": "face-pull",
+      "is_core": true,
+      "repdb_slug": "face-pull",
+      "match": "name"
+    },
+    {
+      "slug": "farmer-s-carry",
+      "is_core": true,
+      "repdb_slug": "dumbbell-farmers-walk",
+      "match": "manual"
+    },
+    {
+      "slug": "fast-skipping",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "finger-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "fire-hydrant",
+      "is_core": true,
+      "repdb_slug": "fire-hydrant",
+      "match": "name"
+    },
+    {
+      "slug": "flat-bench-cable-fly",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "flat-bench-lying-leg-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "flexed-arm-hang",
+      "is_core": true,
+      "repdb_slug": "flexed-arm-hang",
+      "match": "name"
+    },
+    {
+      "slug": "flexor-incline-dumbbell-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "floor-glute-ham-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "floor-press-with-chains",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "flutter-kicks",
+      "is_core": true,
+      "repdb_slug": "flutter-kicks",
+      "match": "name"
+    },
+    {
+      "slug": "foot-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "forward-drag-with-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "frankenstein-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "frog-hops",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "frog-sit-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "front-barbell-squat-to-a-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "front-cone-hops-or-hurdle-hops",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "front-incline-dumbbell-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "front-leg-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "front-plate-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "front-raise-and-pullover",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "front-squat-with-two-kettlebells",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "front-two-dumbbell-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "full-range-of-motion-lat-pulldown",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "gironda-sternum-chin-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "glute-bridge",
+      "is_core": true,
+      "repdb_slug": "glute-bridge",
+      "match": "name"
+    },
+    {
+      "slug": "glute-ham-raise",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "glute-kickback",
+      "is_core": true,
+      "repdb_slug": "glute-kickback",
+      "match": "name"
+    },
+    {
+      "slug": "goblet-squat",
+      "is_core": true,
+      "repdb_slug": "goblet-squat",
+      "match": "name"
+    },
+    {
+      "slug": "good-morning",
+      "is_core": true,
+      "repdb_slug": "good-morning",
+      "match": "name"
+    },
+    {
+      "slug": "good-morning-off-pins",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "gorilla-chin-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "groin-and-back-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "groiners",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hack-squat",
+      "is_core": true,
+      "repdb_slug": "hack-squat",
+      "match": "name"
+    },
+    {
+      "slug": "hammer-curl",
+      "is_core": true,
+      "repdb_slug": "hammer-curl",
+      "match": "name"
+    },
+    {
+      "slug": "hammer-grip-incline-db-bench-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hamstring-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hamstring-stretch",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "handstand-push-up",
+      "is_core": true,
+      "repdb_slug": "handstand-push-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "hang-clean",
+      "is_core": true,
+      "repdb_slug": "hang-clean",
+      "match": "name"
+    },
+    {
+      "slug": "hang-clean-below-the-knees",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hang-snatch",
+      "is_core": false,
+      "repdb_slug": "hang-snatch",
+      "match": "name"
+    },
+    {
+      "slug": "hang-snatch-below-knees",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hanging-bar-good-morning",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hanging-knee-raise",
+      "is_core": true,
+      "repdb_slug": "hanging-knee-raise",
+      "match": "name"
+    },
+    {
+      "slug": "hanging-leg-raise",
+      "is_core": true,
+      "repdb_slug": "hanging-leg-raise",
+      "match": "name"
+    },
+    {
+      "slug": "hanging-pike",
+      "is_core": false,
+      "repdb_slug": "hanging-pike",
+      "match": "name"
+    },
+    {
+      "slug": "heaving-snatch-balance",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "heavy-bag-thrust",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "heel-elevated-squat",
+      "is_core": true,
+      "repdb_slug": "heel-elevated-squat",
+      "match": "name"
+    },
+    {
+      "slug": "heel-touch",
+      "is_core": true,
+      "repdb_slug": "heel-touches",
+      "match": "manual"
+    },
+    {
+      "slug": "high-bar-back-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "high-cable-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "high-cable-fly",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "high-knees",
+      "is_core": true,
+      "repdb_slug": "high-knees",
+      "match": "name"
+    },
+    {
+      "slug": "high-plank",
+      "is_core": true,
+      "repdb_slug": "high-plank",
+      "match": "manual"
+    },
+    {
+      "slug": "hip-abduction-machine",
+      "is_core": true,
+      "repdb_slug": "hip-abduction",
+      "match": "manual"
+    },
+    {
+      "slug": "hip-adduction-machine",
+      "is_core": true,
+      "repdb_slug": "hip-adduction",
+      "match": "manual"
+    },
+    {
+      "slug": "hip-circles-prone",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hip-extension-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hip-flexion-with-band",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hip-lift-with-band",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hip-thrust",
+      "is_core": true,
+      "repdb_slug": "hip-thrust",
+      "match": "name"
+    },
+    {
+      "slug": "hip-thrust-machine",
+      "is_core": true,
+      "repdb_slug": "plate-loaded-glute-drive",
+      "match": "manual"
+    },
+    {
+      "slug": "hollow-body-hold",
+      "is_core": true,
+      "repdb_slug": "hollow-body-hold",
+      "match": "name"
+    },
+    {
+      "slug": "hug-a-ball",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hug-knees-to-chest",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "hurdle-hops",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "iliotibial-tract-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "inchworm",
+      "is_core": true,
+      "repdb_slug": "inchworm",
+      "match": "name"
+    },
+    {
+      "slug": "incline-barbell-bench-press",
+      "is_core": true,
+      "repdb_slug": "incline-bench-press",
+      "match": "manual"
+    },
+    {
+      "slug": "incline-barbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-bench-pull",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-cable-chest-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-cable-fly",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-dumbbell-bench-with-palms-facing-in",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-dumbbell-curl",
+      "is_core": true,
+      "repdb_slug": "incline-db-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "incline-dumbbell-fly",
+      "is_core": true,
+      "repdb_slug": "incline-dumbbell-fly",
+      "match": "name"
+    },
+    {
+      "slug": "incline-dumbbell-fly-with-a-twist",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-dumbbell-press",
+      "is_core": true,
+      "repdb_slug": "incline-db-press",
+      "match": "manual"
+    },
+    {
+      "slug": "incline-hammer-curl",
+      "is_core": true,
+      "repdb_slug": "incline-hammer-curl",
+      "match": "name"
+    },
+    {
+      "slug": "incline-inner-biceps-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-machine-chest-press",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-push-up",
+      "is_core": true,
+      "repdb_slug": "incline-push-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "incline-push-up-close-grip",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-push-up-depth-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-push-up-reverse-grip",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "incline-push-up-wide",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "intermediate-groin-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "intermediate-hip-flexor-and-quad-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "internal-rotation-with-band",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "inverted-row",
+      "is_core": true,
+      "repdb_slug": "inverted-row",
+      "match": "name"
+    },
+    {
+      "slug": "inverted-row-with-straps",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "iron-cross",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "iron-crosses-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "isometric-chest-squeezes",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "isometric-neck-exercise-front-and-back",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "isometric-neck-exercise-sides",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "isometric-wipers",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "it-band-and-glute-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "jackknife-sit-up",
+      "is_core": true,
+      "repdb_slug": "jackknife-sit-up",
+      "match": "name"
+    },
+    {
+      "slug": "janda-sit-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "jefferson-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "jerk-balance",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "jerk-dip-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "jm-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "jump-lunge",
+      "is_core": true,
+      "repdb_slug": "plyo-lunge",
+      "match": "manual"
+    },
+    {
+      "slug": "jump-rope",
+      "is_core": true,
+      "repdb_slug": "jump-rope",
+      "match": "name"
+    },
+    {
+      "slug": "jump-squat",
+      "is_core": true,
+      "repdb_slug": "jump-squat",
+      "match": "name"
+    },
+    {
+      "slug": "jumping-jacks",
+      "is_core": true,
+      "repdb_slug": "jumping-jacks",
+      "match": "name"
+    },
+    {
+      "slug": "keg-load",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-arnold-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-clean",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-dead-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-deadlift",
+      "is_core": true,
+      "repdb_slug": "kettlebell-deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "kettlebell-figure-8",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-goblet-squat",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-halo",
+      "is_core": true,
+      "repdb_slug": "kettlebell-halo",
+      "match": "name"
+    },
+    {
+      "slug": "kettlebell-halo-with-overhead-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-hang-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-overhead-triceps-extension",
+      "is_core": false,
+      "repdb_slug": "kettlebell-overhead-tricep-extension",
+      "match": "name"
+    },
+    {
+      "slug": "kettlebell-pass-between-the-legs",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-pirate-ships",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-pistol-squat",
+      "is_core": false,
+      "repdb_slug": "kettlebell-pistol-squat",
+      "match": "name"
+    },
+    {
+      "slug": "kettlebell-seated-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-seesaw-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-single-leg-deadlift",
+      "is_core": true,
+      "repdb_slug": "kettlebell-single-leg-deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "kettlebell-snatch",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-sumo-high-pull",
+      "is_core": false,
+      "repdb_slug": "kettlebell-sumo-high-pull",
+      "match": "name"
+    },
+    {
+      "slug": "kettlebell-swing",
+      "is_core": true,
+      "repdb_slug": "kettlebell-swing",
+      "match": "manual"
+    },
+    {
+      "slug": "kettlebell-thruster",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kettlebell-windmill",
+      "is_core": true,
+      "repdb_slug": "kettlebell-windmills",
+      "match": "manual"
+    },
+    {
+      "slug": "kipping-muscle-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "knee-across-the-body",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "knee-circles",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "knee-push-up",
+      "is_core": true,
+      "repdb_slug": "knee-push-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "knee-tuck-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kneeling-arm-drill",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kneeling-cable-crunch-with-alternating-oblique-twists",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kneeling-cable-row",
+      "is_core": true,
+      "repdb_slug": "kneeling-cable-row",
+      "match": "manual"
+    },
+    {
+      "slug": "kneeling-cable-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kneeling-forearm-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kneeling-high-pulley-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kneeling-hip-flexor-stretch",
+      "is_core": true,
+      "repdb_slug": "kneeling-hip-flexor-stretch",
+      "match": "manual"
+    },
+    {
+      "slug": "kneeling-jump-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kneeling-single-arm-high-pulley-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "kneeling-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "landmine-180s",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "landmine-linear-jammer",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "landmine-press",
+      "is_core": true,
+      "repdb_slug": "landmine-press",
+      "match": "name"
+    },
+    {
+      "slug": "lat-pulldown",
+      "is_core": true,
+      "repdb_slug": "lat-pulldown",
+      "match": "name"
+    },
+    {
+      "slug": "lateral-bound",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lateral-box-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lateral-cone-hops",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "latissimus-dorsi-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leg-curl",
+      "is_core": true,
+      "repdb_slug": "leg-curl",
+      "match": "name"
+    },
+    {
+      "slug": "leg-extension",
+      "is_core": true,
+      "repdb_slug": "leg-extension",
+      "match": "name"
+    },
+    {
+      "slug": "leg-lift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leg-over-floor-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leg-press",
+      "is_core": true,
+      "repdb_slug": "leg-press",
+      "match": "name"
+    },
+    {
+      "slug": "leg-press-calf-raise",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leg-pull-in",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leg-raise",
+      "is_core": true,
+      "repdb_slug": "lying-leg-raise",
+      "match": "manual"
+    },
+    {
+      "slug": "leg-up-hamstring-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leverage-chest-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leverage-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leverage-decline-chest-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leverage-high-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leverage-shoulder-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "leverage-shrug",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "linear-3-part-start-technique",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "linear-acceleration-wall-drill",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "linear-depth-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "log-lift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "london-bridges",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "looking-at-ceiling",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "low-bar-back-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "low-cable-fly",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "low-cable-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "low-pulley-row-to-neck",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lower-back-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lower-back-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lunge-pass-through",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lunge-sprint",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-bent-leg-groin",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-cable-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-cambered-barbell-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-close-grip-bar-curl-on-high-pulley",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-close-grip-barbell-triceps-extension-behind-the-head",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-close-grip-barbell-triceps-press-to-chin",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-crossover",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-face-down-plate-neck-resistance",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-face-up-plate-neck-resistance",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-glute",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-hamstring",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-high-bench-barbell-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-leg-curl",
+      "is_core": true,
+      "repdb_slug": "leg-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "lying-machine-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-one-arm-lateral-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-prone-quadriceps",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-rear-delt-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-supine-dumbbell-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-t-bar-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "lying-triceps-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "machine-ab-crunch",
+      "is_core": true,
+      "repdb_slug": "machine-seated-crunch",
+      "match": "manual"
+    },
+    {
+      "slug": "machine-biceps-curl",
+      "is_core": true,
+      "repdb_slug": "machine-bicep-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "machine-chest-fly",
+      "is_core": false,
+      "repdb_slug": "machine-chest-fly",
+      "match": "manual"
+    },
+    {
+      "slug": "machine-chest-press",
+      "is_core": true,
+      "repdb_slug": "chest-press-machine",
+      "match": "manual"
+    },
+    {
+      "slug": "machine-lat-pulldown",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "machine-lateral-raise",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "machine-preacher-curl",
+      "is_core": true,
+      "repdb_slug": "machine-preacher-curl",
+      "match": "name"
+    },
+    {
+      "slug": "machine-row",
+      "is_core": true,
+      "repdb_slug": "chest-supported-machine-row",
+      "match": "manual"
+    },
+    {
+      "slug": "machine-shoulder-press",
+      "is_core": true,
+      "repdb_slug": "machine-shoulder-press",
+      "match": "name"
+    },
+    {
+      "slug": "machine-triceps-extension",
+      "is_core": true,
+      "repdb_slug": "machine-triceps-extension",
+      "match": "name"
+    },
+    {
+      "slug": "medicine-ball-chest-pass",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "medicine-ball-full-twist",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "medicine-ball-scoop-throw",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "medicine-ball-slam",
+      "is_core": true,
+      "repdb_slug": "medicine-ball-slam",
+      "match": "name"
+    },
+    {
+      "slug": "middle-back-shrug",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "middle-back-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "mixed-grip-chin",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "monster-walk",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "mountain-climber",
+      "is_core": true,
+      "repdb_slug": "mountain-climbers",
+      "match": "manual"
+    },
+    {
+      "slug": "moving-claw-series",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "muscle-snatch",
+      "is_core": false,
+      "repdb_slug": "muscle-snatch",
+      "match": "name"
+    },
+    {
+      "slug": "muscle-up",
+      "is_core": true,
+      "repdb_slug": "muscle-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "narrow-stance-hack-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "narrow-stance-leg-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "narrow-stance-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "neck-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "neck-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "negative-pull-up",
+      "is_core": true,
+      "repdb_slug": "negative-pull-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "neutral-grip-pull-up",
+      "is_core": true,
+      "repdb_slug": "neutral-grip-pull-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "nordic-hamstring-curl",
+      "is_core": true,
+      "repdb_slug": "nordic-hamstring-curl",
+      "match": "name"
+    },
+    {
+      "slug": "oblique-crunch",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "olympic-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "on-your-back-quad-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "on-your-side-quad-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-against-wall",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-chin-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-dumbbell-preacher-curl",
+      "is_core": false,
+      "repdb_slug": "one-arm-dumbbell-preacher-curl",
+      "match": "name"
+    },
+    {
+      "slug": "one-arm-flat-bench-dumbbell-fly",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-floor-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-high-pulley-cable-side-bends",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-incline-lateral-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-kettlebell-clean-and-jerk",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-kettlebell-floor-press",
+      "is_core": false,
+      "repdb_slug": "one-arm-kettlebell-floor-press",
+      "match": "name"
+    },
+    {
+      "slug": "one-arm-kettlebell-jerk",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-kettlebell-military-press-to-the-side",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-kettlebell-para-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-kettlebell-push-press",
+      "is_core": false,
+      "repdb_slug": "one-arm-kettlebell-push-press",
+      "match": "name"
+    },
+    {
+      "slug": "one-arm-kettlebell-split-jerk",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-kettlebell-split-snatch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-long-bar-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-medicine-ball-slam",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-open-palm-kettlebell-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-overhead-kettlebell-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-pronated-dumbbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-side-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-side-lateral-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-arm-supinated-dumbbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-half-locust",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-handed-hang",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-knee-to-chest",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "one-leg-barbell-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "open-palm-kettlebell-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "otis-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "overhead-cable-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "overhead-cable-triceps-extension",
+      "is_core": true,
+      "repdb_slug": "cable-overhead-tricep-extension",
+      "match": "manual"
+    },
+    {
+      "slug": "overhead-dumbbell-triceps-extension",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "overhead-lat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "overhead-press",
+      "is_core": true,
+      "repdb_slug": "ohp",
+      "match": "manual"
+    },
+    {
+      "slug": "overhead-squat",
+      "is_core": true,
+      "repdb_slug": "overhead-squat",
+      "match": "name"
+    },
+    {
+      "slug": "overhead-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "overhead-triceps",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "pallof-press",
+      "is_core": true,
+      "repdb_slug": "cable-pallof-press",
+      "match": "manual"
+    },
+    {
+      "slug": "pallof-press-with-rotation",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "palms-down-dumbbell-wrist-curl-over-a-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "palms-down-wrist-curl-over-a-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "palms-up-barbell-wrist-curl-over-a-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "palms-up-dumbbell-wrist-curl-over-a-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "pec-deck-machine",
+      "is_core": true,
+      "repdb_slug": "pec-deck",
+      "match": "manual"
+    },
+    {
+      "slug": "pelvic-tilt-into-bridge",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "pendlay-row",
+      "is_core": true,
+      "repdb_slug": "pendlay-row",
+      "match": "name"
+    },
+    {
+      "slug": "peroneals-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "peroneals-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "physioball-hip-bridge",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "pigeon-stretch",
+      "is_core": true,
+      "repdb_slug": "pigeon-stretch",
+      "match": "manual"
+    },
+    {
+      "slug": "pike-push-up",
+      "is_core": true,
+      "repdb_slug": "pike-push-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "pin-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "piriformis-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "pistol-squat",
+      "is_core": true,
+      "repdb_slug": "pistol-squat",
+      "match": "name"
+    },
+    {
+      "slug": "plank",
+      "is_core": true,
+      "repdb_slug": "plank",
+      "match": "name"
+    },
+    {
+      "slug": "plate-pinch",
+      "is_core": false,
+      "repdb_slug": "plate-pinch",
+      "match": "name"
+    },
+    {
+      "slug": "plate-twist",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "platform-hamstring-slides",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "plyo-kettlebell-push-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "plyo-push-up",
+      "is_core": true,
+      "repdb_slug": "plyo-push-up",
+      "match": "name"
+    },
+    {
+      "slug": "posterior-tibialis-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "power-clean",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "power-clean-from-blocks",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "power-jerk",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "power-partials",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "power-snatch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "power-snatch-from-blocks",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "power-stairs",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "preacher-curl",
+      "is_core": true,
+      "repdb_slug": "preacher-curl",
+      "match": "name"
+    },
+    {
+      "slug": "preacher-hammer-dumbbell-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "press-sit-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "prone-manual-hamstring",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "prowler-sprint",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "pull-up",
+      "is_core": true,
+      "repdb_slug": "pull-up",
+      "match": "name"
+    },
+    {
+      "slug": "push-press",
+      "is_core": true,
+      "repdb_slug": "push-press",
+      "match": "name"
+    },
+    {
+      "slug": "push-press-behind-the-neck",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "push-up",
+      "is_core": true,
+      "repdb_slug": "push-up",
+      "match": "name"
+    },
+    {
+      "slug": "push-up-to-side-plank",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "push-up-with-feet-on-an-exercise-ball",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "pyramid",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "quad-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "quadriceps-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "quick-leap",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rack-delivery",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rack-pull",
+      "is_core": true,
+      "repdb_slug": "rack-pull",
+      "match": "name"
+    },
+    {
+      "slug": "rack-pull-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rear-leg-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "recumbent-bike",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "renegade-row",
+      "is_core": true,
+      "repdb_slug": "renegade-row",
+      "match": "name"
+    },
+    {
+      "slug": "return-push-from-stance",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-band-bench-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-band-box-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-band-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-band-power-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-band-sumo-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-barbell-curl",
+      "is_core": true,
+      "repdb_slug": "reverse-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "reverse-barbell-preacher-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-cable-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-crunch",
+      "is_core": true,
+      "repdb_slug": "reverse-crunches",
+      "match": "manual"
+    },
+    {
+      "slug": "reverse-fly-with-external-rotation",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-grip-barbell-row",
+      "is_core": true,
+      "repdb_slug": "reverse-grip-bent-over-row",
+      "match": "manual"
+    },
+    {
+      "slug": "reverse-grip-lat-pulldown",
+      "is_core": true,
+      "repdb_slug": "reverse-grip-lat-pulldown",
+      "match": "manual"
+    },
+    {
+      "slug": "reverse-grip-triceps-pushdown",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-hyperextension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-lunge",
+      "is_core": true,
+      "repdb_slug": "reverse-lunge",
+      "match": "name"
+    },
+    {
+      "slug": "reverse-nordic-curl",
+      "is_core": false,
+      "repdb_slug": "reverse-nordic-curl",
+      "match": "name"
+    },
+    {
+      "slug": "reverse-pec-deck",
+      "is_core": true,
+      "repdb_slug": "machine-reverse-fly",
+      "match": "manual"
+    },
+    {
+      "slug": "reverse-plate-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-triceps-bench-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "reverse-wrist-curl",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rhomboids-smr",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rickshaw-carry",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rickshaw-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "ring-dip",
+      "is_core": false,
+      "repdb_slug": "ring-dips",
+      "match": "name"
+    },
+    {
+      "slug": "rocket-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rocking-standing-calf-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rocky-pull-up-pulldown",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "romanian-deadlift",
+      "is_core": true,
+      "repdb_slug": "romanian-deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "romanian-deadlift-from-deficit",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rope-climb",
+      "is_core": false,
+      "repdb_slug": "rope-climb",
+      "match": "name"
+    },
+    {
+      "slug": "rope-straight-arm-pulldown",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rope-triceps-pushdown",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "round-the-world-shoulder-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "rowing-machine",
+      "is_core": true,
+      "repdb_slug": "rowing-machine",
+      "match": "name"
+    },
+    {
+      "slug": "runners-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "running",
+      "is_core": true,
+      "repdb_slug": "running",
+      "match": "manual"
+    },
+    {
+      "slug": "russian-twist",
+      "is_core": true,
+      "repdb_slug": "russian-twist",
+      "match": "name"
+    },
+    {
+      "slug": "sandbag-load",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "scapular-pull-up",
+      "is_core": true,
+      "repdb_slug": "scapular-pull-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "scissor-kick",
+      "is_core": true,
+      "repdb_slug": "scissor-kicks",
+      "match": "manual"
+    },
+    {
+      "slug": "scissors-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-barbell-overhead-press",
+      "is_core": true,
+      "repdb_slug": "seated-barbell-overhead-press",
+      "match": "name"
+    },
+    {
+      "slug": "seated-barbell-twist",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-bent-over-one-arm-dumbbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-bent-over-rear-delt-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-bent-over-two-arm-dumbbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-biceps",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-cable-row",
+      "is_core": true,
+      "repdb_slug": "seated-cable-row",
+      "match": "name"
+    },
+    {
+      "slug": "seated-cable-shoulder-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-calf-raise",
+      "is_core": true,
+      "repdb_slug": "seated-calf-raise",
+      "match": "name"
+    },
+    {
+      "slug": "seated-calf-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-close-grip-concentration-barbell-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-dip-machine",
+      "is_core": true,
+      "repdb_slug": "seated-dip-machine",
+      "match": "manual"
+    },
+    {
+      "slug": "seated-dumbbell-curl",
+      "is_core": true,
+      "repdb_slug": "seated-dumbbell-curl",
+      "match": "name"
+    },
+    {
+      "slug": "seated-dumbbell-inner-biceps-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-dumbbell-lateral-raise",
+      "is_core": true,
+      "repdb_slug": "seated-dumbbell-lateral-raise",
+      "match": "name"
+    },
+    {
+      "slug": "seated-dumbbell-palms-down-wrist-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-dumbbell-shoulder-press",
+      "is_core": true,
+      "repdb_slug": "seated-db-press",
+      "match": "manual"
+    },
+    {
+      "slug": "seated-dumbbell-triceps-extension",
+      "is_core": true,
+      "repdb_slug": "seated-dumbbell-tricep-extension",
+      "match": "manual"
+    },
+    {
+      "slug": "seated-flat-bench-leg-pull-in",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-floor-hamstring-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-front-deltoid",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-glute",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-good-mornings",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-hamstring",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-hamstring-and-calf-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-head-harness-neck-resistance",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-leg-curl",
+      "is_core": true,
+      "repdb_slug": "seated-leg-curl",
+      "match": "name"
+    },
+    {
+      "slug": "seated-leg-tucks",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-one-arm-dumbbell-palms-down-wrist-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-one-arm-dumbbell-palms-up-wrist-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-overhead-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "seated-two-arm-palms-up-low-pulley-wrist-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "see-saw-press-alternating-side-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "shadow-boxing",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "shotgun-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "shoulder-circles",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "shoulder-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "shoulder-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-hop-sprint",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-jackknife",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-lateral-raise-to-front-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-leg-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-lunge",
+      "is_core": true,
+      "repdb_slug": "side-lunge",
+      "match": "name"
+    },
+    {
+      "slug": "side-lying-floor-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-lying-groin-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-lying-hip-abduction",
+      "is_core": true,
+      "repdb_slug": "side-lying-hip-abduction",
+      "match": "manual"
+    },
+    {
+      "slug": "side-lying-lateral-raise",
+      "is_core": true,
+      "repdb_slug": "side-lying-lateral-raise",
+      "match": "manual"
+    },
+    {
+      "slug": "side-neck-stretch",
+      "is_core": false,
+      "repdb_slug": "neck-side-stretch",
+      "match": "name"
+    },
+    {
+      "slug": "side-plank",
+      "is_core": true,
+      "repdb_slug": "side-plank",
+      "match": "name"
+    },
+    {
+      "slug": "side-standing-long-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-to-side-box-shuffle",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-to-side-chin-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "side-wrist-pull",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-arm-cable-crossover",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-arm-cable-curl",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-arm-cable-row",
+      "is_core": true,
+      "repdb_slug": "one-arm-seated-cable-row",
+      "match": "manual"
+    },
+    {
+      "slug": "single-arm-dumbbell-bench-press",
+      "is_core": true,
+      "repdb_slug": "single-arm-dumbbell-bench-press",
+      "match": "name"
+    },
+    {
+      "slug": "single-arm-dumbbell-row",
+      "is_core": true,
+      "repdb_slug": "single-arm-db-row",
+      "match": "name"
+    },
+    {
+      "slug": "single-arm-dumbbell-shoulder-press",
+      "is_core": true,
+      "repdb_slug": "one-arm-dumbbell-shoulder-press",
+      "match": "manual"
+    },
+    {
+      "slug": "single-arm-kettlebell-press",
+      "is_core": true,
+      "repdb_slug": "one-arm-kettlebell-shoulder-press",
+      "match": "manual"
+    },
+    {
+      "slug": "single-arm-kettlebell-row",
+      "is_core": true,
+      "repdb_slug": "one-arm-kettlebell-row",
+      "match": "manual"
+    },
+    {
+      "slug": "single-arm-kettlebell-swing",
+      "is_core": true,
+      "repdb_slug": "one-arm-kettlebell-swing",
+      "match": "manual"
+    },
+    {
+      "slug": "single-arm-lat-pulldown",
+      "is_core": true,
+      "repdb_slug": "one-arm-lat-pulldown",
+      "match": "manual"
+    },
+    {
+      "slug": "single-arm-linear-jammer",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-arm-push-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-arm-triceps-pushdown",
+      "is_core": true,
+      "repdb_slug": "single-arm-tricep-pushdown",
+      "match": "manual"
+    },
+    {
+      "slug": "single-cone-sprint-drill",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-dumbbell-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-leg-box-squat",
+      "is_core": true,
+      "repdb_slug": "single-leg-box-squat",
+      "match": "manual"
+    },
+    {
+      "slug": "single-leg-butt-kick",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-leg-calf-raise",
+      "is_core": true,
+      "repdb_slug": "single-leg-calf-raise",
+      "match": "name"
+    },
+    {
+      "slug": "single-leg-glute-bridge",
+      "is_core": true,
+      "repdb_slug": "single-leg-glute-bridge",
+      "match": "name"
+    },
+    {
+      "slug": "single-leg-high-box-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-leg-hip-thrust",
+      "is_core": true,
+      "repdb_slug": "single-leg-hip-thrust",
+      "match": "name"
+    },
+    {
+      "slug": "single-leg-hop-progression",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-leg-lateral-hop",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-leg-leg-extension",
+      "is_core": false,
+      "repdb_slug": "single-leg-extension",
+      "match": "name"
+    },
+    {
+      "slug": "single-leg-press",
+      "is_core": true,
+      "repdb_slug": "single-leg-press",
+      "match": "manual"
+    },
+    {
+      "slug": "single-leg-push-off",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "single-leg-romanian-deadlift",
+      "is_core": true,
+      "repdb_slug": "single-leg-romanian-deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "single-leg-stride-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "sissy-squat",
+      "is_core": true,
+      "repdb_slug": "sissy-squat",
+      "match": "name"
+    },
+    {
+      "slug": "sit-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "sit-up",
+      "is_core": true,
+      "repdb_slug": "sit-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "skating",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "ski-erg",
+      "is_core": true,
+      "repdb_slug": "ski-erg",
+      "match": "manual"
+    },
+    {
+      "slug": "skull-crusher",
+      "is_core": true,
+      "repdb_slug": "skull-crusher",
+      "match": "name"
+    },
+    {
+      "slug": "sled-drag-harness",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "sled-overhead-backward-walk",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "sled-overhead-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "sled-pull",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "sled-push",
+      "is_core": true,
+      "repdb_slug": "sled-push",
+      "match": "name"
+    },
+    {
+      "slug": "sled-reverse-fly",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "sled-row",
+      "is_core": false,
+      "repdb_slug": "sled-row",
+      "match": "name"
+    },
+    {
+      "slug": "sledgehammer-swing",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-incline-shoulder-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-machine-behind-the-back-shrug",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-machine-bench-press",
+      "is_core": true,
+      "repdb_slug": "smith-machine-bench-press",
+      "match": "name"
+    },
+    {
+      "slug": "smith-machine-calf-raise",
+      "is_core": true,
+      "repdb_slug": "smith-machine-calf-raise",
+      "match": "name"
+    },
+    {
+      "slug": "smith-machine-close-grip-bench-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-machine-decline-bench-press",
+      "is_core": false,
+      "repdb_slug": "smith-machine-decline-bench-press",
+      "match": "name"
+    },
+    {
+      "slug": "smith-machine-front-squat",
+      "is_core": true,
+      "repdb_slug": "smith-machine-front-squat",
+      "match": "manual"
+    },
+    {
+      "slug": "smith-machine-hang-power-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-machine-hip-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-machine-incline-bench-press",
+      "is_core": true,
+      "repdb_slug": "smith-machine-incline-bench-press",
+      "match": "name"
+    },
+    {
+      "slug": "smith-machine-leg-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-machine-one-arm-upright-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-machine-pistol-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-machine-reverse-calf-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "smith-machine-romanian-deadlift",
+      "is_core": true,
+      "repdb_slug": "smith-machine-rdl",
+      "match": "manual"
+    },
+    {
+      "slug": "smith-machine-row",
+      "is_core": true,
+      "repdb_slug": "smith-machine-bent-over-row",
+      "match": "manual"
+    },
+    {
+      "slug": "smith-machine-shoulder-press",
+      "is_core": true,
+      "repdb_slug": "smith-machine-shoulder-press",
+      "match": "name"
+    },
+    {
+      "slug": "smith-machine-split-squat",
+      "is_core": true,
+      "repdb_slug": "smith-machine-split-squat",
+      "match": "manual"
+    },
+    {
+      "slug": "smith-machine-squat",
+      "is_core": true,
+      "repdb_slug": "smith-machine-squat",
+      "match": "name"
+    },
+    {
+      "slug": "smith-machine-upright-row",
+      "is_core": false,
+      "repdb_slug": "smith-machine-upright-row",
+      "match": "name"
+    },
+    {
+      "slug": "snatch",
+      "is_core": true,
+      "repdb_slug": "snatch",
+      "match": "name"
+    },
+    {
+      "slug": "snatch-balance",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "snatch-deadlift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "snatch-from-blocks",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "snatch-pull",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "snatch-shrug",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "speed-box-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "speed-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "spell-caster",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "spider-crawl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "spider-curl",
+      "is_core": true,
+      "repdb_slug": "spider-curl",
+      "match": "name"
+    },
+    {
+      "slug": "spinal-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "split-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "split-jerk",
+      "is_core": false,
+      "repdb_slug": "split-jerk",
+      "match": "name"
+    },
+    {
+      "slug": "split-snatch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "split-squat",
+      "is_core": true,
+      "repdb_slug": "split-squat",
+      "match": "name"
+    },
+    {
+      "slug": "squat-jerk",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "squat-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "squat-with-chains",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "squat-with-plate-movers",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "stability-ball-knee-tuck",
+      "is_core": true,
+      "repdb_slug": "stability-ball-knee-tuck",
+      "match": "manual"
+    },
+    {
+      "slug": "stability-ball-leg-curl",
+      "is_core": true,
+      "repdb_slug": "ball-leg-curl",
+      "match": "manual"
+    },
+    {
+      "slug": "stability-dome-crunch",
+      "is_core": false,
+      "repdb_slug": "balance-dome-crunch",
+      "match": "manual"
+    },
+    {
+      "slug": "stair-climber",
+      "is_core": true,
+      "repdb_slug": "stair-climber",
+      "match": "name"
+    },
+    {
+      "slug": "standing-alternating-dumbbell-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-barbell-overhead-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-barbell-press-behind-neck",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-bent-over-one-arm-dumbbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-bent-over-two-arm-dumbbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-biceps-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-bradford-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-cable-chest-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-cable-lift",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-calf-raise",
+      "is_core": true,
+      "repdb_slug": "standing-calf-raise",
+      "match": "name"
+    },
+    {
+      "slug": "standing-calf-stretch",
+      "is_core": true,
+      "repdb_slug": "standing-calf-stretch",
+      "match": "manual"
+    },
+    {
+      "slug": "standing-concentration-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-dumbbell-straight-arm-front-delt-raise-above-head",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-elevated-quad-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-front-barbell-raise-over-head",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-gastrocnemius-calf-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-hamstring-and-calf-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-hip-circles",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-hip-flexors",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-inner-biceps-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-lateral-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-leg-curl",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-long-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-low-pulley-one-arm-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-olympic-plate-hand-squeeze",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-one-arm-dumbbell-curl-over-incline-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-one-arm-dumbbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-overhead-barbell-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-palm-in-one-arm-dumbbell-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-palms-in-dumbbell-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-palms-up-barbell-behind-the-back-wrist-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-pelvic-tilt",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-quad-stretch",
+      "is_core": true,
+      "repdb_slug": "standing-quad-stretch",
+      "match": "name"
+    },
+    {
+      "slug": "standing-rope-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-soleus-and-achilles-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-toe-touches",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-towel-triceps-extension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "standing-two-arm-overhead-throw",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "star-jump",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "stationary-bike",
+      "is_core": true,
+      "repdb_slug": "stationary-bike",
+      "match": "name"
+    },
+    {
+      "slug": "step-mill",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "step-up",
+      "is_core": true,
+      "repdb_slug": "step-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "step-up-with-knee-raise",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "stiff-leg-barbell-good-morning",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "stiff-leg-deadlift",
+      "is_core": true,
+      "repdb_slug": "stiff-leg-deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "stomach-vacuum",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "straight-arm-pulldown",
+      "is_core": true,
+      "repdb_slug": "straight-arm-pulldown",
+      "match": "name"
+    },
+    {
+      "slug": "straight-bar-bench-mid-row",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "straight-raise-on-incline-bench",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "stride-jump-crossover",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "suitcase-carry",
+      "is_core": true,
+      "repdb_slug": "suitcase-carry",
+      "match": "name"
+    },
+    {
+      "slug": "sumo-deadlift",
+      "is_core": true,
+      "repdb_slug": "sumo-deadlift",
+      "match": "name"
+    },
+    {
+      "slug": "sumo-deadlift-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "sumo-deadlift-with-chains",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "superman",
+      "is_core": true,
+      "repdb_slug": "superman",
+      "match": "name"
+    },
+    {
+      "slug": "supine-chest-throw",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "supine-one-arm-overhead-throw",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "supine-two-arm-overhead-throw",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "suspended-fallout",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "suspended-push-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "suspended-reverse-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "suspended-split-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "suspension-row",
+      "is_core": true,
+      "repdb_slug": "trx-row",
+      "match": "manual"
+    },
+    {
+      "slug": "svend-press",
+      "is_core": false,
+      "repdb_slug": "svend-press",
+      "match": "name"
+    },
+    {
+      "slug": "t-bar-row",
+      "is_core": true,
+      "repdb_slug": "t-bar-row",
+      "match": "name"
+    },
+    {
+      "slug": "tate-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "the-straddle",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "thruster",
+      "is_core": true,
+      "repdb_slug": "thruster",
+      "match": "name"
+    },
+    {
+      "slug": "tire-flip",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "toe-touchers",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "toes-to-bar",
+      "is_core": true,
+      "repdb_slug": "toes-to-bar",
+      "match": "name"
+    },
+    {
+      "slug": "torso-rotation",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "trail-running-walking",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "trap-bar-deadlift",
+      "is_core": true,
+      "repdb_slug": "hex-bar-deadlift",
+      "match": "manual"
+    },
+    {
+      "slug": "treadmill-run",
+      "is_core": true,
+      "repdb_slug": "treadmill-running",
+      "match": "manual"
+    },
+    {
+      "slug": "treadmill-walk",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "tricep-side-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "triceps-dip",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "triceps-kickback",
+      "is_core": true,
+      "repdb_slug": "tricep-kickback",
+      "match": "manual"
+    },
+    {
+      "slug": "triceps-overhead-extension-with-rope",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "triceps-pushdown",
+      "is_core": true,
+      "repdb_slug": "tricep-pushdown",
+      "match": "manual"
+    },
+    {
+      "slug": "triceps-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "tuck-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "turkish-get-up",
+      "is_core": true,
+      "repdb_slug": "kettlebell-turkish-get-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "two-arm-kettlebell-clean",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "two-arm-kettlebell-jerk",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "upper-back-leg-grab",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "upper-back-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "upright-row",
+      "is_core": true,
+      "repdb_slug": "upright-row",
+      "match": "name"
+    },
+    {
+      "slug": "upright-row-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "upward-stretch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "v-bar-lat-pulldown",
+      "is_core": true,
+      "repdb_slug": "v-bar-lat-pulldown",
+      "match": "name"
+    },
+    {
+      "slug": "v-bar-triceps-pushdown",
+      "is_core": true,
+      "repdb_slug": "v-bar-tricep-pushdown",
+      "match": "manual"
+    },
+    {
+      "slug": "v-up",
+      "is_core": true,
+      "repdb_slug": "v-ups",
+      "match": "name"
+    },
+    {
+      "slug": "vertical-swing",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "walking",
+      "is_core": true,
+      "repdb_slug": "walking",
+      "match": "manual"
+    },
+    {
+      "slug": "walking-lunge",
+      "is_core": true,
+      "repdb_slug": "walking-lunge",
+      "match": "name"
+    },
+    {
+      "slug": "wall-ball",
+      "is_core": true,
+      "repdb_slug": "wall-ball",
+      "match": "name"
+    },
+    {
+      "slug": "wall-sit",
+      "is_core": true,
+      "repdb_slug": "wall-sit",
+      "match": "name"
+    },
+    {
+      "slug": "weighted-ball-hyperextension",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "weighted-ball-side-bend",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "weighted-bench-dip",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "weighted-crunch",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "weighted-dip",
+      "is_core": true,
+      "repdb_slug": "weighted-dips",
+      "match": "manual"
+    },
+    {
+      "slug": "weighted-jump-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "weighted-pull-up",
+      "is_core": true,
+      "repdb_slug": "weighted-pull-up",
+      "match": "name"
+    },
+    {
+      "slug": "weighted-sit-up-with-bands",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "weighted-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wide-grip-bench-press",
+      "is_core": true,
+      "repdb_slug": "wide-grip-bench-press",
+      "match": "name"
+    },
+    {
+      "slug": "wide-grip-decline-barbell-bench-press",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wide-grip-decline-barbell-pullover",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wide-grip-lat-pulldown",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wide-grip-pull-up",
+      "is_core": true,
+      "repdb_slug": "wide-grip-pull-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "wide-grip-pulldown-behind-the-neck",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wide-grip-push-up",
+      "is_core": true,
+      "repdb_slug": "wide-grip-push-ups",
+      "match": "manual"
+    },
+    {
+      "slug": "wide-grip-rear-pull-up",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wide-grip-seated-cable-row",
+      "is_core": true,
+      "repdb_slug": "wide-grip-seated-cable-row",
+      "match": "name"
+    },
+    {
+      "slug": "wide-grip-standing-barbell-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wide-stance-barbell-squat",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wide-stance-stiff-legs",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wind-sprints",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "windmills",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wood-chop",
+      "is_core": true,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "worlds-greatest-stretch",
+      "is_core": true,
+      "repdb_slug": "worlds-greatest-stretch",
+      "match": "manual"
+    },
+    {
+      "slug": "wrist-circles",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "wrist-roller",
+      "is_core": true,
+      "repdb_slug": "wrist-roller",
+      "match": "name"
+    },
+    {
+      "slug": "wrist-rotations-with-straight-bar",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "yoke-walk",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    },
+    {
+      "slug": "zercher-squat",
+      "is_core": false,
+      "repdb_slug": "zercher-squat",
+      "match": "name"
+    },
+    {
+      "slug": "zottman-curl",
+      "is_core": true,
+      "repdb_slug": "zottman-curl",
+      "match": "name"
+    },
+    {
+      "slug": "zottman-preacher-curl",
+      "is_core": false,
+      "repdb_slug": null,
+      "match": null
+    }
+  ]
+}

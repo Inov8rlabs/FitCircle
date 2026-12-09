@@ -110,6 +110,10 @@ function seedEveryTable(target: ExportDb) {
   target.seed('workout_exercises', { id: 'we-theirs', exercise_log_id: 'exercise_logs-theirs' });
   target.seed('exercise_sets', { id: 'set-mine', workout_exercise_id: 'we-mine', reps: 10 });
   target.seed('exercise_sets', { id: 'set-theirs', workout_exercise_id: 'we-theirs', reps: 3 });
+  target.seed('plan_days', { id: 'pd-mine', plan_id: 'workout_plans-mine', name: 'Push' });
+  target.seed('plan_days', { id: 'pd-theirs', plan_id: 'workout_plans-theirs', name: 'Pull' });
+  target.seed('plan_exercises', { id: 'pe-mine', plan_day_id: 'pd-mine', target_sets: 3 });
+  target.seed('plan_exercises', { id: 'pe-theirs', plan_day_id: 'pd-theirs', target_sets: 4 });
 }
 
 beforeEach(() => {
@@ -172,6 +176,8 @@ describe('DataExportService.buildExport: completeness', () => {
     expect(JSON.stringify(out)).not.toContain(OTHER);
     expect(out.data.workout_exercises.map((r) => r.id)).toEqual(['we-mine']);
     expect(out.data.exercise_sets.map((r) => r.id)).toEqual(['set-mine']);
+    expect(out.data.plan_days.map((r) => r.id)).toEqual(['pd-mine']);
+    expect(out.data.plan_exercises.map((r) => r.id)).toEqual(['pe-mine']);
   });
 
   it('exports only the chat messages the user wrote', async () => {

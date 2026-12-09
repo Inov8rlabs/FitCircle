@@ -15,6 +15,9 @@
  * Dry run (`dryRun`): decides and builds the copy with NO side effects (no protect-or-break, no
  * offer row, no push); the break outcome is predicted from claims + shields.
  */
+import { confirmedOnly } from '@/lib/meal-drafts/config';
+import { completedOnly, withWorkoutSessionColumns } from '@/lib/workouts/session-columns';
+
 import {
   activityFacts,
   chooseDmt,
@@ -43,7 +46,6 @@ import { createAdminSupabase } from '../supabase-admin';
 
 import { NotificationOrchestrator } from './notification-orchestrator';
 import { StreakClaimingService } from './streak-claiming-service';
-import { confirmedOnly } from '@/lib/meal-drafts/config';
 
 type Row = Record<string, any>;
 
@@ -215,7 +217,7 @@ export class DontMissTwiceService {
     } else {
       const r = await StreakClaimingService.checkAndBreakStreak(userId);
       outcome = { broken: r.broken, zombieGuard: r.zombieGuard === true, lostStreak: r.lostStreak };
-      claims = await this.reloadClaims(userId, claims);
+      claims = await this.reloadClaims(userId, claims, ctx.now);
       // The user (or a race) claimed D or today meanwhile: nothing to send.
       const again = firstMissedDay(claims, today);
       if ('skip' in again) {
@@ -284,7 +286,9 @@ export class DontMissTwiceService {
     const sinceIso = new Date(now.getTime() - (HISTORY_DAYS + 1) * 86_400_000).toISOString();
     const [{ data: food }, { data: workouts }] = await Promise.all([
       confirmedOnly(db.from('food_log_entries').select('logged_at, meal_type')).eq('user_id', userId).eq('entry_type', 'food').is('deleted_at', null).gte('logged_at', sinceIso),
-      db.from('exercise_logs').select('exercise_date, is_deleted').eq('user_id', userId).gte('exercise_date', since).lt('exercise_date', today),
+      withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(db.from('exercise_logs').select('exercise_date, is_deleted').eq('user_id', userId), hasStatus).gte('exercise_date', since).lt('exercise_date', today)
+      ),
     ]);
     const foodRows = ((food ?? []) as Row[])
       .filter((f) => typeof f.logged_at === 'string')
@@ -314,8 +318,9 @@ export class DontMissTwiceService {
     return ((data ?? []) as Row[]).map((r) => r.data?.missedDate).filter((d): d is string => typeof d === 'string');
   }
 
-  private static async reloadClaims(userId: string, fallback: ReadonlyMap<string, DayClaim>): Promise<Map<string, DayClaim>> {
-    const since = addDays(new Date().toISOString().slice(0, 10), -CLAIM_LOOKBACK_DAYS);
+  private static async reloadClaims(userId: string, fallback: ReadonlyMap<string, DayClaim>, now: Date): Promise<Map<string, DayClaim>> {
+    // The run's clock (not the wall clock), like the first claims read.
+    const since = addDays(now.toISOString().slice(0, 10), -CLAIM_LOOKBACK_DAYS);
     const { data, error } = await createAdminSupabase()
       .from('streak_claims')
       .select('user_id, claim_date, claim_method, metadata')

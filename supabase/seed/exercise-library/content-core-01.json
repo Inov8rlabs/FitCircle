@@ -1,0 +1,1288 @@
+{
+  "batch": "core-01",
+  "format": "Content batch: per slug, `content` replaces ExerciseSeed.content (§9.1, variations as slug arrays; empty = none) and `overrides` replaces the named ExerciseSeed taxonomy fields of base.json (full new value). content_reviewed stays false until trainer review.",
+  "written_by": "FitCircle (original wording; free-exercise-db text used only as a reference, not copied)",
+  "items": [
+    {
+      "slug": "back-extension",
+      "name": "Back Extension",
+      "content": {
+        "instructions": [
+          "Set the pad so its top edge sits just below your hip bones, letting you bend freely at the hips.",
+          "Hook your ankles under the foot pads and line your body up straight from head to heels.",
+          "Cross your arms over your chest.",
+          "Hinge at your hips to lower your upper body under control, keeping your back flat.",
+          "Squeeze your glutes and hamstrings to raise your torso until your body is in a straight line, without arching past it."
+        ],
+        "setup": [
+          "Adjust the pad so your hips, not your stomach, are at the edge.",
+          "Hold a weight plate to your chest only once bodyweight reps feel easy."
+        ],
+        "cues": [
+          "Hinge at your hips, not your lower back.",
+          "Squeeze your glutes to come up.",
+          "Stop at a straight line from head to heels."
+        ],
+        "mistakes": [
+          "Swinging up fast and arching past straight.",
+          "Craning your neck up to look forward."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your lower back. Move slowly and do not arch past a straight body line."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you raise your torso."
+        ],
+        "variations": {
+          "easier": [
+            "superman"
+          ],
+          "harder": [
+            "good-morning"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "lower_back",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Loads the lower-back extensors directly (flag like good-morning). Lying face down with the abdomen on the pad is unsuitable in pregnancy."
+    },
+    {
+      "slug": "band-squat",
+      "name": "Band Squat",
+      "content": {
+        "instructions": [
+          "Stand on the middle of a resistance band with your feet about shoulder-width apart.",
+          "Bring the band ends or handles up to the front of your shoulders so the band runs up in front of your body.",
+          "Sit your hips back and down, keeping your chest up and your knees tracking over your toes.",
+          "Lower as deep as you can with your heels down and your back neutral.",
+          "Push through your whole foot to stand back up, keeping your hands fixed at your shoulders."
+        ],
+        "setup": [
+          "Check the band for nicks or tears before each session.",
+          "A thicker band or a wider stance on the band adds resistance."
+        ],
+        "cues": [
+          "Keep your hands fixed at your shoulders.",
+          "Chest up, knees out.",
+          "Stand all the way up, where the band is tightest."
+        ],
+        "mistakes": [
+          "Letting your hands drift forward so the band pulls you off balance.",
+          "Cutting the squat short at the top or bottom."
+        ],
+        "safety": [
+          "Make sure the band is secure under both feet so it cannot slip out. Stop if you feel sharp pain in your knees or hips."
+        ],
+        "breathing": [
+          "Inhale as you squat down, and exhale as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "bodyweight-squat"
+          ],
+          "harder": [
+            "goblet-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "barbell-back-squat",
+      "name": "Barbell Back Squat",
+      "content": {
+        "instructions": [
+          "Set the bar in a rack at about mid-chest (armpit) height, so you can unrack it without rising onto your toes, with the safety arms just below the lowest point the bar will reach.",
+          "Step under the bar with both feet directly beneath it and rest it on your upper back, below the bony part of your neck, hands gripping just outside your shoulders.",
+          "Brace your core, stand up to lift the bar off the hooks, and take a few small steps back.",
+          "Set your feet about shoulder-width apart with your toes turned out slightly.",
+          "Bend your hips and knees together to sit down between your heels, keeping your chest up, as deep as you can with a neutral back.",
+          "Drive through your whole foot to stand up with the bar over your midfoot, then walk the bar back into the rack when done."
+        ],
+        "setup": [
+          "Squeeze the bar and pull your shoulder blades together to make a solid shelf for it.",
+          "Practice with the empty bar before adding weight."
+        ],
+        "cues": [
+          "Brace your core before every rep.",
+          "Push your knees out in line with your toes.",
+          "Keep the bar over your midfoot."
+        ],
+        "mistakes": [
+          "Letting your heels lift or your knees cave in.",
+          "Letting your hips rise faster than your chest on the way up."
+        ],
+        "safety": [
+          "Always squat inside a rack with the safety arms set, or with a trained spotter.",
+          "Stop if you feel sharp pain in your knees, hips or back. Lighten the load before chasing depth."
+        ],
+        "breathing": [
+          "Breathe in and brace before you lower, keep the brace through the bottom, and breathe out as you stand back up."
+        ],
+        "variations": {
+          "easier": [
+            "goblet-squat",
+            "box-squat"
+          ],
+          "harder": [
+            "barbell-front-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "barbell-front-squat",
+      "name": "Barbell Front Squat",
+      "content": {
+        "instructions": [
+          "Set the bar in a rack just below shoulder height, so you can unrack it without rising onto your toes, with the safety arms just below the lowest point the bar will reach.",
+          "Step in so the bar rests across the front of your shoulders near your throat, fingertips under the bar just outside your shoulders, elbows high.",
+          "Lift the bar off the hooks, step back, and set your feet about shoulder-width apart with your toes turned out slightly.",
+          "Keeping your elbows up and torso tall, bend your knees and hips to sit straight down.",
+          "Lower as deep as you can while staying upright, then drive up through your whole foot, leading with your elbows."
+        ],
+        "setup": [
+          "If the front-rack grip strains your wrists, cross your arms over the bar instead.",
+          "Practice with the empty bar until the rack position feels secure."
+        ],
+        "cues": [
+          "Elbows up, chest tall.",
+          "Let the bar sit on your shoulders, not in your hands.",
+          "Knees travel forward and out over your toes."
+        ],
+        "mistakes": [
+          "Dropping your elbows so the bar rolls forward.",
+          "Tipping your chest forward so your hips do all the work."
+        ],
+        "safety": [
+          "Squat inside a rack with the safety arms set. If you lose the bar, push it forward and step back.",
+          "Stop if you feel sharp pain in your wrists, knees or back."
+        ],
+        "breathing": [
+          "Breathe in and brace before each rep, keep the brace on the way down, and breathe out as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "goblet-squat",
+            "dumbbell-front-squat"
+          ],
+          "harder": [
+            "overhead-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "bodyweight-squat",
+      "name": "Bodyweight Squat",
+      "content": {
+        "instructions": [
+          "Stand with your feet about shoulder-width apart and your toes turned out slightly.",
+          "Reach your arms forward or clasp your hands at your chest for balance.",
+          "Bend your hips and knees together to sit down between your heels, keeping your chest up.",
+          "Lower as deep as you can while keeping your heels flat and your back neutral.",
+          "Push through your whole foot to stand back up tall, squeezing your glutes at the top."
+        ],
+        "setup": [
+          "Squatting down to a chair or bench behind you is a simple way to learn depth control."
+        ],
+        "cues": [
+          "Sit down between your heels.",
+          "Knees follow your toes.",
+          "Keep your weight across your whole foot."
+        ],
+        "mistakes": [
+          "Letting your knees cave inward.",
+          "Rounding your back or lifting your heels to reach more depth."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your knees or hips. Squat only as deep as you can control."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "wall-sit"
+          ],
+          "harder": [
+            "goblet-squat",
+            "pistol-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "box-squat",
+      "name": "Box Squat",
+      "content": {
+        "instructions": [
+          "Set a sturdy box or bench behind you in a rack at a height that puts your thighs about parallel to the floor when seated.",
+          "Set the safety arms just below where the bar will sit when you are seated on the box, take the bar on your upper back, and step out.",
+          "Place your feet slightly wider than shoulder-width with your toes turned out.",
+          "Brace and sit your hips back, keeping your shins fairly upright, until you touch down on the box.",
+          "Stay tight on the box for a moment without relaxing or rocking back.",
+          "Drive your feet into the floor and stand up, keeping your chest up and the bar over your midfoot."
+        ],
+        "setup": [
+          "Use a box or bench that cannot slide or tip.",
+          "Practice with the empty bar to learn the sit-back."
+        ],
+        "cues": [
+          "Touch down softly; never drop onto the box.",
+          "Stay braced while seated.",
+          "Push your knees out as you stand."
+        ],
+        "mistakes": [
+          "Crashing down onto the box, which jars your spine.",
+          "Relaxing on the box and rocking back to gain momentum."
+        ],
+        "safety": [
+          "Always squat inside a rack with the safety arms set.",
+          "Stop if you feel sharp pain in your back, hips or knees."
+        ],
+        "breathing": [
+          "Breathe in and brace before you lower, keep the brace on the box, and breathe out as you stand."
+        ],
+        "variations": {
+          "easier": [
+            "goblet-squat"
+          ],
+          "harder": [
+            "barbell-back-squat"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "equipment_needed": [
+          "barbell",
+          "bench"
+        ]
+      },
+      "override_notes": "A box squat needs a box or bench to sit back to; without it the exercise is just a back squat."
+    },
+    {
+      "slug": "deadlift",
+      "name": "Deadlift",
+      "content": {
+        "instructions": [
+          "Stand with the bar over the middle of your feet, feet about hip-width apart and toes turned out slightly.",
+          "Hinge at your hips and bend your knees to grip the bar just outside your legs with both palms facing you.",
+          "Lower your hips until your shins touch the bar without rolling it forward, flatten your back, and pull up gently on the bar to take out the slack before it leaves the floor.",
+          "Brace your core and push the floor away with your legs, keeping the bar against your legs as it rises.",
+          "Once the bar passes your knees, drive your hips forward and stand tall without leaning back.",
+          "Lower the bar by pushing your hips back first, then bend your knees once it passes them."
+        ],
+        "setup": [
+          "Raise the bar on blocks or plates if you cannot reach it with a flat back.",
+          "Chalk or lifting straps help if your grip gives out first."
+        ],
+        "cues": [
+          "Keep the bar close, brushing your legs.",
+          "Push the floor away.",
+          "Chest up, back flat."
+        ],
+        "mistakes": [
+          "Rounding your lower back as you pull.",
+          "Jerking the bar off the floor or letting it drift away from your body."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your back or hips. Lower the weight rather than pulling with a rounded back.",
+          "Finish standing tall; do not lean back at the top."
+        ],
+        "breathing": [
+          "Breathe in and brace before the bar leaves the floor, and breathe out at the top or once it is back down; reset each rep."
+        ],
+        "variations": {
+          "easier": [
+            "trap-bar-deadlift",
+            "kettlebell-deadlift"
+          ],
+          "harder": [
+            "deficit-deadlift"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "dumbbell-front-squat",
+      "name": "Dumbbell Front Squat",
+      "content": {
+        "instructions": [
+          "Hold a dumbbell in each hand and rest one end of each on the front of your shoulders, elbows pointing forward.",
+          "Stand with your feet about shoulder-width apart and your toes turned out slightly.",
+          "Keeping your elbows up and chest tall, bend your hips and knees to sit straight down.",
+          "Lower as deep as you can with your heels flat and your back neutral.",
+          "Drive through your whole foot to stand back up."
+        ],
+        "setup": [
+          "Bring the dumbbells up to your shoulders with control before you start the set."
+        ],
+        "cues": [
+          "Elbows up, chest tall.",
+          "Keep the dumbbells resting on your shoulders.",
+          "Knees travel out over your toes."
+        ],
+        "mistakes": [
+          "Letting your elbows drop so the weights pull your chest forward.",
+          "Rising onto your toes at the bottom."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your knees, hips or back. If you lose position, lower the dumbbells to your sides."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "goblet-squat"
+          ],
+          "harder": [
+            "barbell-front-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "dumbbell-romanian-deadlift",
+      "name": "Dumbbell Romanian Deadlift",
+      "content": {
+        "instructions": [
+          "Stand with your feet hip-width apart, holding a dumbbell in each hand in front of your thighs.",
+          "Unlock your knees slightly and keep that same bend throughout.",
+          "Push your hips back and lower the dumbbells along the front of your legs, keeping your back flat.",
+          "Stop when you feel a strong hamstring stretch or your back is about to round, often around mid-shin.",
+          "Drive your hips forward to stand tall, squeezing your glutes at the top."
+        ],
+        "setup": [
+          "Start light; this exercise is about the stretch and the hinge, not moving heavy weight."
+        ],
+        "cues": [
+          "Hips back, not down.",
+          "Keep the dumbbells close to your legs.",
+          "Soft knees, flat back."
+        ],
+        "mistakes": [
+          "Bending your knees more and squatting the weight down.",
+          "Letting the dumbbells drift forward away from your legs."
+        ],
+        "safety": [
+          "Your range ends where your back starts to round.",
+          "Stop if you feel sharp pain in your back or hamstrings."
+        ],
+        "breathing": [
+          "Breathe in as you hinge down, and breathe out as you stand back up."
+        ],
+        "variations": {
+          "easier": [
+            "band-romanian-deadlift"
+          ],
+          "harder": [
+            "romanian-deadlift",
+            "single-leg-romanian-deadlift"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "dumbbell-squat",
+      "name": "Dumbbell Squat",
+      "content": {
+        "instructions": [
+          "Hold a dumbbell in each hand at your sides with your palms facing in.",
+          "Stand with your feet about shoulder-width apart and your toes turned out slightly.",
+          "Bend your hips and knees together to sit down between your heels, letting the dumbbells hang straight down.",
+          "Lower as deep as you can with your chest up, heels flat and back neutral.",
+          "Push through your whole foot to stand back up tall."
+        ],
+        "setup": [
+          "Grip the dumbbells firmly; your grip may tire before your legs do."
+        ],
+        "cues": [
+          "Let your arms hang long and relaxed.",
+          "Chest up, back flat.",
+          "Knees follow your toes."
+        ],
+        "mistakes": [
+          "Leaning far forward so the squat turns into a bend at the waist.",
+          "Letting your knees cave inward."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your knees, hips or back."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "bodyweight-squat"
+          ],
+          "harder": [
+            "barbell-back-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "dumbbell-sumo-squat",
+      "name": "Dumbbell Sumo Squat",
+      "content": {
+        "instructions": [
+          "Stand with your feet wider than shoulder-width and your toes turned out comfortably.",
+          "Hold one dumbbell vertically by one end with both hands so it hangs between your legs.",
+          "Keeping your chest up, bend your knees and lower your hips straight down, pushing your knees out over your toes.",
+          "Lower until your thighs are about parallel, or as deep as your hips allow without your back rounding.",
+          "Press through your whole foot and squeeze your glutes to stand back up."
+        ],
+        "setup": [
+          "Turn your toes out only as far as your knees can comfortably follow them."
+        ],
+        "cues": [
+          "Knees push out over your toes.",
+          "Keep your torso upright.",
+          "Lower straight down, not back."
+        ],
+        "mistakes": [
+          "Letting your knees collapse inward instead of tracking over your toes.",
+          "Taking such a wide stance that your hips or knees feel strained."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your groin, hips or knees. A narrower stance usually feels easier."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "bodyweight-squat"
+          ],
+          "harder": [
+            "wide-stance-barbell-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "dumbbell-thruster",
+      "name": "Dumbbell Thruster",
+      "content": {
+        "instructions": [
+          "Hold a dumbbell in each hand at your shoulders, palms facing in, feet about shoulder-width apart.",
+          "Squat down with your chest up and elbows forward, as deep as you can control.",
+          "Drive up out of the squat powerfully.",
+          "As your legs straighten, use that momentum to press the dumbbells straight overhead until your arms are locked.",
+          "Lower the dumbbells back to your shoulders under control, and only then sink into the next squat."
+        ],
+        "setup": [
+          "Choose dumbbells you can press overhead comfortably; your shoulders limit this lift, not your legs."
+        ],
+        "cues": [
+          "Drive with your legs, finish with your arms.",
+          "Keep your ribs down as you press.",
+          "Finish with your arms beside your ears."
+        ],
+        "mistakes": [
+          "Pressing before your legs finish driving, which overloads your shoulders.",
+          "Arching your lower back at the top."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your shoulders, knees or back. Slow down as you tire rather than letting your form break."
+        ],
+        "breathing": [
+          "Inhale as you squat down, and exhale forcefully as you drive up and press overhead."
+        ],
+        "variations": {
+          "easier": [
+            "dumbbell-front-squat"
+          ],
+          "harder": [
+            "thruster"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "goblet-squat",
+      "name": "Goblet Squat",
+      "content": {
+        "instructions": [
+          "Hold one dumbbell vertically against your chest, cupping the top end with both hands.",
+          "Stand with your feet about shoulder-width apart and your toes turned out slightly.",
+          "Sit your hips down between your heels, keeping your chest up and the dumbbell close to your body.",
+          "Lower until your elbows are near the inside of your knees, or as deep as you can keep your back neutral.",
+          "Push through your whole foot to stand back up tall."
+        ],
+        "setup": [
+          "Choose a dumbbell you can hold at your chest without your upper back rounding."
+        ],
+        "cues": [
+          "Keep the weight tight to your chest.",
+          "Elbows point down, chest stays tall.",
+          "Push your knees out over your toes."
+        ],
+        "mistakes": [
+          "Letting the dumbbell drift away from your body and pull you forward.",
+          "Rising onto your toes at the bottom."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your knees or hips. Only squat as deep as you can control."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "bodyweight-squat"
+          ],
+          "harder": [
+            "dumbbell-front-squat",
+            "barbell-back-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "hack-squat",
+      "name": "Hack Squat",
+      "content": {
+        "instructions": [
+          "Step into the machine with your back flat against the pad and your shoulders under the shoulder pads.",
+          "Place your feet about shoulder-width apart in the middle of the platform with your toes turned out slightly.",
+          "Stand up to take the weight and release the safety handles.",
+          "Bend your knees and hips to lower under control, keeping your back on the pad and your heels down.",
+          "Push through your whole foot to return to the top, stopping just short of locking your knees.",
+          "Re-engage the safety handles when you finish."
+        ],
+        "setup": [
+          "Feet higher on the platform ease knee strain and work the glutes more.",
+          "Start light to find a depth you can control."
+        ],
+        "cues": [
+          "Keep your back and hips on the pad.",
+          "Knees track over your toes.",
+          "Drive through your heels and midfoot."
+        ],
+        "mistakes": [
+          "Letting your heels lift at the bottom.",
+          "Bouncing out of the bottom instead of controlling the turnaround."
+        ],
+        "safety": [
+          "Never lock your knees under load.",
+          "Stop if you feel sharp pain in your knees or back, and reduce the depth or weight."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you press up; avoid holding your breath on hard reps."
+        ],
+        "variations": {
+          "easier": [
+            "leg-press"
+          ],
+          "harder": [
+            "barbell-back-squat"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "secondary_muscle_groups": [
+          "glutes",
+          "adductors"
+        ],
+        "contraindications": [
+          "knee",
+          "hypertension_valsalva"
+        ]
+      },
+      "override_notes": "Adductors work hard in any deep squat. Heavy machine squats bring large blood-pressure spikes, same flag as the leg press."
+    },
+    {
+      "slug": "heel-elevated-squat",
+      "name": "Heel-Elevated Squat",
+      "content": {
+        "instructions": [
+          "Raise your heels, either by standing with your whole foot on a slant board or by resting your heels on flat weight plates with the balls of your feet on the floor.",
+          "Stand with your feet about hip-width apart and your toes pointing forward or slightly out.",
+          "Keeping your torso upright, let your knees travel forward and lower your hips straight down.",
+          "Go as deep as you can control while keeping your heels on the support.",
+          "Push through your feet to stand back up tall."
+        ],
+        "setup": [
+          "Use a support that will not slide, like a wedge, slant board or flat plates.",
+          "A small lift is enough; a higher lift shifts more work to your quads."
+        ],
+        "cues": [
+          "Stay tall through your chest.",
+          "Let your knees travel forward over your toes.",
+          "Lower slowly and with control."
+        ],
+        "mistakes": [
+          "Rushing the bottom and bouncing out of it.",
+          "Letting your knees drift inward."
+        ],
+        "safety": [
+          "Check that your heel support is stable before every set. Stop if you feel sharp pain in your knees."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "bodyweight-squat"
+          ],
+          "harder": [
+            "goblet-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "kettlebell-goblet-squat",
+      "name": "Kettlebell Goblet Squat",
+      "content": {
+        "instructions": [
+          "Hold a kettlebell by the sides of the handle close to your chest, with your elbows pointing down.",
+          "Stand with your feet about shoulder-width apart and your toes turned out slightly.",
+          "Sit your hips down between your heels, keeping the kettlebell tight and your chest up.",
+          "Lower until your elbows are near the inside of your knees, or as deep as you can keep your back neutral.",
+          "Push through your whole foot to stand back up tall."
+        ],
+        "setup": [
+          "Holding the bell itself with the handle pointing down is a steadier grip for heavier kettlebells."
+        ],
+        "cues": [
+          "Keep the kettlebell tight to your chest.",
+          "Elbows down, chest tall.",
+          "Push your knees out over your toes."
+        ],
+        "mistakes": [
+          "Letting the kettlebell drift away from your body and pull you forward.",
+          "Rising onto your toes at the bottom."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your knees or hips. Only squat as deep as you can control."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "bodyweight-squat"
+          ],
+          "harder": [
+            "front-squat-with-two-kettlebells"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "kettlebell-swing",
+      "name": "Kettlebell Swing",
+      "content": {
+        "instructions": [
+          "Stand with your feet a bit wider than hip-width and a kettlebell on the floor about a foot in front of you.",
+          "Hinge at your hips with a flat back and grip the handle with both hands, tilting the bell toward you.",
+          "Hike the bell back between your legs, keeping it high near your groin.",
+          "Snap your hips forward and squeeze your glutes to stand tall, letting the bell float up to about chest height with straight arms.",
+          "Let the bell fall back and hinge again as your forearms meet your hips to start the next swing.",
+          "To finish, let the swing slow down, hike the bell back once more, and set it down in front of you."
+        ],
+        "setup": [
+          "Learn a solid hip hinge, such as the kettlebell deadlift, before you swing.",
+          "Clear plenty of space in front of and behind you."
+        ],
+        "cues": [
+          "Hinge, do not squat.",
+          "Snap your hips; your arms only guide the bell.",
+          "Stand tall and squeeze your glutes at the top."
+        ],
+        "mistakes": [
+          "Squatting the bell down and lifting it with your arms.",
+          "Leaning back or arching your lower back at the top."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your lower back. Keep your back flat every time the bell swings between your legs.",
+          "Keep a firm grip and never let go of the bell mid-swing."
+        ],
+        "breathing": [
+          "Inhale as the bell swings back, and exhale sharply as your hips snap forward."
+        ],
+        "variations": {
+          "easier": [
+            "kettlebell-deadlift"
+          ],
+          "harder": [
+            "single-arm-kettlebell-swing"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "lower_back",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Ballistic, high-force movement; flagged for pregnancy like the other ballistic and jumping exercises in the library."
+    },
+    {
+      "slug": "kettlebell-thruster",
+      "name": "Kettlebell Thruster",
+      "content": {
+        "instructions": [
+          "Bring one or two kettlebells to your shoulders in the rack position, handles in your palms and bells resting on your forearms.",
+          "Stand with your feet about shoulder-width apart.",
+          "Squat down with your chest up and elbows tucked, as deep as you can control.",
+          "Drive up out of the squat and use that momentum to press the kettlebells straight overhead.",
+          "Lower the kettlebells back to the rack position under control and go straight into the next squat."
+        ],
+        "setup": [
+          "Learn the kettlebell clean first so the bells land softly on your forearms.",
+          "Keep your wrists straight in the rack so the bells do not bend them back."
+        ],
+        "cues": [
+          "Drive with your legs, finish with your arms.",
+          "Elbows stay tucked in the squat.",
+          "Lock out with the bells over your shoulders."
+        ],
+        "mistakes": [
+          "Letting the bells swing away from your body in the squat.",
+          "Pressing with your arms before your legs have finished driving."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your shoulders, wrists, knees or back."
+        ],
+        "breathing": [
+          "Inhale as you squat down, and exhale forcefully as you drive up and press overhead."
+        ],
+        "variations": {
+          "easier": [
+            "dumbbell-thruster"
+          ],
+          "harder": [
+            "thruster"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "leg-press",
+      "name": "Leg Press",
+      "content": {
+        "instructions": [
+          "Sit in the machine with your back and hips flat against the pad.",
+          "Place your feet hip- to shoulder-width apart in the middle of the platform, toes turned out slightly.",
+          "Press the platform up slightly and release the safety handles.",
+          "Lower the platform under control by bending your knees toward your chest, stopping before your hips lift off the seat.",
+          "Press through your whole foot to push the platform away, stopping just short of locking your knees.",
+          "Re-engage the safety handles before you take your feet off the platform."
+        ],
+        "setup": [
+          "Adjust the backrest so you can bend your knees deeply without your hips lifting.",
+          "Start light to find a depth you can control."
+        ],
+        "cues": [
+          "Keep your lower back on the pad.",
+          "Knees stay in line with your toes.",
+          "Push through your heels and midfoot."
+        ],
+        "mistakes": [
+          "Lowering so far that your hips roll up and your lower back rounds.",
+          "Locking your knees hard at the top."
+        ],
+        "safety": [
+          "Never lock your knees under load.",
+          "Stop if you feel sharp pain in your knees, hips or lower back, and reduce the depth or weight."
+        ],
+        "breathing": [
+          "Inhale as the platform comes down, and exhale as you press it away; avoid holding your breath on hard reps."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "single-leg-press",
+            "hack-squat"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "knee",
+          "hypertension_valsalva"
+        ]
+      },
+      "override_notes": "Heavy two-leg pressing produces large blood-pressure spikes; matches narrow-stance-leg-press, which already carries the flag."
+    },
+    {
+      "slug": "overhead-squat",
+      "name": "Overhead Squat",
+      "content": {
+        "instructions": [
+          "Set a wide grip, well outside your shoulders, before taking the bar from a rack on your upper back, then push-press it overhead and lock your arms straight.",
+          "Set your feet about shoulder-width apart with your toes turned out slightly.",
+          "Push up into the bar and keep your upper back tight so the bar stays stacked over your midfoot.",
+          "Sit your hips down while keeping your arms locked and the bar over the middle of your feet.",
+          "Lower only as deep as you can keep the bar steady and your back neutral, then stand back up.",
+          "Lower the bar back to your shoulders or a rack with control at the end of the set."
+        ],
+        "setup": [
+          "Practice with a dowel or the empty bar until you can hold a stable bottom position.",
+          "Use bumper plates and clear space around you in case you need to bail."
+        ],
+        "cues": [
+          "Push up into the bar with locked elbows.",
+          "Keep the bar over your midfoot.",
+          "Chest up, knees out."
+        ],
+        "mistakes": [
+          "Letting the bar drift forward in front of your feet.",
+          "Bending your elbows, which lets the bar drop."
+        ],
+        "safety": [
+          "If you lose balance, push the bar away and move out from under it; never try to save a falling bar.",
+          "Stop if you feel sharp pain in your shoulders, wrists, knees or back."
+        ],
+        "breathing": [
+          "Breathe in and brace before each rep, and breathe out as you stand back up."
+        ],
+        "variations": {
+          "easier": [
+            "barbell-front-squat"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "pistol-squat",
+      "name": "Pistol Squat",
+      "content": {
+        "instructions": [
+          "Stand on one leg with your other foot lifted slightly in front of you and your arms reaching forward for balance.",
+          "Sit your hips back and down, bending your standing knee as you extend your free leg straight out in front.",
+          "Lower under control as deep as you can while keeping your standing heel flat and your knee tracking over your toes.",
+          "Keep your chest up and your free heel off the floor at the bottom.",
+          "Drive through your whole foot to stand back up, straightening your knee and hip together.",
+          "Finish all reps on one side, then switch legs."
+        ],
+        "setup": [
+          "Learn it first by squatting down to a bench or box behind you, then lower the target as you gain control.",
+          "Lightly holding a doorframe or post helps while you learn the balance."
+        ],
+        "cues": [
+          "Reach your arms forward to counterbalance.",
+          "Keep your standing heel down.",
+          "Your knee tracks over your middle toes."
+        ],
+        "mistakes": [
+          "Letting the standing knee collapse inward.",
+          "Dropping into the bottom without control and bouncing out of it."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your knee or hip. Only go as deep as you can control on the way down and up."
+        ],
+        "breathing": [
+          "Inhale as you lower, and exhale as you push back up to standing."
+        ],
+        "variations": {
+          "easier": [
+            "single-leg-box-squat"
+          ],
+          "harder": [
+            "kettlebell-pistol-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "romanian-deadlift",
+      "name": "Romanian Deadlift",
+      "content": {
+        "instructions": [
+          "Start standing tall with the bar in your hands, taken from a rack at hip height or lifted from the floor, hands just outside your thighs.",
+          "Set your feet hip-width apart and unlock your knees slightly; keep that same bend for the whole rep.",
+          "Push your hips straight back and let the bar slide down your thighs, keeping your back flat.",
+          "Lower until you feel a strong stretch in your hamstrings, usually around mid-shin, stopping before your back rounds.",
+          "Drive your hips forward to stand back up, squeezing your glutes at the top."
+        ],
+        "setup": [
+          "Taking the bar from a rack at hip height saves energy for your working reps."
+        ],
+        "cues": [
+          "Hips back, not down.",
+          "Keep the bar against your legs.",
+          "Soft knees, flat back."
+        ],
+        "mistakes": [
+          "Turning it into a squat by bending your knees more instead of pushing your hips back.",
+          "Rounding your back to reach lower."
+        ],
+        "safety": [
+          "Your range ends where your back starts to round.",
+          "Stop if you feel sharp pain in your back or hamstrings."
+        ],
+        "breathing": [
+          "Breathe in and brace at the top before you hinge, hold the brace on the way down, and breathe out as you stand back up."
+        ],
+        "variations": {
+          "easier": [
+            "dumbbell-romanian-deadlift"
+          ],
+          "harder": [
+            "single-leg-romanian-deadlift"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "lower_back",
+          "hypertension_valsalva"
+        ]
+      },
+      "override_notes": "Heavily loaded and braced barbell hinge, same flag as deadlift and romanian-deadlift-from-deficit."
+    },
+    {
+      "slug": "single-leg-box-squat",
+      "name": "Single-Leg Box Squat",
+      "content": {
+        "instructions": [
+          "Stand about a step in front of a bench or box with your back to it, balanced on one leg.",
+          "Lift your other foot slightly off the floor and reach your arms forward.",
+          "Sit your hips back and slowly lower until you lightly touch the bench, keeping your knee in line with your toes.",
+          "Pause briefly without relaxing fully onto the bench.",
+          "Drive through your standing foot to stand back up tall.",
+          "Finish all reps on one side, then switch legs."
+        ],
+        "setup": [
+          "Pick a height you can control both down and up; a higher box makes it easier.",
+          "Make sure the bench or box is stable and cannot slide."
+        ],
+        "cues": [
+          "Touch the bench softly; never drop onto it.",
+          "Keep your whole foot planted.",
+          "Let your chest lean forward slightly as your hips go back."
+        ],
+        "mistakes": [
+          "Rocking back and using momentum off the bench to stand.",
+          "Letting your knee drift inward."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your knee or hip. Use a higher box until you can move smoothly without wobbling."
+        ],
+        "breathing": [
+          "Inhale as you lower to the bench, and exhale as you stand."
+        ],
+        "variations": {
+          "easier": [
+            "single-leg-high-box-squat",
+            "split-squat"
+          ],
+          "harder": [
+            "pistol-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "single-leg-press",
+      "name": "Single-Leg Leg Press",
+      "content": {
+        "instructions": [
+          "Sit in the leg press with your back and hips flat against the pad.",
+          "Place one foot on the platform in line with that hip, and rest your other foot on the frame where you can bring it back onto the platform if you get stuck.",
+          "Press the platform up slightly and release the safety handles.",
+          "Lower the platform under control by bending your knee toward your chest, stopping before your hips lift or your lower back rounds.",
+          "Press through your whole foot to straighten your leg, stopping just short of locking your knee.",
+          "Re-engage the safety handles, then repeat on the other leg."
+        ],
+        "setup": [
+          "Start with clearly less weight than you use with both legs.",
+          "Set the safety stops so you can rack the sled at any point."
+        ],
+        "cues": [
+          "Keep your hips and lower back on the pad.",
+          "Your knee tracks in line with your toes.",
+          "Push through your heel and midfoot."
+        ],
+        "mistakes": [
+          "Going so deep that your hips peel off the seat.",
+          "Snapping your knee straight at the top."
+        ],
+        "safety": [
+          "Never lock your knee under load, and keep the safety handles within reach.",
+          "Stop if you feel sharp pain in your knee, hip or lower back."
+        ],
+        "breathing": [
+          "Inhale as you lower the platform, and exhale as you press it away."
+        ],
+        "variations": {
+          "easier": [
+            "leg-press"
+          ],
+          "harder": [
+            "bulgarian-split-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "smith-machine-front-squat",
+      "name": "Smith Machine Front Squat",
+      "content": {
+        "instructions": [
+          "Set the bar at about shoulder height, with the safety stops just below the lowest point the bar will reach.",
+          "Step under so the bar rests across the front of your shoulders near your throat, with your elbows high or arms crossed over it.",
+          "Stand up, rotate the bar to unhook it, and set your feet about shoulder-width apart, roughly under the bar.",
+          "Keeping your elbows up and torso tall, bend your knees and hips to lower.",
+          "Lower as deep as you can stay upright, then press up through your whole foot.",
+          "Rotate the bar back onto the hooks when you finish."
+        ],
+        "setup": [
+          "Rack the bar at every hook level you pass if you need to stop mid-set."
+        ],
+        "cues": [
+          "Elbows up, chest tall.",
+          "Let the bar sit on your shoulders, not in your hands.",
+          "Knees travel forward and out over your toes."
+        ],
+        "mistakes": [
+          "Dropping your elbows so the bar presses into your wrists.",
+          "Setting your feet so far forward that you lean back into the bar."
+        ],
+        "safety": [
+          "Set the safety stops before every set.",
+          "Stop if you feel sharp pain in your wrists, knees or back."
+        ],
+        "breathing": [
+          "Breathe in and brace before each rep, and breathe out as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "goblet-squat"
+          ],
+          "harder": [
+            "barbell-front-squat"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "knee",
+          "wrist",
+          "hypertension_valsalva"
+        ]
+      },
+      "override_notes": "Same blood-pressure flag as the barbell front squat; it is loaded and braced the same way."
+    },
+    {
+      "slug": "smith-machine-squat",
+      "name": "Smith Machine Squat",
+      "content": {
+        "instructions": [
+          "Set the bar at about upper-chest height, with the safety stops just below the lowest point the bar will reach.",
+          "Step under and rest the bar across your upper back, gripping it just outside your shoulders.",
+          "Stand up, rotate the bar to unhook it, and place your feet shoulder-width apart, slightly in front of the bar.",
+          "Bend your hips and knees to lower under control, keeping your chest up and your back flat.",
+          "Push through your whole foot to stand back up.",
+          "Rotate the bar back onto a hook when you finish."
+        ],
+        "setup": [
+          "Find your foot position with the empty bar so your knees and hips both feel comfortable at the bottom."
+        ],
+        "cues": [
+          "Keep your back flat and chest up.",
+          "Knees track over your toes.",
+          "Drive through your whole foot."
+        ],
+        "mistakes": [
+          "Setting your feet so far in front of the bar that your hips tuck under and your lower back rounds at the bottom.",
+          "Bouncing off the bottom instead of controlling the turnaround."
+        ],
+        "safety": [
+          "Set the safety stops before every set.",
+          "Stop if you feel sharp pain in your knees, hips or back."
+        ],
+        "breathing": [
+          "Breathe in and brace before you lower, and breathe out as you stand back up."
+        ],
+        "variations": {
+          "easier": [
+            "goblet-squat"
+          ],
+          "harder": [
+            "barbell-back-squat"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "knee",
+          "hypertension_valsalva"
+        ]
+      },
+      "override_notes": "Heavily loaded and braced like the barbell back squat, which carries the same flag."
+    },
+    {
+      "slug": "superman",
+      "name": "Superman",
+      "content": {
+        "instructions": [
+          "Lie face down on a mat with your arms stretched out in front of you and your legs straight.",
+          "Look at the floor so your neck stays in line with your spine.",
+          "Squeeze your glutes and lift your arms, chest and legs a few inches off the floor at the same time.",
+          "Hold briefly at the top while keeping your neck long.",
+          "Lower your arms and legs back down slowly and with control."
+        ],
+        "setup": [
+          "Use a mat for comfort under your hips and ribs.",
+          "Lifting only your arms or only your legs is a gentler way to start."
+        ],
+        "cues": [
+          "Lift with your glutes and upper back, not by cranking your neck.",
+          "Reach long through your fingers and toes.",
+          "Keep the lift small and controlled."
+        ],
+        "mistakes": [
+          "Lifting as high as possible by bending sharply at your lower back.",
+          "Tilting your head up to look forward."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain or pinching in your lower back, and make the lift smaller."
+        ],
+        "breathing": [
+          "Exhale as you lift, breathe normally during the hold, and inhale as you lower."
+        ],
+        "variations": {
+          "easier": [
+            "bird-dog"
+          ],
+          "harder": [
+            "back-extension"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "lower_back",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Loaded lumbar extension at end range; bird-dog is the gentler option. Lying face down is unsuitable in pregnancy."
+    },
+    {
+      "slug": "thruster",
+      "name": "Thruster",
+      "content": {
+        "instructions": [
+          "Hold the bar across the front of your shoulders, hands just outside shoulder-width and elbows up.",
+          "Stand with your feet about shoulder-width apart and your toes turned out slightly.",
+          "Squat down while keeping your elbows high and your chest up.",
+          "Drive up out of the squat powerfully, and as your hips straighten, press the bar straight overhead.",
+          "Move your head back slightly to let the bar pass, then finish with arms locked and the bar over your midfoot.",
+          "Lower the bar back to your shoulders under control and go into the next squat."
+        ],
+        "setup": [
+          "Take the bar from a rack at shoulder height to start.",
+          "A relaxed fingertip grip in the rack helps keep your elbows up."
+        ],
+        "cues": [
+          "Elbows up in the squat.",
+          "Legs drive, arms finish.",
+          "Finish with the bar over your midfoot and ears between your arms."
+        ],
+        "mistakes": [
+          "Letting your elbows drop in the squat, which tips the bar forward.",
+          "Pressing with your arms before your legs have finished driving."
+        ],
+        "safety": [
+          "Use bumper plates and clear space in case you need to drop the bar.",
+          "Stop if you feel sharp pain in your wrists, shoulders, knees or back."
+        ],
+        "breathing": [
+          "Inhale at the top or on the way down, and exhale forcefully as you drive up and press."
+        ],
+        "variations": {
+          "easier": [
+            "dumbbell-thruster"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "knee",
+          "shoulder",
+          "wrist"
+        ]
+      },
+      "override_notes": "Uses the barbell front-rack position, flagged for wrists like the barbell front squat."
+    },
+    {
+      "slug": "wall-sit",
+      "name": "Wall Sit",
+      "content": {
+        "instructions": [
+          "Stand with your back flat against a wall and your feet about hip-width apart, roughly two foot-lengths out from the wall.",
+          "Slide your back down the wall, bending your knees until your thighs are close to parallel with the floor, or as low as is comfortable.",
+          "Walk your feet in or out so your shins are close to vertical and your knees sit over your ankles.",
+          "Hold the position with your back and head against the wall and your weight spread through your whole foot.",
+          "To finish, press through your feet and slide back up the wall to standing."
+        ],
+        "setup": [
+          "Use a smooth, sturdy wall and a floor where your feet will not slip.",
+          "Start with a higher position and sit lower over time as your legs get stronger."
+        ],
+        "cues": [
+          "Press your lower back gently into the wall.",
+          "Keep your knees in line with your toes.",
+          "Spread your weight across your whole foot."
+        ],
+        "mistakes": [
+          "Letting your knees cave inward as your legs tire.",
+          "Resting your hands on your thighs to take weight off your legs."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain, especially in your knees. A higher position puts less strain on the knees."
+        ],
+        "breathing": [
+          "Breathe slowly and steadily for the whole hold; do not hold your breath."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "bodyweight-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    }
+  ]
+}

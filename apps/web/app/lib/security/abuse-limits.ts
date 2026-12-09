@@ -62,6 +62,12 @@ export const ABUSE_LIMITS = {
     { name: 'fitzy-user-5m', dimension: 'user', interval: 5 * MIN, maxRequests: 30 },
     { name: 'fitzy-device-5m', dimension: 'device', interval: 5 * MIN, maxRequests: 40 },
   ],
+  // Workouts explain (docs/WORKOUTS_SPEC.md §3.13): 30 explain calls / day / user.
+  workout_explain: [{ name: 'workout-explain-user-1d', dimension: 'user', interval: DAY, maxRequests: 30 }],
+  // Fitzy plan generation + revisions (each call: up to 2 plan-model attempts): 10 / day / user.
+  workout_plan: [{ name: 'workout-plan-user-1d', dimension: 'user', interval: DAY, maxRequests: 10 }],
+  // Fitzy plan edits from chat (up to 2 model attempts each): 30 / day / user.
+  workout_plan_edit: [{ name: 'workout-plan-edit-user-1d', dimension: 'user', interval: DAY, maxRequests: 30 }],
   integrity_nonce: [
     { name: 'nonce-ip-10m', dimension: 'ip', interval: 10 * MIN, maxRequests: 120 },
     { name: 'nonce-device-10m', dimension: 'device', interval: 10 * MIN, maxRequests: 60 },

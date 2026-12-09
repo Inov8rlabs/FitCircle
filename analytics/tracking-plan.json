@@ -1,7 +1,7 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 37,
-  "updated": "2026-12-05",
+  "version": 38,
+  "updated": "2026-12-07",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
     "propertyNames": "snake_case. Enum values are lowercase snake_case.",
@@ -51,7 +51,8 @@
       "onboarding",
       "health_sync",
       "widget",
-      "check_in"
+      "check_in",
+      "live_session"
     ],
     "plan": [
       "monthly",
@@ -284,7 +285,59 @@
       "feed_card",
       "fitzy_limit",
       "paywall",
-      "pro_pass_chip"
+      "pro_pass_chip",
+      "workout_plan"
+    ],
+    "workout_plan_source": [
+      "template",
+      "fitzy",
+      "manual",
+      "history"
+    ],
+    "workout_session_mode": [
+      "plan",
+      "freestyle",
+      "repeat"
+    ],
+    "workout_swap_reason": [
+      "equipment",
+      "busy",
+      "pain",
+      "preference",
+      "fitzy"
+    ],
+    "workout_proposal_kind": [
+      "new_plan",
+      "deload_week",
+      "swap_exercise",
+      "add_sets",
+      "add_exercise",
+      "remove_exercise",
+      "reduce_days",
+      "new_block",
+      "harder_variation",
+      "plan_edit"
+    ],
+    "workout_proposal_source": [
+      "engine",
+      "weekly_recap",
+      "fitzy_plan",
+      "fitzy_chat"
+    ],
+    "workout_entry_surface": [
+      "today_card",
+      "home_card",
+      "plan",
+      "history",
+      "notification",
+      "watch",
+      "resume_banner",
+      "fitzy"
+    ],
+    "sets_band": [
+      "lt_10",
+      "10_20",
+      "20_plus"
     ]
   },
   "globalProperties": [
@@ -395,6 +448,16 @@
       "name": "onboarding_flow",
       "type": "string",
       "description": "v1 | v2 — which onboarding the user went through."
+    },
+    {
+      "name": "has_training_profile",
+      "type": "bool",
+      "description": "The user finished the Workouts training profile (WORKOUTS_SPEC §2; training_profiles.completed_at set)."
+    },
+    {
+      "name": "active_plan_source",
+      "type": "string",
+      "description": "Source of the active workout plan: template | fitzy | manual | history (workout_plan_source); absent when no plan is active (WORKOUTS_SPEC §12)."
     }
   ],
   "events": [
@@ -1599,6 +1662,583 @@
       ]
     },
     {
+      "name": "Workouts Tab Viewed",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "The Workouts tab appeared (WORKOUTS_SPEC §11.1).",
+      "properties": [
+        {
+          "name": "today_kind",
+          "type": "string",
+          "required": true,
+          "description": "GET /workouts/today kind: needs_profile, no_plan, workout, rest, done, in_progress, skipped (unknown when Today has not loaded)."
+        },
+        {
+          "name": "segment",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "plan",
+            "history",
+            "library"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Training Profile Completed",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "The training profile flow (F1) was saved with complete: true. PAR-Q answers are never sent; only needs_clearance.",
+      "properties": [
+        {
+          "name": "goal",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "build_muscle",
+            "get_stronger",
+            "general_fitness",
+            "build_habit"
+          ]
+        },
+        {
+          "name": "experience",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "beginner",
+            "intermediate",
+            "advanced"
+          ]
+        },
+        {
+          "name": "days_per_week",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "schedule_mode",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "rotation",
+            "fixed"
+          ]
+        },
+        {
+          "name": "session_minutes",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "equipment_profile",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "gym",
+            "home",
+            "travel"
+          ]
+        },
+        {
+          "name": "limitation_count",
+          "type": "int",
+          "required": false
+        },
+        {
+          "name": "needs_clearance",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "source",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "first_visit",
+            "settings"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Workout Plan Created",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "A workout plan was created (template instantiate, manual builder, from history, Fitzy proposal accepted).",
+      "properties": [
+        {
+          "name": "source",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_plan_source"
+        },
+        {
+          "name": "template_key",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "days_per_week",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "adaptations",
+          "type": "int",
+          "required": false
+        },
+        {
+          "name": "fallback",
+          "type": "bool",
+          "required": false,
+          "description": "Fitzy plan fell back to the closest template."
+        }
+      ]
+    },
+    {
+      "name": "Workout Plan Activated",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "A saved plan became the active plan.",
+      "properties": [
+        {
+          "name": "source",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_plan_source"
+        }
+      ]
+    },
+    {
+      "name": "Workout Day Shortened",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "Start was tapped after a shorten preview (GET /workouts/today?minutes=).",
+      "properties": [
+        {
+          "name": "target_minutes",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "dropped_count",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Workout Day Swapped",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "Today's plan day was swapped for another day (POST /workouts/today/swap).",
+      "properties": []
+    },
+    {
+      "name": "Workout Day Skipped",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "Not today was confirmed (POST /workouts/today/skip).",
+      "properties": []
+    },
+    {
+      "name": "Workout Session Started",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "A live workout session was started.",
+      "properties": [
+        {
+          "name": "mode",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_session_mode"
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_entry_surface"
+        },
+        {
+          "name": "plan_source",
+          "type": "enum",
+          "required": false,
+          "enum": "workout_plan_source"
+        },
+        {
+          "name": "has_targets",
+          "type": "bool",
+          "required": true,
+          "description": "Engine load targets were shown (Pro)."
+        }
+      ]
+    },
+    {
+      "name": "Workout Set Completed",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "A set was checked off in a live session (every set, not sampled).",
+      "properties": [
+        {
+          "name": "set_type",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "normal",
+            "warmup",
+            "drop",
+            "failure",
+            "amrap"
+          ]
+        },
+        {
+          "name": "from_watch",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "hit_target",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Workout Exercise Swapped",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "An exercise swap was applied in a session or plan.",
+      "properties": [
+        {
+          "name": "reason",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_swap_reason"
+        },
+        {
+          "name": "scope",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "today",
+            "always"
+          ]
+        },
+        {
+          "name": "same_group",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Workout Pain Flagged",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "\"This hurts\" was confirmed on a session exercise. No health values.",
+      "properties": [
+        {
+          "name": "movement_pattern",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Workout Session Completed",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "A live session finished successfully (also fire Workout Logged with source live_session). Client-only (no server copy).",
+      "properties": [
+        {
+          "name": "mode",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_session_mode"
+        },
+        {
+          "name": "duration_band",
+          "type": "enum",
+          "required": true,
+          "enum": "duration_band"
+        },
+        {
+          "name": "sets_band",
+          "type": "enum",
+          "required": true,
+          "enum": "sets_band"
+        },
+        {
+          "name": "exercise_count",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "pr_count",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "auto_closed",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "synced_offline",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "shortened",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Workout Session Abandoned",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "A live session was discarded or auto-closed with no completed working sets.",
+      "properties": [
+        {
+          "name": "reason",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "user",
+            "auto_close"
+          ]
+        },
+        {
+          "name": "completed_sets",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Workout Summary Viewed",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "The session summary (F5) was shown.",
+      "properties": [
+        {
+          "name": "pr_count",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "has_fitzy_note",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Workout Shared",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "A finished workout was shared to circles or the share sheet.",
+      "properties": [
+        {
+          "name": "surface",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "circle",
+            "share_sheet"
+          ]
+        },
+        {
+          "name": "circle_count",
+          "type": "int",
+          "required": false
+        },
+        {
+          "name": "include_sets",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Exercise Info Viewed",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "The exercise info sheet / library detail (F4a) was opened.",
+      "properties": [
+        {
+          "name": "has_media",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "session",
+            "library"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Workout Recap Viewed",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "The weekly training recap (F6) was shown.",
+      "properties": [
+        {
+          "name": "is_pro",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "proposal_count",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Workout Proposal Shown",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "A training proposal card became visible.",
+      "properties": [
+        {
+          "name": "kind",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_proposal_kind"
+        },
+        {
+          "name": "source",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_proposal_source"
+        }
+      ]
+    },
+    {
+      "name": "Workout Proposal Resolved",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "A training proposal was accepted or declined (or the accept failed).",
+      "properties": [
+        {
+          "name": "kind",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_proposal_kind"
+        },
+        {
+          "name": "source",
+          "type": "enum",
+          "required": true,
+          "enum": "workout_proposal_source"
+        },
+        {
+          "name": "outcome",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "accepted",
+            "declined",
+            "failed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Workout Fitzy Plan Requested",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "The Fitzy plan builder (F2b) was submitted.",
+      "properties": [
+        {
+          "name": "has_request",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "outcome",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "proposal",
+            "fallback",
+            "error",
+            "paywall"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Weight Logged",
       "category": "activity",
       "platforms": [
@@ -2359,7 +2999,8 @@
         {
           "name": "card_type",
           "type": "string",
-          "required": true
+          "required": true,
+          "description": "Which card: e.g. workout_session (Workouts session summary image, WORKOUTS_SPEC §11.2 F5a)."
         }
       ]
     },
@@ -2375,7 +3016,8 @@
         {
           "name": "card_type",
           "type": "string",
-          "required": true
+          "required": true,
+          "description": "Which card: e.g. workout_session (Workouts session summary image, WORKOUTS_SPEC §11.2 F5a)."
         },
         {
           "name": "method",
@@ -2457,7 +3099,7 @@
           "name": "source",
           "type": "string",
           "required": true,
-          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy (a locked Fitzy Pro feature or the Fitzy Pro card), fitzy_send (trial-first: a free user tried to SEND a Fitzy message, from the pre-send gate or the server's UPGRADE_REQUIRED; TRIAL_FIRST_SPEC §1), fitzy_recommendations (home feed fitzy_recommendations teaser; TRIAL_FIRST_SPEC §3), food_ai (the free lifetime AI food analysis allowance is used up; TRIAL_FIRST_SPEC §5). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). Never camelCase."
+          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy (a locked Fitzy Pro feature or the Fitzy Pro card), fitzy_send (trial-first: a free user tried to SEND a Fitzy message, from the pre-send gate or the server's UPGRADE_REQUIRED; TRIAL_FIRST_SPEC §1), fitzy_recommendations (home feed fitzy_recommendations teaser; TRIAL_FIRST_SPEC §3), food_ai (the free lifetime AI food analysis allowance is used up; TRIAL_FIRST_SPEC §5). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). Never camelCase."
         },
         {
           "name": "is_hard",
@@ -2552,7 +3194,7 @@
           "name": "source",
           "type": "string",
           "required": true,
-          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy, fitzy_send, fitzy_recommendations, food_ai (trial-first sources; see Paywall Viewed.source). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). Never camelCase."
+          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy, fitzy_send, fitzy_recommendations, food_ai (trial-first sources; see Paywall Viewed.source). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). Never camelCase."
         },
         {
           "name": "plan",
@@ -2613,7 +3255,7 @@
           "name": "source",
           "type": "string",
           "required": true,
-          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy, fitzy_send, fitzy_recommendations, food_ai (trial-first sources; see Paywall Viewed.source). Never camelCase."
+          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy, fitzy_send, fitzy_recommendations, food_ai (trial-first sources; see Paywall Viewed.source). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). Never camelCase."
         },
         {
           "name": "is_hard",
@@ -4496,7 +5138,11 @@
             "start_plan",
             "share_tip",
             "invite_buddy",
-            "open_circle"
+            "open_circle",
+            "open_workouts",
+            "start_workout",
+            "review_proposals",
+            "build_plan"
           ],
           "required": true
         }
@@ -5746,7 +6392,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": true,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
         },
         {
           "name": "available",
@@ -5777,7 +6423,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": true,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
         },
         {
           "name": "claim_id",
@@ -5808,7 +6454,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": true,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
         },
         {
           "name": "claim_id",
@@ -5840,7 +6486,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": false,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
         },
         {
           "name": "claim_id",
@@ -5889,7 +6535,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": true,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
         },
         {
           "name": "reason",

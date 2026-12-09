@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "content_version": 1,
+  "generated_from": [
+    "free-exercise-db@1932bd844ae839ec2d9bcdc95be43f49636ee0d4",
+    "fitcircle"
+  ],
+  "notes": "base.json is the merged import (taxonomy + fedb source instructions, content_reviewed=false). Writers rewrite content per §9.1 into the per-pattern ExerciseSeed files. free-exercise-db photos are never used. repdb-coverage.json maps slugs only; media stays null until a vendor is licensed."
+}

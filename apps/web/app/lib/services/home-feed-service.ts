@@ -272,6 +272,7 @@ export class HomeFeedService {
         wantChat: support.has('circle_chat'),
         wantProfileCompletion: support.has('profile_completion'),
         wantRewarded: support.has('rewarded_offer'),
+        wantWorkoutToday: support.has('workout_today'),
       }),
       areRulesEnabled() ? softly(() => this.loadRules(), RULES_LOAD_TIMEOUT_MS) : Promise.resolve([] as FeedRule[]),
       promoRound,
@@ -510,6 +511,7 @@ export class HomeFeedService {
       now,
       wantChat: support.has('circle_chat'),
       wantProfileCompletion: support.has('profile_completion'),
+      wantWorkoutToday: support.has('workout_today'),
     });
     const rules = areRulesEnabled() ? await this.loadRules({ includeDisabled, fresh: true }) : [];
     // promo@1 preview: pass cards=…,promo@1&actions=…&promoLayouts=… like a client would.

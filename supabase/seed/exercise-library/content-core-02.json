@@ -1,0 +1,1299 @@
+[
+  {
+    "slug": "band-glute-bridge",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Place a mini band just above your knees and lie on your back with knees bent and feet flat.",
+        "Press your knees gently out against the band so they line up with your feet.",
+        "Drive through your heels to lift your hips until your shoulders, hips and knees form a straight line.",
+        "Hold the top briefly while keeping tension on the band, then lower slowly."
+      ],
+      "setup": [
+        "Use a light mini band at first; stronger bands make it hard to keep the knees aligned.",
+        "Place your feet about hip-width apart."
+      ],
+      "cues": [
+        "Knees push out against the band the whole time.",
+        "Heels stay down and toes stay light.",
+        "Ribs down; finish with your glutes."
+      ],
+      "mistakes": [
+        "Letting the band pull your knees inward.",
+        "Arching the lower back at the top."
+      ],
+      "safety": [
+        "Check the band is not torn before you start. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you lift your hips; breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "glute-bridge"
+        ],
+        "harder": [
+          "single-leg-glute-bridge",
+          "barbell-glute-bridge"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-good-morning",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand on the band with feet hip-width apart, hinge down and loop the other end over your head so it rests across the back of your shoulders.",
+        "Stand tall with soft knees, holding the band at your shoulders to keep it in place.",
+        "Push your hips straight back and let your chest tip forward with a flat back until you feel a stretch in your hamstrings.",
+        "Drive your hips forward and squeeze your glutes to return to standing tall."
+      ],
+      "setup": [
+        "Use a light or medium loop band and step on it with both feet.",
+        "Keep the band across your upper back and shoulders, never around your neck."
+      ],
+      "cues": [
+        "Hips go back; the chest only tips forward as a result.",
+        "Keep a long, neutral spine from head to hips.",
+        "Knees stay softly bent and still."
+      ],
+      "mistakes": [
+        "Rounding the lower back to reach further down.",
+        "Bending the knees into a squat so the hips drop instead of moving back."
+      ],
+      "safety": [
+        "Keep the band centered under both feet so it cannot slip out and snap up toward your face.",
+        "Only lower as far as you can keep your back flat. Stop if you feel sharp pain, especially in your lower back."
+      ],
+      "breathing": [
+        "Breathe in and brace as you hinge down; breathe out as you stand back up."
+      ],
+      "variations": {
+        "easier": [
+          "band-pull-through"
+        ],
+        "harder": [
+          "good-morning"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-pull-through",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Anchor the band low behind you, face away from the anchor and stand with feet a little wider than hip-width.",
+        "Reach between your legs and hold the band with both hands, arms straight.",
+        "Push your hips back and let the band draw your hands back between your legs, keeping your back flat and knees softly bent.",
+        "Drive your hips forward and squeeze your glutes to stand tall, letting your arms follow without pulling."
+      ],
+      "setup": [
+        "Anchor the band to a sturdy post or rack at about shin height.",
+        "Step far enough from the anchor that the band has tension at the start."
+      ],
+      "cues": [
+        "Move from the hips; your arms are just hooks.",
+        "Squeeze your glutes hard at the top.",
+        "Keep your chest proud and back flat at the bottom."
+      ],
+      "mistakes": [
+        "Lifting the band with the arms or shoulders instead of driving with the hips.",
+        "Leaning back and arching the lower back at the top."
+      ],
+      "safety": [
+        "Check the anchor is secure and the band is not torn before each set. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as your hips go back; breathe out as you drive them forward."
+      ],
+      "variations": {
+        "easier": [
+          "glute-bridge"
+        ],
+        "harder": [
+          "cable-pull-through"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-romanian-deadlift",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand on the middle of the band with feet hip-width apart and hold it in both hands in front of your thighs, arms straight.",
+        "Soften your knees slightly and keep that bend for the whole rep.",
+        "Push your hips back and slide your hands down your legs with a flat back until you feel a strong hamstring stretch.",
+        "Drive your hips forward to stand tall, squeezing your glutes against the band at the top."
+      ],
+      "setup": [
+        "Use a long loop band and stand on it with both feet so it cannot slip.",
+        "For more tension, stand wider on the band or hold it with less slack between your hands and feet."
+      ],
+      "cues": [
+        "Push your hips back as if closing a door behind you.",
+        "Keep your hands close to your legs.",
+        "Keep your neck neutral and eyes on the floor a little ahead of you."
+      ],
+      "mistakes": [
+        "Reaching for the floor and rounding the back.",
+        "Squatting down instead of hinging at the hips."
+      ],
+      "safety": [
+        "Make sure the band is secure under your feet before each set. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as you lower; breathe out as you return to standing."
+      ],
+      "variations": {
+        "easier": [
+          "band-pull-through"
+        ],
+        "harder": [
+          "dumbbell-romanian-deadlift"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "barbell-glute-bridge",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Sit on the floor, roll the padded bar over your legs into the crease of your hips and lie back.",
+        "Bend your knees and plant your feet flat about hip-width apart.",
+        "Hold the bar steady with both hands, brace and drive through your heels until your shoulders, hips and knees form a straight line.",
+        "Squeeze your glutes at the top, then lower your hips back to the floor under control."
+      ],
+      "setup": [
+        "Use a bar pad for comfort.",
+        "Full-size plates make it easier to roll the bar over your legs."
+      ],
+      "cues": [
+        "Drive through your heels.",
+        "Keep your ribs down and chin tucked.",
+        "Pause and squeeze your glutes at the top."
+      ],
+      "mistakes": [
+        "Arching the lower back at the top instead of squeezing the glutes.",
+        "Letting the bar roll toward your stomach or thighs."
+      ],
+      "safety": [
+        "Keep the bar balanced with both hands throughout. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace at the bottom; breathe out as you lift your hips."
+      ],
+      "variations": {
+        "easier": [
+          "glute-bridge"
+        ],
+        "harder": [
+          "hip-thrust"
+        ]
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Load rests across the hips/abdomen in a supine position: pregnancy."
+  },
+  {
+    "slug": "cable-pull-through",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Hold the rope between your legs with both hands, face away from the machine and step out with feet slightly wider than hip-width.",
+        "With knees softly bent, push your hips back and let the rope travel back between your legs, keeping your back flat.",
+        "When you feel a stretch in your hamstrings, drive your hips forward to stand tall.",
+        "Squeeze your glutes at the top, then control the rope back for the next rep."
+      ],
+      "setup": [
+        "Attach a rope to a low pulley.",
+        "Straddle the cable facing away from the stack and walk forward until the weight lifts off."
+      ],
+      "cues": [
+        "Hips drive the movement; arms stay long and relaxed.",
+        "Finish tall with glutes squeezed and ribs down.",
+        "Keep your weight over your mid-foot and heels."
+      ],
+      "mistakes": [
+        "Turning it into a squat by dropping the hips.",
+        "Leaning back and arching the lower back at the top instead of finishing with the glutes."
+      ],
+      "safety": [
+        "Use a load you can control in both directions. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as your hips go back; breathe out as you stand up."
+      ],
+      "variations": {
+        "easier": [
+          "band-pull-through"
+        ],
+        "harder": [
+          "romanian-deadlift"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "clean-and-jerk",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "wrist",
+        "shoulder",
+        "hypertension_valsalva",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Set up with the bar over your mid-foot, hook or overhand grip a little wider than shoulder-width, shoulders just in front of the bar, chest up, back flat.",
+        "Push the floor away to lift the bar past your knees, keeping your back angle the same and arms straight.",
+        "From mid-thigh, extend your hips, knees and ankles explosively, shrug, then pull yourself down under the bar.",
+        "Catch the bar on your front shoulders with high elbows in a front squat, then stand up.",
+        "Reset your feet, dip by bending your knees with your torso upright, then drive up and push yourself under the bar into a split.",
+        "Lock the bar overhead, step your front foot back and your back foot forward, then stand still before lowering."
+      ],
+      "setup": [
+        "Learn this lift with a qualified coach, starting with an empty bar or technique bar.",
+        "Use bumper plates and a platform so a missed lift can be dropped safely."
+      ],
+      "cues": [
+        "Keep the bar close to your body the whole way.",
+        "Finish the pull with your hips and legs before your arms bend.",
+        "Dip straight down and drive straight up for the jerk."
+      ],
+      "mistakes": [
+        "Pulling early with the arms before the hips extend.",
+        "Leaning forward in the dip so the bar drives out in front."
+      ],
+      "safety": [
+        "If you miss, push the bar away from your body and move out of its path rather than fighting to save it. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Brace before the pull, take a breath with the bar on your shoulders, then brace again before the jerk."
+      ],
+      "variations": {
+        "easier": [
+          "clean-and-press"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Explosive barbell lift with heavy bracing and a front-rack catch: adds hypertension_valsalva/pregnancy (and wrist where the rack loads it), matching power-clean."
+  },
+  {
+    "slug": "clean-and-press",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "shoulder",
+        "wrist",
+        "hypertension_valsalva",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Grip the bar just outside shoulder-width with your shins close to it, chest up and back flat.",
+        "Stand the bar up past your knees, then drive your hips forward explosively and shrug to send it upward.",
+        "Pull your elbows quickly around and under the bar to catch it on your front shoulders, knees slightly bent.",
+        "Stand tall, squeeze your glutes and brace, then press straight up, moving your head back and then through once the bar passes your forehead.",
+        "Lower the bar to your shoulders, then to your thighs, and back to the floor with a flat back."
+      ],
+      "setup": [
+        "Start light; the press limits how much you can use.",
+        "Stand with feet hip-width apart and the bar over your mid-foot."
+      ],
+      "cues": [
+        "Keep the bar close on the way up.",
+        "Fast elbows in the catch.",
+        "Glutes and abs tight during the press; no leaning back."
+      ],
+      "mistakes": [
+        "Reverse-curling the bar up with the arms instead of using the hips.",
+        "Arching the lower back to push the press up."
+      ],
+      "safety": [
+        "Choose a load you can press with strict form. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Brace before the pull, take a breath with the bar on your shoulders, then brace again and breathe out as you finish the press."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-clean"
+        ],
+        "harder": [
+          "clean-and-jerk"
+        ]
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Explosive barbell lift with heavy bracing and a front-rack catch: adds hypertension_valsalva/pregnancy (and wrist where the rack loads it), matching power-clean."
+  },
+  {
+    "slug": "deficit-deadlift",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand on the platform with feet about hip-width apart and the bar over your mid-foot.",
+        "Hinge down and grip the bar just outside your legs, then bend your knees until your shins touch the bar.",
+        "Lift your chest, pull your shoulders down and take the slack out of the bar so your back is flat and tight.",
+        "Push the floor away and stand up, keeping the bar close to your legs until your hips and knees lock out.",
+        "Lower by pushing your hips back first, then bend your knees once the bar passes them."
+      ],
+      "setup": [
+        "Stand on a sturdy plate or low platform; a small height is enough.",
+        "Load the bar with full-size plates so it sits at its normal height."
+      ],
+      "cues": [
+        "Brace your core before the bar leaves the floor.",
+        "Push the floor away rather than yanking the bar.",
+        "Keep the bar close to your shins and thighs the whole way."
+      ],
+      "mistakes": [
+        "Letting the hips shoot up first so the lower back does all the work.",
+        "Losing a flat back to reach the lower starting position."
+      ],
+      "safety": [
+        "Only use a deficit if you can reach the bar with a flat back, and start lighter than your normal deadlift. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Take a big breath and brace your core before each rep; breathe out at the top or once the weight is back down."
+      ],
+      "variations": {
+        "easier": [
+          "deadlift"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-deadlift",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand with feet hip-width apart and a dumbbell on the floor beside the outside of each foot.",
+        "Push your hips back and bend your knees to grip the handles, keeping your chest up and back flat.",
+        "Brace your core and stand up by pushing through your whole foot, dumbbells close to your legs.",
+        "Finish standing tall, then lower by sending your hips back and bending your knees."
+      ],
+      "setup": [
+        "Line the dumbbells up with the middle of your feet so you can reach them with a flat back.",
+        "Raise them on low blocks if you cannot reach the floor without rounding."
+      ],
+      "cues": [
+        "Chest up and back flat before you lift.",
+        "Dumbbells travel straight up and down beside your legs.",
+        "Stand up tall without leaning back."
+      ],
+      "mistakes": [
+        "Rounding the back to reach dumbbells that are too far away.",
+        "Leaning back or shrugging at the top."
+      ],
+      "safety": [
+        "Set the dumbbells down under control rather than dropping them. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace as you hinge down; breathe out as you stand back up."
+      ],
+      "variations": {
+        "easier": [
+          "kettlebell-deadlift"
+        ],
+        "harder": [
+          "trap-bar-deadlift",
+          "deadlift"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-hip-thrust",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Sit with the bench edge just below your shoulder blades and rest a dumbbell across your hip crease, holding the ends.",
+        "Plant your feet flat about hip-width apart, close enough that your shins will be vertical at the top.",
+        "Drive through your heels to lift your hips until your torso is level with the floor.",
+        "Squeeze your glutes at the top, then lower your hips under control."
+      ],
+      "setup": [
+        "Use a stable bench that will not slide.",
+        "Place a folded towel or pad under the dumbbell for comfort."
+      ],
+      "cues": [
+        "Ribs down and chin tucked, eyes looking forward.",
+        "Shins vertical at the top.",
+        "Finish with your glutes, not by arching your lower back."
+      ],
+      "mistakes": [
+        "Overarching the lower back at the top.",
+        "Letting the dumbbell roll instead of holding it steady."
+      ],
+      "safety": [
+        "Hold the dumbbell firmly so it cannot slide off your hips. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace at the bottom; breathe out as you lift your hips."
+      ],
+      "variations": {
+        "easier": [
+          "glute-bridge"
+        ],
+        "harder": [
+          "hip-thrust"
+        ]
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Load rests across the hips/abdomen in a supine position: pregnancy."
+  },
+  {
+    "slug": "glute-bridge",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on your back with knees bent, feet flat and heels about a hand's length from your glutes.",
+        "Brace your core and gently flatten your lower back toward the floor.",
+        "Push through your heels to lift your hips until your body forms a straight line from shoulders to knees.",
+        "Squeeze your glutes at the top, then lower your hips slowly back to the floor."
+      ],
+      "setup": [
+        "Place your feet about hip-width apart.",
+        "Rest your arms at your sides, palms down."
+      ],
+      "cues": [
+        "Drive through your heels.",
+        "Squeeze your glutes hard at the top.",
+        "Keep your ribs down so your back does not arch."
+      ],
+      "mistakes": [
+        "Arching the lower back to lift higher.",
+        "Letting the knees fall in or out."
+      ],
+      "safety": [
+        "Move slowly and with control. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you lift your hips; breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "single-leg-glute-bridge",
+          "hip-thrust"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "good-morning",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "hypertension_valsalva"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Unrack the bar onto your upper back, step back and stand with feet hip-width apart.",
+        "Brace your core and bend your knees slightly.",
+        "Push your hips back and let your torso lean forward with a flat back until you feel a strong hamstring stretch, usually short of parallel.",
+        "Drive your hips forward to return to standing, keeping the bar steady on your back."
+      ],
+      "setup": [
+        "Set the bar in a rack at about upper-chest height and start light.",
+        "Rest the bar across your upper back as for a back squat, not on your neck.",
+        "Set the rack safeties just below your lowest position."
+      ],
+      "cues": [
+        "Hips travel back; knees stay soft and still.",
+        "Keep your upper back tight and your spine neutral.",
+        "Only lower as far as your back stays flat."
+      ],
+      "mistakes": [
+        "Rounding the back to bow lower.",
+        "Using too much load so the lift turns into a squat."
+      ],
+      "safety": [
+        "Use a load well below your squat and work inside a rack. Stop if you feel sharp pain, especially in your lower back."
+      ],
+      "breathing": [
+        "Breathe in and brace as you hinge down; breathe out as you stand back up."
+      ],
+      "variations": {
+        "easier": [
+          "band-good-morning"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Heavy braced barbell hinge: hypertension_valsalva, matching romanian-deadlift."
+  },
+  {
+    "slug": "hang-clean",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "wrist",
+        "hypertension_valsalva",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Stand tall holding the bar, then push your hips back and slide it down to just above your knees, back flat and shoulders over the bar.",
+        "Drive your hips forward and extend your knees and ankles explosively, keeping the bar close to your thighs.",
+        "Shrug and pull yourself down under the bar, letting your elbows rise and then whip around to the front.",
+        "Catch the bar on your front shoulders with high elbows in a partial or full squat, then stand up tall.",
+        "Lower the bar back to the hang position with control before the next rep."
+      ],
+      "setup": [
+        "Deadlift the bar to standing first; each rep starts from the hang.",
+        "Use a hook or overhand grip a little wider than shoulder-width."
+      ],
+      "cues": [
+        "Arms stay straight until your hips finish.",
+        "The bar brushes your thighs; do not swing it away.",
+        "Fast elbows to catch with your chest up."
+      ],
+      "mistakes": [
+        "Bending the arms early and pulling with the biceps.",
+        "Catching with low elbows so the bar rolls off your shoulders onto your wrists."
+      ],
+      "safety": [
+        "Learn with an empty bar, ideally with a coach, before adding load. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Brace before you drop to the hang; breathe out once the bar is caught and you stand up."
+      ],
+      "variations": {
+        "easier": [
+          "clean-pull"
+        ],
+        "harder": [
+          "power-clean"
+        ]
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Explosive barbell lift with heavy bracing and a front-rack catch: adds hypertension_valsalva/pregnancy (and wrist where the rack loads it), matching power-clean."
+  },
+  {
+    "slug": "hip-thrust",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Sit on the floor with the bench edge just below your shoulder blades and roll the padded bar into the crease of your hips.",
+        "Plant your feet flat about hip-width apart, close enough that your shins will be vertical at the top.",
+        "Brace, tuck your chin slightly and drive through your heels to lift your hips until your torso is level with the floor.",
+        "Squeeze your glutes at the top without arching your lower back, then lower your hips under control."
+      ],
+      "setup": [
+        "Use a stable bench that will not slide; brace it against a wall or rack if needed.",
+        "Use a bar pad and full-size plates so the bar rolls over your legs easily."
+      ],
+      "cues": [
+        "Ribs down and chin tucked, eyes looking forward.",
+        "Shins vertical at the top.",
+        "Finish with your glutes, not by arching your lower back."
+      ],
+      "mistakes": [
+        "Overarching the lower back to get the hips higher.",
+        "Feet too far away so the hamstrings take over."
+      ],
+      "safety": [
+        "Keep the bar balanced with both hands throughout. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace at the bottom; breathe out as you lift your hips."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-hip-thrust",
+          "glute-bridge"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Load rests across the hips/abdomen in a supine position: pregnancy."
+  },
+  {
+    "slug": "hip-thrust-machine",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Sit in the machine with your upper back on the pad and the hip pad or belt across your hip crease.",
+        "Place your feet flat on the platform about hip-width apart.",
+        "Drive through your heels until your hips are fully extended and your torso is level with the floor.",
+        "Squeeze your glutes at the top, then lower under control without letting the weight crash down."
+      ],
+      "setup": [
+        "Adjust the back pad so it sits just below your shoulder blades.",
+        "Set your feet so your shins are vertical at the top."
+      ],
+      "cues": [
+        "Ribs down and chin tucked, eyes looking forward.",
+        "Shins vertical at the top.",
+        "Finish with your glutes, not by arching your lower back."
+      ],
+      "mistakes": [
+        "Overarching the lower back to finish the rep.",
+        "Bouncing out of the bottom instead of controlling each rep."
+      ],
+      "safety": [
+        "Use the machine's stops or settings so the load rests safely between sets. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace at the bottom; breathe out as you lift your hips."
+      ],
+      "variations": {
+        "easier": [
+          "glute-bridge"
+        ],
+        "harder": [
+          "hip-thrust"
+        ]
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Load rests across the hips/abdomen in a supine position: pregnancy."
+  },
+  {
+    "slug": "kettlebell-clean",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "wrist",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Stand over the bell, hinge and grip the handle with one hand, then hike it back between your legs.",
+        "Drive your hips forward, keeping your elbow close to your side so the bell travels up close to your body.",
+        "As the bell rises, slide your hand through the handle so the bell rolls around your wrist instead of flipping onto it.",
+        "Receive it in the rack: forearm vertical, wrist straight, bell resting against your forearm, elbow near your ribs.",
+        "Let the bell drop back between your legs with a hinge and repeat. Switch sides after your reps."
+      ],
+      "setup": [
+        "Place the bell between your feet, slightly in front.",
+        "Learn the kettlebell swing before the clean."
+      ],
+      "cues": [
+        "Keep the bell close, like zipping up a jacket.",
+        "Relaxed grip so the handle can turn around your hand.",
+        "Straight wrist in the rack position."
+      ],
+      "mistakes": [
+        "Swinging the bell wide so it flips over and bangs the forearm.",
+        "Curling the bell up with the arm instead of driving with the hips."
+      ],
+      "safety": [
+        "Use a light bell while you learn the path; a bruised forearm usually means the bell is too far from you. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as your hips snap forward; breathe in at the rack before the next rep."
+      ],
+      "variations": {
+        "easier": [
+          "kettlebell-swing"
+        ],
+        "harder": [
+          "kettlebell-snatch"
+        ]
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Ballistic kettlebell work: pregnancy, matching kettlebell-swing."
+  },
+  {
+    "slug": "kettlebell-deadlift",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand over the kettlebell with it between your feet, in line with your ankles.",
+        "Push your hips back and bend your knees to grip the handle with both hands, back flat and chest up.",
+        "Pull your shoulders down, brace your core and stand up by driving through your feet.",
+        "Squeeze your glutes at the top, then hinge back down and set the bell softly between your feet."
+      ],
+      "setup": [
+        "Stand with feet hip-width to shoulder-width apart.",
+        "Place the bell between your feet, not out in front of your toes."
+      ],
+      "cues": [
+        "Hips go back first, then the knees bend.",
+        "Arms stay long; the legs and hips do the lifting.",
+        "Shoulders stay down, away from your ears."
+      ],
+      "mistakes": [
+        "Placing the bell too far in front and rounding to reach it.",
+        "Leaning back at the top instead of standing straight."
+      ],
+      "safety": [
+        "Start light while you learn the hip hinge. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace as you hinge down; breathe out as you stand back up."
+      ],
+      "variations": {
+        "easier": [
+          "band-pull-through"
+        ],
+        "harder": [
+          "kettlebell-swing",
+          "trap-bar-deadlift"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "kettlebell-single-leg-deadlift",
+    "overrides": {
+      "contraindications": [
+        "lower_back"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Stand on one leg with a slight bend in the knee, kettlebell hanging from one hand.",
+        "Hinge at the hip, letting your free leg extend straight behind you as your torso tips forward.",
+        "Lower the bell toward the floor until your torso is near parallel or your hamstring is fully stretched, hips level.",
+        "Drive through your standing foot and squeeze that glute to return to standing.",
+        "Finish your reps on one side, then switch."
+      ],
+      "setup": [
+        "Hold the bell in the hand opposite your standing leg; the same-side hand is easier to balance.",
+        "Stand near a wall or rack you can touch for balance if needed."
+      ],
+      "cues": [
+        "Move like a seesaw, head to back heel in one line.",
+        "Keep both hips square to the floor.",
+        "Standing knee stays softly bent and still."
+      ],
+      "mistakes": [
+        "Opening the hip so the free leg rotates outward.",
+        "Rounding the back to reach the floor."
+      ],
+      "safety": [
+        "Use a light bell until your balance is steady. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace as you hinge down; breathe out as you stand back up."
+      ],
+      "variations": {
+        "easier": [
+          "kettlebell-deadlift"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "kettlebell-snatch",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "shoulder",
+        "wrist",
+        "pregnancy"
+      ],
+      "primary_muscle_groups": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondary_muscle_groups": [
+        "front_delts",
+        "traps",
+        "side_delts",
+        "forearms"
+      ],
+      "default_rep_ranges": {
+        "strength": [
+          3,
+          6
+        ],
+        "hypertrophy": [
+          6,
+          12
+        ],
+        "endurance": [
+          12,
+          20
+        ]
+      }
+    },
+    "content": {
+      "instructions": [
+        "Stand over the bell, grip it with one hand and hike it back between your legs.",
+        "Snap your hips forward and let the bell float up close to your body, elbow bending slightly as it passes your chest.",
+        "As the bell passes your face, punch your hand up through the handle so it rolls gently onto the back of your forearm.",
+        "Lock out overhead with your arm straight, biceps near your ear and your body standing tall.",
+        "To lower, turn your palm toward you, let the bell drop in front of your body, then hinge to absorb it between your legs."
+      ],
+      "setup": [
+        "Clear the space around and above you.",
+        "Learn the swing and clean first, and use a lighter bell than you clean."
+      ],
+      "cues": [
+        "Hips drive the bell; the arm only guides it.",
+        "Punch through at the top so the bell does not flip and slam.",
+        "Stack wrist, elbow and shoulder at lockout."
+      ],
+      "mistakes": [
+        "Swinging the bell in a wide arc so it crashes onto the forearm.",
+        "Pressing the bell out the last part of the way or arching back to finish."
+      ],
+      "safety": [
+        "Only snatch if you can hold a bell overhead comfortably with a straight arm. Stop if you feel sharp pain, especially in your shoulder or wrist."
+      ],
+      "breathing": [
+        "Breathe out sharply as your hips snap forward; take a quick breath at the lockout."
+      ],
+      "variations": {
+        "easier": [
+          "kettlebell-clean",
+          "single-arm-kettlebell-swing"
+        ],
+        "harder": [
+          "double-kettlebell-snatch"
+        ]
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Ballistic kettlebell work: pregnancy, matching kettlebell-swing. Kettlebell snatches are trained for moderate-to-high reps, not barbell-style singles, and are driven by the hips, so front_delts moves to secondary."
+  },
+  {
+    "slug": "rack-pull",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set the bar on the pins at your chosen height and stand close with feet hip-width apart, bar touching your legs.",
+        "Hinge to grip the bar just outside your legs, chest up and back flat.",
+        "Brace your core and pull your shoulders down, then drive your hips forward to stand up with the bar.",
+        "Finish tall with your hips locked out, then lower the bar back to the pins under control."
+      ],
+      "setup": [
+        "Set the pins or blocks so the bar starts just below or just above your knees.",
+        "Use a grip you can hold securely; straps are fine for heavy sets."
+      ],
+      "cues": [
+        "Keep the bar in contact with your thighs.",
+        "Finish by driving your hips through, not by leaning back.",
+        "Start with your shoulders slightly in front of the bar."
+      ],
+      "mistakes": [
+        "Leaning back hard at the top.",
+        "Bouncing the bar off the pins between reps."
+      ],
+      "safety": [
+        "Make sure both pins are locked at the same height before loading. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Take a big breath and brace your core before each rep; breathe out at the top or once the weight is back down."
+      ],
+      "variations": {
+        "easier": [
+          "trap-bar-deadlift"
+        ],
+        "harder": [
+          "deadlift"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-arm-kettlebell-swing",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Stand behind the bell with feet a little wider than hip-width, hinge and grip the handle with one hand.",
+        "Tilt the bell toward you and hike it back high between your legs, keeping your back flat.",
+        "Snap your hips forward and squeeze your glutes so the bell floats up to about chest height.",
+        "Let the bell fall, then hinge just before it reaches your hips to guide it back between your legs.",
+        "After your last rep, hike the bell back and park it on the floor before switching hands."
+      ],
+      "setup": [
+        "Place the bell on the floor a short step in front of you.",
+        "Clear the space around you before you start."
+      ],
+      "cues": [
+        "Your hips send the bell up; your arm is just a rope.",
+        "Keep your shoulders square so the bell does not twist your torso.",
+        "Stand tall at the top with glutes and abs tight."
+      ],
+      "mistakes": [
+        "Squatting the swing instead of hinging.",
+        "Lifting the bell with the shoulder or rotating toward the working arm."
+      ],
+      "safety": [
+        "Learn the two-hand swing first. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as the bell travels back; breathe out sharply as your hips snap forward."
+      ],
+      "variations": {
+        "easier": [
+          "kettlebell-swing"
+        ],
+        "harder": [
+          "kettlebell-clean"
+        ]
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Ballistic kettlebell work: pregnancy, matching kettlebell-swing."
+  },
+  {
+    "slug": "single-leg-glute-bridge",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on your back with knees bent and feet flat on the floor.",
+        "Lift one foot and hold that knee toward your chest, or extend that leg straight.",
+        "Push through the heel of the planted foot to lift your hips, keeping them level.",
+        "Squeeze your glute at the top, lower slowly, then switch sides after your reps."
+      ],
+      "setup": [
+        "Place your working foot close to your glutes, in line with your hip.",
+        "Hugging the free knee toward your chest helps stop your lower back arching."
+      ],
+      "cues": [
+        "Keep both hips at the same height.",
+        "Drive through the heel of the working leg.",
+        "Ribs down; no arching."
+      ],
+      "mistakes": [
+        "Letting the hip on the free-leg side drop.",
+        "Placing the working foot too far away so the hamstring cramps instead of the glute doing the work."
+      ],
+      "safety": [
+        "Move slowly and with control. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you lift your hips; breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "glute-bridge"
+        ],
+        "harder": [
+          "single-leg-hip-thrust"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-leg-hip-thrust",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Sit with the bench edge just below your shoulder blades, knees bent and feet flat.",
+        "Lift one foot off the floor and keep that knee bent.",
+        "Drive through the heel of the planted foot to lift your hips until your torso is level with the floor.",
+        "Keep your hips square, squeeze your glute, then lower under control. Switch sides after your reps."
+      ],
+      "setup": [
+        "Use a stable bench that will not slide.",
+        "Place your working foot so your shin is vertical at the top."
+      ],
+      "cues": [
+        "Keep both hips at the same height.",
+        "Chin tucked and ribs down.",
+        "Push through the whole heel of the working foot."
+      ],
+      "mistakes": [
+        "Twisting so the free-leg hip drops.",
+        "Arching the lower back to finish the rep."
+      ],
+      "safety": [
+        "Keep your upper back firmly on the bench. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace at the bottom; breathe out as you lift your hips."
+      ],
+      "variations": {
+        "easier": [
+          "single-leg-glute-bridge"
+        ],
+        "harder": [
+          "dumbbell-hip-thrust",
+          "hip-thrust"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-leg-romanian-deadlift",
+    "overrides": {
+      "contraindications": [
+        "lower_back"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Hold a dumbbell in the hand opposite your standing leg and stand tall with a soft knee.",
+        "Hinge forward at the hip while your free leg reaches straight back, keeping your hips square to the floor.",
+        "Lower the dumbbell along your standing leg until your torso is near parallel or your hamstring is fully stretched.",
+        "Squeeze the glute of your standing leg and drive through your foot to return upright. Switch sides after your reps."
+      ],
+      "setup": [
+        "Use a wall or bench for light fingertip support if needed.",
+        "Holding a dumbbell in each hand is also fine once balance is steady."
+      ],
+      "cues": [
+        "Reach your back heel toward the wall behind you.",
+        "Keep your back flat and hips level.",
+        "Keep the dumbbell close to your standing leg."
+      ],
+      "mistakes": [
+        "Twisting open toward the free leg.",
+        "Bending the standing knee more and more so it becomes a squat."
+      ],
+      "safety": [
+        "Start light and prioritize balance over range. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace as you hinge down; breathe out as you stand back up."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-romanian-deadlift"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "smith-machine-romanian-deadlift",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "hypertension_valsalva"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Grip the bar just outside your thighs, unrack it by rotating the hooks and stand tall.",
+        "Soften your knees and keep them at that angle throughout.",
+        "Push your hips back and slide the bar down your thighs with a flat back until you feel a deep hamstring stretch.",
+        "Drive your hips forward to stand tall, then re-rack the bar at the top of your last rep."
+      ],
+      "setup": [
+        "Set the hooks at about mid-thigh so you can unrack from standing.",
+        "Stand with feet hip-width apart and the bar directly over your mid-foot.",
+        "Set the safety stops just below your lowest position."
+      ],
+      "cues": [
+        "The bar path is fixed, so move your hips back, not your feet.",
+        "Keep your back flat and shoulders pulled back.",
+        "Squeeze your glutes to finish each rep."
+      ],
+      "mistakes": [
+        "Standing too far from the bar so you lean and round forward.",
+        "Bending the knees more as you lower, turning it into a squat."
+      ],
+      "safety": [
+        "Lower only as far as your back stays flat. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as you lower; breathe out as you stand up."
+      ],
+      "variations": {
+        "easier": [
+          "band-romanian-deadlift"
+        ],
+        "harder": [
+          "romanian-deadlift"
+        ]
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Braced loaded hinge: hypertension_valsalva, matching romanian-deadlift."
+  },
+  {
+    "slug": "stiff-leg-deadlift",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "hypertension_valsalva"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Deadlift the bar to standing with an overhand grip and feet hip-width apart.",
+        "Keep your legs nearly straight, with only a slight bend in the knees.",
+        "Push your hips back and lower the bar along your legs toward your feet, keeping your back flat.",
+        "Stop when your hamstrings are fully stretched or just before your back starts to round, then drive your hips forward to stand."
+      ],
+      "setup": [
+        "Start light until you know how far you can lower with a flat back.",
+        "Stand on the floor, not a raised surface, while you learn the range."
+      ],
+      "cues": [
+        "Legs nearly straight, but never locked hard.",
+        "Keep the bar close to your legs the whole way.",
+        "Lower only as far as your back stays flat."
+      ],
+      "mistakes": [
+        "Rounding the back to touch the bar to the floor.",
+        "Locking the knees hard and straining the back of the knee."
+      ],
+      "safety": [
+        "This lift loads the hamstrings and lower back at long lengths, so progress the weight slowly. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in and brace as you hinge down; breathe out as you stand back up."
+      ],
+      "variations": {
+        "easier": [
+          "romanian-deadlift"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false,
+    "override_notes": "Heavy braced barbell hinge: hypertension_valsalva, matching romanian-deadlift."
+  },
+  {
+    "slug": "sumo-deadlift",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand with a wide stance, toes turned out, and the bar over your mid-foot touching your shins.",
+        "Push your hips back and down and grip the bar inside your knees with straight arms.",
+        "Lift your chest, pull your shoulders down and push your knees out so they track over your toes.",
+        "Brace and push the floor apart with your feet, standing up until your hips and knees lock out together.",
+        "Lower by sending your hips back, keeping the bar close to your body."
+      ],
+      "setup": [
+        "Choose a stance where your shins are close to vertical when you grip the bar.",
+        "Grip the bar with your arms hanging straight down from your shoulders."
+      ],
+      "cues": [
+        "Knees out in line with your toes.",
+        "Push the floor apart with your feet.",
+        "Keep your chest up and back flat."
+      ],
+      "mistakes": [
+        "Letting the knees cave in as the bar leaves the floor.",
+        "Taking a stance so wide you cannot keep your shins near vertical."
+      ],
+      "safety": [
+        "Build up stance width gradually and use lighter loads while your hips adapt. Stop if you feel sharp pain in your hips or back."
+      ],
+      "breathing": [
+        "Take a big breath and brace your core before each rep; breathe out at the top or once the weight is back down."
+      ],
+      "variations": {
+        "easier": [
+          "kettlebell-deadlift"
+        ],
+        "harder": [
+          "sumo-deadlift-with-bands"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "trap-bar-deadlift",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand in the middle of the trap bar with feet hip-width apart, handles in line with the middle of your feet.",
+        "Hinge and bend your knees to grip the handles, keeping your chest up and back flat.",
+        "Brace your core and push the floor away to stand up, arms straight.",
+        "Finish tall with hips and knees locked out, then lower by sitting your hips back and down."
+      ],
+      "setup": [
+        "Use the raised handles if reaching the low handles rounds your back.",
+        "Center yourself in the frame so the bar stays level."
+      ],
+      "cues": [
+        "Stay centered so the bar does not tip forward or back.",
+        "Push through your whole foot.",
+        "Hips and shoulders rise together."
+      ],
+      "mistakes": [
+        "Standing off-center so the bar tilts.",
+        "Squatting too low and losing a flat back."
+      ],
+      "safety": [
+        "Set the bar down under control and step out of the frame carefully. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Take a big breath and brace your core before each rep; breathe out at the top or once the weight is back down."
+      ],
+      "variations": {
+        "easier": [
+          "kettlebell-deadlift"
+        ],
+        "harder": [
+          "deadlift"
+        ]
+      }
+    },
+    "content_reviewed": false
+  }
+]

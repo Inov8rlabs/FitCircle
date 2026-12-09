@@ -15,6 +15,8 @@
  */
 
 import { logIgnoredQueryError } from '@/lib/api/route-errors';
+import { confirmedOnly } from '@/lib/meal-drafts/config';
+import { completedOnly, withWorkoutSessionColumns } from '@/lib/workouts/session-columns';
 
 import { shieldRulesDto } from '../streaks/shield-rules';
 import {
@@ -48,7 +50,6 @@ import {
 import { MomentumService } from './momentum-service';
 import { StreakCelebrationService } from './streak-celebration-service';
 import { StreakShieldService } from './streak-shield-service';
-import { confirmedOnly } from '@/lib/meal-drafts/config';
 
 /** Normalize route inputs (Date at UTC midnight, or YYYY-MM-DD string). */
 function toDayStr(date: Date | string): string {
@@ -469,11 +470,12 @@ export class StreakClaimingService {
           .select('entry_date')
           .eq('user_id', userId)
           .gte('entry_date', windowStart),
-        supabaseAdmin
-          .from('exercise_logs')
-          .select('exercise_date')
-          .eq('user_id', userId)
-          .gte('exercise_date', windowStart),
+        withWorkoutSessionColumns((hasStatus) =>
+          completedOnly(supabaseAdmin.from('exercise_logs').select('exercise_date').eq('user_id', userId), hasStatus).gte(
+            'exercise_date',
+            windowStart
+          )
+        ),
       ]);
 
     const claimedDates = new Set(claims?.map(c => c.claim_date) || []);
@@ -1002,7 +1004,9 @@ export class StreakClaimingService {
         .maybeSingle(),
       confirmedOnly(supabaseAdmin.from('food_log_entries').select('id')).eq('user_id', userId).eq('entry_date', date).limit(1),
       supabaseAdmin.from('beverage_logs').select('id').eq('user_id', userId).eq('entry_date', date).limit(1),
-      supabaseAdmin.from('exercise_logs').select('id').eq('user_id', userId).eq('exercise_date', date).limit(1),
+      withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(supabaseAdmin.from('exercise_logs').select('id').eq('user_id', userId), hasStatus).eq('exercise_date', date).limit(1)
+      ),
     ]);
 
     if (error) {

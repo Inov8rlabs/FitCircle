@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { ExerciseService } from '@/lib/services/exercise-service';
 import { createAdminSupabase } from '@/lib/supabase-admin';
+import { clientHasWorkouts, downgradeTrackingTypes } from '@/lib/workouts/legacy-compat';
 
 /**
  * GET /api/mobile/exercises/catalog/:id/history
@@ -39,7 +40,7 @@ export async function GET(
 
     const response = NextResponse.json({
       success: true,
-      data: result.data,
+      data: downgradeTrackingTypes(result.data, clientHasWorkouts(request.headers)),
       meta: { requestTime: Date.now() - startTime },
       error: null,
     });

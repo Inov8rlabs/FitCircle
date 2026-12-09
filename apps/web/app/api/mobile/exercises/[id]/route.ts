@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { ExerciseService } from '@/lib/services/exercise-service';
+import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
 import { createAdminSupabase } from '@/lib/supabase-admin';
 import type { ExerciseLogCreateInput } from '@/lib/types/exercise';
 import { parseLenient, validationMessage } from '@/lib/validation/lenient-parse';
@@ -11,6 +12,8 @@ import {
   exercisesArraySchema,
   mapExercisesToInput,
 } from '@/lib/validators/exercise-nested';
+import { clientHasWorkouts, downgradeTrackingTypes } from '@/lib/workouts/legacy-compat';
+import { LegacyPrHooks } from '@/lib/workouts/services/legacy-pr-hooks';
 
 const updateExerciseSchema = z.object({
   exerciseType: z.string().min(1).max(50).optional(),
@@ -42,7 +45,9 @@ export async function GET(
     const { id } = await params;
     const supabaseAdmin = createAdminSupabase();
 
-    const result = await ExerciseService.getExercise(id, user.id, supabaseAdmin);
+    // §3.12.2: a live session (status in_progress) is 404 for clients without workouts@1.
+    const includeInProgress = clientHasWorkouts(request.headers);
+    const result = await ExerciseService.getExercise(id, user.id, supabaseAdmin, { includeInProgress });
 
     if (result.error) {
       return NextResponse.json(
@@ -51,7 +56,7 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ success: true, data: result.data, error: null });
+    return NextResponse.json({ success: true, data: downgradeTrackingTypes(result.data, includeInProgress), error: null });
   } catch (error: unknown) {
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json(
@@ -109,9 +114,14 @@ export async function PUT(
       );
     }
 
+    // §3.12.3: a rewrite of the nested sets rebuilds the PR chains (best effort; response unchanged).
+    if (updateInput.exercises !== undefined) {
+      await LegacyPrHooks.afterEdit(user.id, id, resolveClientTimezone(request, null));
+    }
+
     return NextResponse.json({
       success: true,
-      data: result.data,
+      data: downgradeTrackingTypes(result.data, clientHasWorkouts(request.headers)),
       newPersonalRecords: result.newPersonalRecords || [],
       error: null,
     });
@@ -173,6 +183,9 @@ export async function DELETE(
         { status }
       );
     }
+
+    // §3.12.4: drop the log's personal_records and rebuild the affected chains (best effort).
+    await LegacyPrHooks.afterDelete(user.id, id, resolveClientTimezone(request, null));
 
     return NextResponse.json({ success: true, error: null });
   } catch (error: unknown) {

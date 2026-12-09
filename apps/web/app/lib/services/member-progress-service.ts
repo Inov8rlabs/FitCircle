@@ -24,6 +24,7 @@ import {
   type RawMetricRow,
 } from '@/lib/circles/member-progress';
 import { createAdminSupabase } from '@/lib/supabase-admin';
+import { completedOnly, withWorkoutSessionColumns } from '@/lib/workouts/session-columns';
 
 import { UserService } from './user-service';
 
@@ -256,13 +257,15 @@ export class MemberProgressService {
     }
 
     if (source.table === 'exercise_logs') {
-      let q = db
-        .from('exercise_logs')
-        .select('id, exercise_date, duration_minutes, is_public, is_deleted')
-        .eq('user_id', memberId)
-        .lte('exercise_date', to);
-      if (from) q = q.gte('exercise_date', from);
-      const { data, error } = await q.order('exercise_date', { ascending: false }).limit(MAX_ROWS);
+      // Finished workouts only: a live session never shows in circle progress (§3.12.1).
+      const { data, error } = await withWorkoutSessionColumns((hasStatus) => {
+        let q = completedOnly(
+          db.from('exercise_logs').select('id, exercise_date, duration_minutes, is_public, is_deleted').eq('user_id', memberId),
+          hasStatus
+        ).lte('exercise_date', to);
+        if (from) q = q.gte('exercise_date', from);
+        return q.order('exercise_date', { ascending: false }).limit(MAX_ROWS);
+      });
       if (error) throw error;
       return ((data ?? []) as Array<Record<string, any>>)
         .filter((r) => r.is_deleted !== true)

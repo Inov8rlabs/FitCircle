@@ -1,0 +1,1236 @@
+[
+  {
+    "slug": "assault-bike",
+    "overrides": {
+      "secondary_muscle_groups": [
+        "hamstrings",
+        "glutes",
+        "front_delts",
+        "lats",
+        "triceps"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Adjust the seat so your knee stays slightly bent when the pedal is at its lowest point.",
+        "Sit tall, place your feet on the pedals and grip the moving handles.",
+        "Push and pull the handles as you pedal, so your arms and legs work together.",
+        "Start at an easy effort to warm up; the harder you push, the more resistance the fan creates.",
+        "For intervals, build to your planned effort, then slow to easy pedaling to recover."
+      ],
+      "setup": [
+        "Check that the seat is locked in place before you start.",
+        "Keep your feet centered on the pedals."
+      ],
+      "cues": [
+        "Push and pull with your arms.",
+        "Drive through your legs.",
+        "Stay seated and tall."
+      ],
+      "mistakes": [
+        "Using only your arms or only your legs.",
+        "Going all out from the start and fading early."
+      ],
+      "safety": [
+        "Keep your hands and feet on the bike until it slows; the handles and pedals keep moving after you ease off. Stop if you feel dizzy, chest pain or sharp pain."
+      ],
+      "breathing": [
+        "Breathe in a steady rhythm that matches your effort; do not hold your breath during hard efforts."
+      ],
+      "variations": {
+        "easier": [
+          "stationary-bike"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cross-body-crunch",
+    "overrides": {
+      "contraindications": [
+        "neck",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on your back with your knees bent, feet flat on the floor and your fingertips resting lightly behind your ears.",
+        "Curl your head and shoulders off the floor while lifting your left knee toward your chest.",
+        "Rotate your upper body to bring your right elbow toward your left knee, turning from your ribs.",
+        "Lower your shoulders and your left foot back to the floor under control.",
+        "Repeat with your left elbow toward your right knee, alternating sides each rep."
+      ],
+      "setup": [
+        "Use a mat for comfort.",
+        "Keep your elbows wide so your hands do not pull your head forward."
+      ],
+      "cues": [
+        "Turn from your ribs, not just your elbow.",
+        "Keep your elbows wide and your neck relaxed.",
+        "Pause briefly at the top of each twist."
+      ],
+      "mistakes": [
+        "Yanking your head forward with your hands.",
+        "Flapping your elbow toward your knee without lifting and rotating your upper body."
+      ],
+      "safety": [
+        "Stop if you feel sharp pain in your neck or back. Keep the movement slow and controlled."
+      ],
+      "breathing": [
+        "Exhale as you curl up and twist, and inhale as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "crunch"
+        ],
+        "harder": [
+          "bicycle-crunch"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "crunch",
+    "overrides": {
+      "contraindications": [
+        "neck",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on your back with your knees bent and your feet flat on the floor about hip-width apart.",
+        "Cross your arms over your chest or rest your fingertips lightly at the sides of your head.",
+        "Brace your abs and curl your head, shoulders and upper back off the floor, bringing your ribs toward your hips.",
+        "Stop when your shoulder blades clear the floor, keeping your lower back in contact with it.",
+        "Lower back down slowly, one segment at a time."
+      ],
+      "setup": [
+        "Use a mat for comfort.",
+        "Keep about a fist-sized gap between your chin and your chest."
+      ],
+      "cues": [
+        "Bring your ribs toward your hips.",
+        "Keep your lower back on the floor.",
+        "Lead with your chest, not your chin."
+      ],
+      "mistakes": [
+        "Pulling on your head or neck with your hands.",
+        "Swinging up with momentum instead of curling with your abs."
+      ],
+      "safety": [
+        "Stop if you feel sharp pain in your neck or back. Keep the movement slow and controlled."
+      ],
+      "breathing": [
+        "Exhale as you curl up, and inhale as you lower."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "decline-crunch",
+          "cable-crunch"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cycling",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Adjust the saddle height so your knee stays slightly bent when the pedal is at its lowest point.",
+        "Check your tires and brakes, and put on a helmet before you ride.",
+        "Start in an easy gear and pedal gently for a few minutes to warm up.",
+        "Shift gears to keep a steady, comfortable pedaling rhythm on hills and flats.",
+        "Keep your upper body relaxed, elbows slightly bent and eyes on the road ahead."
+      ],
+      "setup": [
+        "Wear a helmet and bright clothing.",
+        "Use front and rear lights in low light."
+      ],
+      "cues": [
+        "Keep a steady pedaling rhythm.",
+        "Relax your shoulders and grip.",
+        "Look ahead, not down at your front wheel."
+      ],
+      "mistakes": [
+        "Pushing a hard gear at a slow rhythm instead of shifting down.",
+        "Riding with the saddle too low or too high."
+      ],
+      "safety": [
+        "Follow traffic rules and ride where you can be seen. Stop if you feel dizzy, chest pain or sharp pain."
+      ],
+      "breathing": [
+        "Breathe in a steady rhythm that matches your effort."
+      ],
+      "variations": {
+        "easier": [
+          "stationary-bike"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "decline-crunch",
+    "overrides": {
+      "contraindications": [
+        "neck",
+        "pregnancy",
+        "hypertension_valsalva"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Set a decline bench to a shallow angle, hook your feet under the foot pads and lie back.",
+        "Cross your arms over your chest or rest your fingertips lightly at the sides of your head.",
+        "Curl your head, shoulders and upper back off the bench, bringing your ribs toward your hips.",
+        "Stop when your shoulder blades are off the bench, keeping your lower back pressed into it.",
+        "Lower slowly back to the start without letting your head drop."
+      ],
+      "setup": [
+        "Start with a shallow decline; a steeper angle makes the exercise harder.",
+        "Secure your feet under the pads before you lie back."
+      ],
+      "cues": [
+        "Ribs toward hips.",
+        "Lower back stays on the bench.",
+        "Take your time on the way down."
+      ],
+      "mistakes": [
+        "Sitting all the way up so your hip flexors take over from your abs.",
+        "Pulling your head forward with your hands."
+      ],
+      "safety": [
+        "Sit up slowly after your set, as the head-down position can make you dizzy. Stop if you feel sharp pain in your neck or back."
+      ],
+      "breathing": [
+        "Exhale as you curl up, and inhale as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "crunch"
+        ],
+        "harder": [
+          "decline-sit-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "decline-sit-up",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "neck",
+        "pregnancy",
+        "hypertension_valsalva"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Set a decline bench to a shallow angle, hook your feet under the foot pads and lie back.",
+        "Cross your arms over your chest or rest your fingertips lightly at the sides of your head.",
+        "Brace your abs, tuck your chin slightly and curl your upper back off the bench.",
+        "Keep rising until your torso is upright or close to it.",
+        "Lower yourself slowly, rolling down one segment at a time until your shoulders touch the bench."
+      ],
+      "setup": [
+        "Start with a shallow decline; a steeper angle makes the exercise harder.",
+        "Secure your feet under the pads before you lie back."
+      ],
+      "cues": [
+        "Curl up rather than jerking up with a flat back.",
+        "Keep your chin slightly tucked.",
+        "Control the lowering all the way down."
+      ],
+      "mistakes": [
+        "Throwing your arms forward or using momentum to get up.",
+        "Dropping back onto the bench quickly."
+      ],
+      "safety": [
+        "Sit up slowly after your set, as the head-down position can make you dizzy. Stop if you feel sharp pain in your lower back or neck."
+      ],
+      "breathing": [
+        "Exhale as you sit up, and inhale as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "sit-up",
+          "decline-crunch"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "elliptical",
+    "content": {
+      "instructions": [
+        "Hold the stationary handles, step onto the lower pedal first, then the other, and start striding to wake up the machine.",
+        "Stand tall with your weight over your feet rather than leaning on the handles.",
+        "Push and pull the moving handles as you stride to work your upper body too.",
+        "Warm up at low resistance, then raise the resistance or incline to your planned effort.",
+        "Lower the resistance at the end to cool down, and wait for the pedals to stop before stepping off."
+      ],
+      "setup": [
+        "Wear athletic shoes.",
+        "Start at low resistance until the motion feels smooth."
+      ],
+      "cues": [
+        "Stand tall.",
+        "Keep your whole foot on the pedal.",
+        "Push and pull the handles evenly."
+      ],
+      "mistakes": [
+        "Leaning heavily on the handles.",
+        "Rising onto your toes instead of pressing through your whole foot."
+      ],
+      "safety": [
+        "Hold the handles when stepping on and off. Stop if you feel dizzy, chest pain or sharp pain."
+      ],
+      "breathing": [
+        "Breathe in a steady rhythm that matches your effort."
+      ],
+      "variations": {
+        "easier": [
+          "treadmill-walk"
+        ],
+        "harder": [
+          "treadmill-run"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "farmer-s-carry",
+    "content": {
+      "instructions": [
+        "Place a dumbbell on the floor beside each foot.",
+        "Bend at your hips and knees with a flat back, grip the middle of each handle and stand up tall.",
+        "Set your shoulders down and slightly back without squeezing them together, keep your arms straight at your sides and brace your core.",
+        "Walk forward with short, steady steps, keeping your torso upright and the weights still.",
+        "At the end, stop, then bend at your hips and knees with a flat back to set the weights down."
+      ],
+      "setup": [
+        "Clear a straight path before you start.",
+        "Choose weights you can grip for the whole walk."
+      ],
+      "cues": [
+        "Stand tall with your shoulders back.",
+        "Take short, steady steps.",
+        "Squeeze the handles hard."
+      ],
+      "mistakes": [
+        "Rounding your back to pick the weights up or set them down.",
+        "Leaning forward or letting your shoulders round forward as you walk."
+      ],
+      "safety": [
+        "Set the weights down under control rather than dropping them. Stop if you feel sharp pain in your back, shoulders or hands."
+      ],
+      "breathing": [
+        "Take short, steady breaths while keeping your core braced; do not hold your breath for the whole walk."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "suitcase-carry",
+          "dumbbell-overhead-carry"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "flutter-kicks",
+    "content": {
+      "instructions": [
+        "Lie on your back with your legs straight and your hands flat on the floor at your sides or tucked under your hips.",
+        "Brace your abs, press your lower back gently into the floor and lift both heels a few inches off the floor.",
+        "Raise one leg slightly while lowering the other, then switch, in small, quick alternating kicks.",
+        "Keep your legs long and your lower back down the whole time.",
+        "Lower both legs to the floor to finish the set."
+      ],
+      "setup": [
+        "Tuck your hands under your hips if your lower back starts to lift.",
+        "Kicking with your legs higher off the floor makes the exercise easier."
+      ],
+      "cues": [
+        "Keep your lower back pressed down.",
+        "Small, quick kicks.",
+        "Long legs with pointed toes."
+      ],
+      "mistakes": [
+        "Letting your lower back arch off the floor.",
+        "Making big, swinging kicks that lose control."
+      ],
+      "safety": [
+        "If your lower back arches or aches, raise your legs higher or bend your knees slightly. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe steadily throughout the set; do not hold your breath."
+      ],
+      "variations": {
+        "easier": [
+          "dead-bug"
+        ],
+        "harder": [
+          "hollow-body-hold"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "hanging-leg-raise",
+    "overrides": {
+      "contraindications": [
+        "shoulder",
+        "lower_back",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Grip a pull-up bar overhead with your hands about shoulder-width apart and hang with your arms straight.",
+        "Pull your shoulders slightly down away from your ears and let your body settle so you are not swinging.",
+        "Keeping your legs straight, raise them in front of you until they are at least level with your hips, curling your pelvis up at the top.",
+        "Lower your legs slowly until you are back in a still hang."
+      ],
+      "setup": [
+        "Use chalk or lifting straps if your grip gives out before your abs.",
+        "Start each rep from a still hang."
+      ],
+      "cues": [
+        "Curl your pelvis up; do not just swing your legs.",
+        "Keep your shoulders down, away from your ears.",
+        "Lower slowly to stop the swing."
+      ],
+      "mistakes": [
+        "Swinging or kicking to get your legs up.",
+        "Lifting your legs with an arched lower back instead of curling your pelvis up."
+      ],
+      "safety": [
+        "Step down onto a box or the floor carefully rather than dropping. Stop if you feel sharp pain in your shoulders or lower back."
+      ],
+      "breathing": [
+        "Exhale as you raise your legs, and inhale as you lower them."
+      ],
+      "variations": {
+        "easier": [
+          "hanging-knee-raise",
+          "captain-s-chair-leg-raise"
+        ],
+        "harder": [
+          "toes-to-bar"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "heel-touch",
+    "overrides": {
+      "contraindications": [
+        "neck",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on your back with your knees bent and your feet flat on the floor, slightly wider than hip-width apart.",
+        "Lift your head and shoulders a little off the floor and reach your arms down by your sides.",
+        "Bend sideways at your waist to reach your right hand toward your right heel.",
+        "Return to the center with your shoulders still lifted, then reach your left hand toward your left heel.",
+        "Keep alternating sides, then rest your head on the floor at the end of the set."
+      ],
+      "setup": [
+        "Use a mat for comfort.",
+        "Set your feet far enough from your hips that you have to reach to touch them."
+      ],
+      "cues": [
+        "Shorten your side to reach; do not twist.",
+        "Keep your shoulders lifted between reaches.",
+        "Keep your chin slightly tucked."
+      ],
+      "mistakes": [
+        "Dropping your head and shoulders to the floor between reaches.",
+        "Rushing so you rock side to side instead of bending at your waist."
+      ],
+      "safety": [
+        "Rest your head on the floor if your neck tires. Stop if you feel sharp pain in your neck or back."
+      ],
+      "breathing": [
+        "Exhale as you reach to each side, and inhale as you return to the center."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "bicycle-crunch"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "jackknife-sit-up",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "neck",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on your back with your legs straight and your arms extended on the floor behind your head.",
+        "Brace your abs and press your lower back toward the floor.",
+        "In one motion, lift your straight legs and your upper body, reaching your arms forward toward your shins.",
+        "Meet in the middle: your legs rise to about 45 degrees and your shoulder blades come off the floor as your hands reach past your knees.",
+        "Lower your arms, shoulders and legs back to the floor slowly and together."
+      ],
+      "setup": [
+        "Use a mat for comfort.",
+        "Bend your knees slightly, or stop your legs higher on the way down, if your lower back starts to arch off the floor."
+      ],
+      "cues": [
+        "Lift your arms and legs at the same time.",
+        "Reach with your hands, keeping your neck long.",
+        "Lower slowly rather than dropping."
+      ],
+      "mistakes": [
+        "Arching your lower back as your legs lower.",
+        "Jerking your head and arms up with momentum."
+      ],
+      "safety": [
+        "Stop if you feel sharp pain in your neck or back. Keep the movement slow and controlled."
+      ],
+      "breathing": [
+        "Exhale as you fold up, and inhale as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "sit-up"
+        ],
+        "harder": [
+          "v-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "leg-raise",
+    "content": {
+      "instructions": [
+        "Lie on your back with your legs straight and your hands flat at your sides or tucked under your hips.",
+        "Brace your abs and press your lower back gently into the floor.",
+        "Keeping your legs straight and together, lift them until they point toward the ceiling.",
+        "Lower them slowly toward the floor, stopping just before your lower back starts to arch or your heels touch down."
+      ],
+      "setup": [
+        "Use a mat for comfort.",
+        "Bend your knees slightly to make the exercise easier."
+      ],
+      "cues": [
+        "Keep your lower back pressed down.",
+        "Legs together and long.",
+        "Take longer to lower than to lift."
+      ],
+      "mistakes": [
+        "Letting your lower back arch as your legs drop toward the floor.",
+        "Dropping your legs quickly or swinging them up with momentum."
+      ],
+      "safety": [
+        "Only lower your legs as far as you can keep your lower back down. Stop if you feel sharp pain in your lower back."
+      ],
+      "breathing": [
+        "Exhale as you raise your legs, and inhale as you lower them."
+      ],
+      "variations": {
+        "easier": [
+          "reverse-crunch"
+        ],
+        "harder": [
+          "hanging-leg-raise"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "machine-ab-crunch",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Set a light weight, sit in the machine and adjust the seat so the pads or handles sit at your upper chest or shoulders.",
+        "Hook your feet under the foot pads if the machine has them and hold the handles.",
+        "Curl your torso forward and down, bringing your ribs toward your hips with your abs rather than your arms.",
+        "Pause briefly when your abs are fully tightened.",
+        "Return slowly to the start without letting the weight stack touch down."
+      ],
+      "setup": [
+        "Machines differ, so check the diagram on the machine for its setup.",
+        "Start light until you can feel your abs doing the work."
+      ],
+      "cues": [
+        "Bring your ribs toward your hips.",
+        "Let your hands just hold on; your abs do the work.",
+        "Control the weight on the way back."
+      ],
+      "mistakes": [
+        "Pulling with your arms or hips instead of curling with your abs.",
+        "Choosing a weight so heavy that you jerk it down."
+      ],
+      "safety": [
+        "Stop if you feel sharp pain in your back or neck."
+      ],
+      "breathing": [
+        "Exhale as you crunch down, and inhale as you return."
+      ],
+      "variations": {
+        "easier": [
+          "crunch"
+        ],
+        "harder": [
+          "cable-crunch"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "oblique-crunch",
+    "overrides": {
+      "contraindications": [
+        "neck",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on your right side with your hips stacked and your knees slightly bent.",
+        "Place your left fingertips lightly behind your head and rest your right arm across your waist or on the floor.",
+        "Squeeze your left side to lift your shoulder and upper body sideways off the floor, bringing your left ribs toward your left hip.",
+        "Pause briefly, then lower slowly back down.",
+        "Finish all your reps, then lie on your left side and repeat."
+      ],
+      "setup": [
+        "Use a mat for comfort.",
+        "Rest your bottom arm where it helps you stay balanced on your side; if your legs lift as you crunch, hook your feet under something sturdy."
+      ],
+      "cues": [
+        "Lift straight up to the side; do not roll forward or back.",
+        "Bring your top ribs toward your top hip.",
+        "Keep your top hand light on your head."
+      ],
+      "mistakes": [
+        "Rolling onto your back so it becomes a regular crunch.",
+        "Pulling your head up with your hand."
+      ],
+      "safety": [
+        "Stop if you feel sharp pain in your neck or back. Keep the movement slow and controlled."
+      ],
+      "breathing": [
+        "Exhale as you lift, and inhale as you lower."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "decline-oblique-crunch"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "recumbent-bike",
+    "content": {
+      "instructions": [
+        "Slide the seat so your knee stays slightly bent when the pedal is furthest from you.",
+        "Sit back against the backrest, place your feet on the pedals and tighten the straps.",
+        "Pedal at an easy resistance for a few minutes to warm up.",
+        "Raise the resistance or your pedaling speed to your planned effort.",
+        "Ease off for a few minutes at the end to cool down."
+      ],
+      "setup": [
+        "Hold the side handles lightly for stability.",
+        "Keep your back resting against the backrest."
+      ],
+      "cues": [
+        "Pedal in smooth circles.",
+        "Keep your back against the seat.",
+        "Keep your knees pointing forward."
+      ],
+      "mistakes": [
+        "Sitting so close that your knees bend sharply at the top of each stroke.",
+        "Letting your knees drift in or out as you pedal."
+      ],
+      "safety": [
+        "Stop if you feel dizzy, chest pain or sharp pain in your knees or hips."
+      ],
+      "breathing": [
+        "Breathe in a steady rhythm that matches your effort."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "stationary-bike"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "reverse-crunch",
+    "content": {
+      "instructions": [
+        "Lie on your back with your arms by your sides and your palms flat on the floor.",
+        "Lift your legs so your hips and knees are bent at right angles, with your thighs pointing straight up.",
+        "Use your abs to curl your hips off the floor, bringing your knees toward your chest.",
+        "Pause briefly, then lower your hips slowly until your thighs point straight up again."
+      ],
+      "setup": [
+        "Use a mat for comfort.",
+        "Keep your head and shoulders relaxed on the floor."
+      ],
+      "cues": [
+        "Curl your tailbone up off the floor.",
+        "Keep the bend in your knees the same throughout.",
+        "Lower slowly, one segment of your spine at a time."
+      ],
+      "mistakes": [
+        "Swinging your legs to throw your hips up.",
+        "Letting your feet drop toward the floor between reps so your lower back arches."
+      ],
+      "safety": [
+        "Stop if you feel sharp pain in your back. Keep the movement slow and controlled."
+      ],
+      "breathing": [
+        "Exhale as you curl your hips up, and inhale as you lower."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "leg-raise",
+          "hanging-knee-raise"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "rowing-machine",
+    "content": {
+      "instructions": [
+        "Strap your feet in so the strap crosses the widest part of your foot, and hold the handle with an overhand grip.",
+        "Start at the catch: knees bent with shins near vertical, arms straight and your torso leaning slightly forward from your hips.",
+        "Drive with your legs first, then swing your torso back slightly, then pull the handle to your lower ribs.",
+        "Return in reverse order: straighten your arms, lean forward from your hips, then bend your knees to slide forward.",
+        "Keep a smooth rhythm, taking longer to slide forward than to drive back."
+      ],
+      "setup": [
+        "Set the damper low to middle; a higher setting is not a better workout.",
+        "Adjust the foot stretchers so the strap sits over the widest part of your foot."
+      ],
+      "cues": [
+        "Legs, body, arms; then arms, body, legs.",
+        "Keep your back tall and hinge from your hips.",
+        "Push with your legs rather than pulling with your arms."
+      ],
+      "mistakes": [
+        "Pulling with your arms before your legs have pushed.",
+        "Rounding your lower back at the catch."
+      ],
+      "safety": [
+        "Keep your back tall rather than rounded. Stop if you feel sharp pain in your lower back."
+      ],
+      "breathing": [
+        "Exhale as you drive back, and inhale as you slide forward."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "running",
+    "content": {
+      "instructions": [
+        "Warm up with a few minutes of brisk walking or easy jogging.",
+        "Run tall with a slight forward lean from your ankles, looking ahead.",
+        "Land with your feet close to under your hips, not reaching far out in front, and take light, quick steps.",
+        "Swing your arms from your shoulders with relaxed hands and elbows bent.",
+        "Finish by slowing to a walk for a few minutes to cool down."
+      ],
+      "setup": [
+        "Wear running shoes that fit well.",
+        "Choose a route with good footing and lighting."
+      ],
+      "cues": [
+        "Run tall and look ahead.",
+        "Take quick, light steps under your hips.",
+        "Keep your shoulders and hands relaxed."
+      ],
+      "mistakes": [
+        "Overstriding, so your foot lands far in front of you on your heel.",
+        "Starting too fast and fading early."
+      ],
+      "safety": [
+        "Build up your running time gradually. Stop if you feel dizzy, chest pain or sharp pain in your joints."
+      ],
+      "breathing": [
+        "Breathe in a steady rhythm; at an easy pace you should be able to speak in short sentences."
+      ],
+      "variations": {
+        "easier": [
+          "walking"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "scissor-kick",
+    "content": {
+      "instructions": [
+        "Lie on your back with your legs straight and your arms on the floor at your sides, palms down.",
+        "Brace your abs, press your lower back gently into the floor and lift both heels a few inches off the floor.",
+        "Raise one leg toward the ceiling while the other stays hovering just above the floor.",
+        "Switch legs in a slow, controlled scissor motion, lowering the top leg as the bottom leg rises.",
+        "Keep alternating, then lower both legs to the floor to finish."
+      ],
+      "setup": [
+        "Tuck your hands under your hips if your lower back starts to lift.",
+        "Bend your knees slightly to make the exercise easier."
+      ],
+      "cues": [
+        "Keep your lower back pressed down.",
+        "Long legs with pointed toes.",
+        "Move slowly through the full range."
+      ],
+      "mistakes": [
+        "Arching your lower back as the low leg drops.",
+        "Resting the low leg on the floor between switches."
+      ],
+      "safety": [
+        "If your lower back arches or aches, keep your legs higher or bend your knees slightly. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe steadily throughout the set; do not hold your breath."
+      ],
+      "variations": {
+        "easier": [
+          "dead-bug"
+        ],
+        "harder": [
+          "hollow-body-hold"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "sit-up",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "neck",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on your back with your knees bent and your feet flat, hooked under something sturdy or held by a partner if needed.",
+        "Cross your arms over your chest or rest your fingertips lightly at the sides of your head.",
+        "Tuck your chin slightly and curl your head and shoulders up first, then keep rising until your torso is upright.",
+        "Lower yourself slowly, rolling down until your shoulders touch the floor."
+      ],
+      "setup": [
+        "Use a mat for comfort.",
+        "Anchoring your feet makes the exercise easier."
+      ],
+      "cues": [
+        "Curl up one segment at a time.",
+        "Keep your chin slightly tucked.",
+        "Control the lowering all the way down."
+      ],
+      "mistakes": [
+        "Interlocking your fingers behind your head and yanking on your neck.",
+        "Bouncing off the floor to use momentum."
+      ],
+      "safety": [
+        "Stop if you feel sharp pain in your lower back or neck. Keep the movement slow and controlled."
+      ],
+      "breathing": [
+        "Exhale as you sit up, and inhale as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "crunch"
+        ],
+        "harder": [
+          "decline-sit-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "ski-erg",
+    "overrides": {
+      "secondary_muscle_groups": [
+        "abs",
+        "upper_back",
+        "glutes",
+        "hamstrings"
+      ],
+      "contraindications": [
+        "lower_back"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Stand facing the machine with your feet hip-width apart and grip a handle in each hand, arms reaching up in front of you.",
+        "Brace your core and start the pull by driving the handles down with your lats, elbows slightly bent and staying high.",
+        "As your hands pass your face, hinge at your hips and bend your knees slightly while you keep pulling.",
+        "Finish with your hands past your thighs, hips back and back flat.",
+        "Stand back up as you let your arms rise, then reach tall for the next stroke."
+      ],
+      "setup": [
+        "Stand about a foot back from the machine so the handles are slightly in front of you when you reach up.",
+        "Set the damper low to middle; a higher setting is not a better workout."
+      ],
+      "cues": [
+        "Pull with your lats and core, not just your arms.",
+        "Hinge at your hips with a flat back.",
+        "Reach tall at the top of each stroke."
+      ],
+      "mistakes": [
+        "Squatting deep instead of hinging at your hips.",
+        "Rounding your lower back as you pull down."
+      ],
+      "safety": [
+        "Keep your back flat as you hinge. Stop if you feel sharp pain in your back or shoulders."
+      ],
+      "breathing": [
+        "Exhale as you pull down, and inhale as you rise."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "stair-climber",
+    "content": {
+      "instructions": [
+        "Hold the handrails, step onto the stairs and start at a slow speed.",
+        "Stand tall with your hands resting lightly on the rails for balance only.",
+        "Step with your whole foot on each stair and push through your heel and midfoot.",
+        "Raise the speed to your planned effort and keep a steady rhythm.",
+        "Slow down at the end to cool down, and wait for the steps to stop before stepping off."
+      ],
+      "setup": [
+        "Wear athletic shoes.",
+        "Start at a slow speed until the rhythm feels comfortable."
+      ],
+      "cues": [
+        "Stand tall; do not lean on the rails.",
+        "Put your whole foot on each step.",
+        "Keep a steady rhythm."
+      ],
+      "mistakes": [
+        "Leaning on the rails and holding up your body weight with your arms.",
+        "Stepping only on your toes."
+      ],
+      "safety": [
+        "Hold the rails when stepping on and off. Stop if you feel dizzy, chest pain or sharp pain in your knees or hips."
+      ],
+      "breathing": [
+        "Breathe in a steady rhythm that matches your effort."
+      ],
+      "variations": {
+        "easier": [
+          "treadmill-walk"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "stationary-bike",
+    "content": {
+      "instructions": [
+        "Adjust the seat height so your knee stays slightly bent when the pedal is at its lowest point.",
+        "Sit down, place the balls of your feet on the pedals and tighten the straps or clip in.",
+        "Pedal at an easy resistance for a few minutes to warm up.",
+        "Raise the resistance or your pedaling speed to your planned effort, keeping your hips steady on the seat.",
+        "Ease off for a few minutes at the end to cool down."
+      ],
+      "setup": [
+        "Set the handlebars at a height that lets you sit tall with relaxed shoulders.",
+        "Standing beside the bike, set the seat level with the top of your hip bone as a starting point."
+      ],
+      "cues": [
+        "Pedal in smooth circles.",
+        "Keep your hips steady on the seat.",
+        "Relax your shoulders and hold the bars lightly."
+      ],
+      "mistakes": [
+        "Setting the seat so low that your knees bend sharply at the top of each stroke.",
+        "Spinning very fast with almost no resistance so you bounce in the seat."
+      ],
+      "safety": [
+        "Stop if you feel dizzy, chest pain or sharp pain in your knees or hips."
+      ],
+      "breathing": [
+        "Breathe in a steady rhythm that matches your effort."
+      ],
+      "variations": {
+        "easier": [
+          "recumbent-bike"
+        ],
+        "harder": [
+          "assault-bike"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "suitcase-carry",
+    "overrides": {
+      "secondary_muscle_groups": [
+        "traps",
+        "abs",
+        "glutes",
+        "abductors"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Place one dumbbell on the floor beside one foot.",
+        "Bend at your hips and knees with a flat back, grip the middle of the handle and stand up tall.",
+        "Brace your core and keep your shoulders level, without leaning toward or away from the weight.",
+        "Walk forward with short, steady steps, keeping your torso upright.",
+        "Set the weight down with a flat back, switch hands and repeat on the other side."
+      ],
+      "setup": [
+        "Clear a straight path before you start.",
+        "Start lighter than you would for a farmer's carry."
+      ],
+      "cues": [
+        "Keep your shoulders level.",
+        "Stand tall, as if a string pulls up from your head.",
+        "Squeeze the handle hard."
+      ],
+      "mistakes": [
+        "Leaning toward the weight or away from it.",
+        "Shrugging the shoulder that holds the weight."
+      ],
+      "safety": [
+        "Set the weight down under control rather than dropping it. Stop if you feel sharp pain in your back, shoulder or hand."
+      ],
+      "breathing": [
+        "Take short, steady breaths while keeping your core braced; do not hold your breath for the whole walk."
+      ],
+      "variations": {
+        "easier": [
+          "farmer-s-carry"
+        ],
+        "harder": [
+          "dumbbell-overhead-carry"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "toes-to-bar",
+    "overrides": {
+      "contraindications": [
+        "shoulder",
+        "lower_back",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Hang from a pull-up bar with your hands just outside shoulder-width and your arms straight.",
+        "Press the bar slightly down toward your hips to set your shoulders, and brace your abs.",
+        "Raise your legs as straight as you can, curling your hips up until your toes touch the bar between your hands.",
+        "Lower your legs slowly back to a still hang, controlling the swing before the next rep."
+      ],
+      "setup": [
+        "Build up to strict hanging leg raises before you try this.",
+        "Use chalk if your grip slips."
+      ],
+      "cues": [
+        "Press the bar down with straight arms.",
+        "Curl your hips up toward the bar.",
+        "Lower slowly to kill the swing."
+      ],
+      "mistakes": [
+        "Using a big, uncontrolled swing to get your feet up.",
+        "Bending your knees so far that it becomes a knee raise."
+      ],
+      "safety": [
+        "Step down carefully rather than dropping from the bar. Stop if you feel sharp pain in your shoulders or lower back."
+      ],
+      "breathing": [
+        "Exhale as you raise your legs, and inhale as you lower them."
+      ],
+      "variations": {
+        "easier": [
+          "hanging-leg-raise"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "treadmill-run",
+    "content": {
+      "instructions": [
+        "Stand on the side rails, clip on the safety key and start the belt at a slow walking speed before stepping on.",
+        "Warm up with a few minutes of easy walking or jogging before you raise the speed.",
+        "Run tall, landing with your feet close to under your hips and taking light, quick steps.",
+        "Swing your arms naturally from your shoulders and look ahead rather than down at your feet.",
+        "Lower the speed gradually to cool down, then stop the belt before stepping off."
+      ],
+      "setup": [
+        "Clip the safety key to your clothing.",
+        "Wear running shoes and run in the middle of the belt, not at the very front or drifting toward the back."
+      ],
+      "cues": [
+        "Run tall and look ahead.",
+        "Take quick, light steps under your hips.",
+        "Keep your shoulders and hands relaxed."
+      ],
+      "mistakes": [
+        "Holding the handrails while you run.",
+        "Overstriding, so your foot lands far in front of you on your heel."
+      ],
+      "safety": [
+        "Use the safety key so the belt stops if you slip. Stop if you feel dizzy, short of breath beyond your normal effort, chest pain or sharp pain in your joints."
+      ],
+      "breathing": [
+        "Breathe in a steady rhythm; at an easy pace you should be able to speak in short sentences."
+      ],
+      "variations": {
+        "easier": [
+          "treadmill-walk"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "v-up",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "neck",
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on your back with your legs straight and your arms extended on the floor behind your head.",
+        "Brace your abs and press your lower back toward the floor.",
+        "In one motion, lift your straight legs and your upper body, reaching your hands toward your toes so your body forms a V.",
+        "Balance briefly on your sit bones at the top, with your back long rather than rounded hard.",
+        "Lower your arms and legs slowly together back to the floor."
+      ],
+      "setup": [
+        "Use a mat for comfort.",
+        "Bend your knees slightly if you cannot reach your toes with straight legs."
+      ],
+      "cues": [
+        "Lift your arms and legs at the same time.",
+        "Reach for your toes, not your knees.",
+        "Lower slowly rather than dropping."
+      ],
+      "mistakes": [
+        "Arching your lower back as your legs lower.",
+        "Throwing your arms forward to jerk your body up."
+      ],
+      "safety": [
+        "Stop if you feel sharp pain in your neck or back. Keep the movement slow and controlled."
+      ],
+      "breathing": [
+        "Exhale as you fold up, and inhale as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "jackknife-sit-up"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "walking",
+    "content": {
+      "instructions": [
+        "Stand tall with your head up, shoulders relaxed and eyes looking ahead.",
+        "Step forward so your heel lands first, then roll through your foot and push off from your toes.",
+        "Swing your arms naturally, with each arm moving forward along with the opposite leg.",
+        "Start at an easy pace for a few minutes, then pick up to a brisk pace where you breathe harder but can still talk.",
+        "Slow down for the last few minutes to cool down."
+      ],
+      "setup": [
+        "Wear comfortable, supportive shoes.",
+        "Choose a route with good footing and lighting."
+      ],
+      "cues": [
+        "Stand tall and look ahead.",
+        "Roll from heel to toe.",
+        "Take quicker steps to go faster, not longer ones."
+      ],
+      "mistakes": [
+        "Slouching or looking down at your phone or feet.",
+        "Overstriding with long reaching steps."
+      ],
+      "safety": [
+        "Stop if you feel dizzy, chest pain or sharp pain in your joints."
+      ],
+      "breathing": [
+        "Breathe naturally; at a brisk pace you should still be able to talk."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "running"
+        ]
+      }
+    },
+    "content_reviewed": false
+  }
+]

@@ -3,9 +3,10 @@ import { z } from 'zod';
 
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { ExerciseService } from '@/lib/services/exercise-service';
+import { createAdminSupabase } from '@/lib/supabase-admin';
 import { parseLenient, validationMessage } from '@/lib/validation/lenient-parse';
 import { trackingTypeEnum } from '@/lib/validators/exercise-nested';
-import { createAdminSupabase } from '@/lib/supabase-admin';
+import { clientHasWorkouts, downgradeTrackingTypes } from '@/lib/workouts/legacy-compat';
 
 const createCustomSchema = z.object({
   name: z.string().min(1).max(120),
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
 
     const response = NextResponse.json({
       success: true,
-      data: result.data,
+      data: downgradeTrackingTypes(result.data, clientHasWorkouts(request.headers)),
       meta: { count: result.data.length, limit, requestTime: Date.now() - startTime },
       error: null,
     });
@@ -105,7 +106,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: result.data,
+      data: downgradeTrackingTypes(result.data, clientHasWorkouts(request.headers)),
       meta: { requestTime: Date.now() - startTime },
       error: null,
     });

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { aiConsentFail } from '@/lib/consents/http';
 import { parseFitzyContext } from '@/lib/fitzy/context';
 import { fitzyUpgradeEnvelope } from '@/lib/fitzy/http';
+import { hasClientFeature } from '@/lib/integrity/contract';
 import { checkIntegrity } from '@/lib/integrity/enforcement';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { declaresRewarded, rewardContext } from '@/lib/rewards/http';
@@ -17,6 +18,7 @@ import { UpgradeRequiredError } from '@/lib/services/usage-service';
 import type { FitzyChatResponse } from '@/lib/types/fitzy';
 import { runAfterResponse } from '@/lib/utils/after-response';
 import { safeParseLenient } from '@/lib/validation/lenient-parse';
+import { WORKOUTS_CLIENT_FEATURE } from '@/lib/workouts/types';
 
 /**
  * POST /api/mobile/fitzy/chat
@@ -95,6 +97,8 @@ export async function POST(request: NextRequest) {
       // Only when set, so normal chat calls the service exactly as before.
       ...(parseFitzyContext(context) ? { context: parseFitzyContext(context) } : {}),
       assertAiConsent: () => ConsentService.assertUserAi(user.id, request, 'fitzy_chat'),
+      // Workout actions only for clients declaring workouts@1 (WORKOUTS_SPEC §3.12.9).
+      ...(hasClientFeature(request.headers.get('x-client-features'), WORKOUTS_CLIENT_FEATURE) ? { workoutActions: true } : {}),
     });
 
     return NextResponse.json({

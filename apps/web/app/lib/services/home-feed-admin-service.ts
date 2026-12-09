@@ -451,6 +451,7 @@ export class HomeFeedAdminService {
       now,
       wantChat: support.has('circle_chat'),
       wantProfileCompletion: support.has('profile_completion'),
+      wantWorkoutToday: support.has('workout_today'),
     });
     if (!feedEnabled) {
       // Kill switch: production serves the static default (no context, no rules) — so does the preview.

@@ -367,6 +367,14 @@ export const REMOTE_CONFIG_REGISTRY = {
     unit: 'days',
     description: 'Pro days granted to each winner of a finished circle round (0 = off). Extends running free Pro; skipped for subscribers and trials (they keep the badge only).',
   },
+  workouts_free_plan_limit: {
+    type: 'int',
+    default: 3,
+    min: 1,
+    max: 50,
+    unit: 'saved plans',
+    description: 'Saved (non-archived) workout plans a free user may keep (docs/WORKOUTS_SPEC.md §10.1). Pro (workouts_unlimited_plans) is unlimited.',
+  },
 } as const satisfies Record<string, RemoteConfigKeyDef>;
 
 /**

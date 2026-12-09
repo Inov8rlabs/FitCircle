@@ -40,6 +40,12 @@ export type AiFeature =
   | 'fitzy_push'
   | 'nutrition_coach'
   | 'body_comp'
+  // Workouts (docs/WORKOUTS_SPEC.md §8.1)
+  | 'workout_plan'
+  | 'workout_plan_edit'
+  | 'workout_note'
+  | 'workout_explain'
+  | 'workout_recap_note'
   | 'eval';
 
 export interface AiUsageContext {

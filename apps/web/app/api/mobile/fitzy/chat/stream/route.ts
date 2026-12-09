@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { parseFitzyContext } from '@/lib/fitzy/context';
 import { describeFitzyError, fitzyFail, readJson } from '@/lib/fitzy/http';
+import { hasClientFeature } from '@/lib/integrity/contract';
 import { checkIntegrity } from '@/lib/integrity/enforcement';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { declaresRewarded, rewardContext } from '@/lib/rewards/http';
@@ -14,6 +15,7 @@ import { RewardedProService } from '@/lib/services/rewarded-pro-service';
 import { UpgradeRequiredError } from '@/lib/services/usage-service';
 import { runAfterResponse } from '@/lib/utils/after-response';
 import { safeParseLenient } from '@/lib/validation/lenient-parse';
+import { WORKOUTS_CLIENT_FEATURE } from '@/lib/workouts/types';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -117,6 +119,8 @@ export async function POST(request: NextRequest) {
             timezone: request.headers.get('x-client-timezone'),
             ...(parseFitzyContext(body.context) ? { context: parseFitzyContext(body.context) } : {}),
             assertAiConsent: () => ConsentService.assertUserAi(user.id, request, 'fitzy_chat'),
+            // Workout actions only for clients declaring workouts@1 (WORKOUTS_SPEC §3.12.9).
+            ...(hasClientFeature(request.headers.get('x-client-features'), WORKOUTS_CLIENT_FEATURE) ? { workoutActions: true } : {}),
           },
           (e: FitzyStreamEvent) => write(frame(e.event, e.data)),
           request.signal

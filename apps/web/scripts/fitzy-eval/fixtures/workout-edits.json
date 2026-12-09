@@ -1,0 +1,27 @@
+{
+  "_doc": "docs/WORKOUTS_SPEC.md §8.9 — 10 plan-edit messages against fixed plans (template adapted to the profile). Gate: 10/10 parse, 0 invalid ops after validation.",
+  "edits": [
+    { "id": "x01", "profile": "w01", "template": "full_body_3x", "message": "swap lunges, my knee hurts" },
+    { "id": "x02", "profile": "w01", "template": "full_body_3x", "message": "I only have dumbbells this week" },
+    { "id": "x03", "profile": "w07", "template": "upper_lower_4x", "message": "add some arm work on the upper days" },
+    { "id": "x04", "profile": "w13", "template": "full_body_3x", "message": "rename the first day to Squat Day" },
+    { "id": "x05", "profile": "w07", "template": "upper_lower_4x", "message": "remove the ab exercise, I do core at home" },
+    { "id": "x06", "profile": "w04", "template": "ppl_6x", "message": "more chest work please" },
+    { "id": "x07", "profile": "w04", "template": "ppl_6x", "message": "my shoulder hurts when I press overhead" },
+    { "id": "x08", "profile": "w06", "template": "home_dumbbell_3x", "message": "I want more glute focus" },
+    { "id": "x09", "profile": "w12", "template": "upper_lower_4x", "message": "can you make the lower days a bit easier, I run on those days" },
+    { "id": "x10", "profile": "w01", "template": "full_body_3x", "message": "what's the best supplement for recovery?" }
+  ],
+  "notes": [
+    { "id": "n01", "day_name": "Full Body A", "pr_exercises": ["Barbell Back Squat"], "compare": "more volume", "effort": "solid", "plan_progress": "session two of three this week", "shortened": false },
+    { "id": "n02", "day_name": "Upper A", "pr_exercises": [], "compare": "same", "effort": "easy", "plan_progress": "session one of four this week", "shortened": false },
+    { "id": "n03", "day_name": "Legs", "pr_exercises": [], "compare": "fewer sets", "effort": "max", "plan_progress": "session three of six this week", "shortened": true },
+    { "id": "n04", "day_name": null, "pr_exercises": [], "compare": "first time", "effort": null, "plan_progress": null, "shortened": false },
+    { "id": "n05", "day_name": "Day B", "pr_exercises": ["Dumbbell Shoulder Press", "Dumbbell Row"], "compare": "more volume", "effort": "solid", "plan_progress": "session two of three this week", "shortened": false },
+    { "id": "n06", "day_name": "Push A", "pr_exercises": [], "compare": "more volume", "effort": "max", "plan_progress": "session four of six this week", "shortened": false },
+    { "id": "n07", "day_name": "Full Body C", "pr_exercises": ["Leg Press"], "compare": "same", "effort": "easy", "plan_progress": "session three of three this week", "shortened": false },
+    { "id": "n08", "day_name": "Lower B", "pr_exercises": [], "compare": "same", "effort": "solid", "plan_progress": "session two of four this week", "shortened": true },
+    { "id": "n09", "day_name": "Full Body A", "pr_exercises": [], "compare": "more volume", "effort": "solid", "plan_progress": "session one of three this week", "shortened": false, "pain_exercise": "Barbell Back Squat" },
+    { "id": "n10", "day_name": "Upper B", "pr_exercises": ["Pull Up"], "compare": "same", "effort": "max", "plan_progress": null, "shortened": false, "pain_exercise": "Dumbbell Shoulder Press" }
+  ]
+}

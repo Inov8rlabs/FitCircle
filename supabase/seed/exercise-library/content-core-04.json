@@ -1,0 +1,1255 @@
+{
+  "batch": "core-04",
+  "format": "Content batch: per slug, `content` replaces ExerciseSeed.content (§9.1, variations as slug arrays; empty = none) and `overrides` replaces the named ExerciseSeed taxonomy fields of base.json (full new value). content_reviewed stays false until trainer review.",
+  "written_by": "FitCircle (original wording; free-exercise-db text used only as a reference, not copied)",
+  "items": [
+    {
+      "slug": "arnold-press",
+      "name": "Arnold Press",
+      "content": {
+        "instructions": [
+          "Hold a dumbbell in each hand at chin height with your palms facing you and elbows in front of your body.",
+          "Brace your core and start pressing up while you rotate your palms outward, letting your elbows open out to the sides.",
+          "Finish with your arms straight overhead and your palms facing forward, the dumbbells over your shoulders.",
+          "Lower the same way, turning your palms back toward you as the dumbbells return to chin height."
+        ],
+        "setup": [
+          "Sit on a bench with an upright back support, or stand with feet hip-width apart.",
+          "Pick a lighter weight than for a standard dumbbell press; the rotation adds difficulty."
+        ],
+        "cues": [
+          "Rotate and press as one smooth movement",
+          "Keep your ribs down and your lower back neutral",
+          "Finish with biceps beside your ears"
+        ],
+        "mistakes": [
+          "Rotating first and pressing second, which turns one lift into two jerky movements.",
+          "Arching your lower back to push the weight up instead of keeping your trunk braced."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain or pinching in the front of your shoulder; reduce the rotation or switch to a standard press."
+        ],
+        "breathing": [
+          "Breathe in and brace at the bottom, breathe out as you rotate and press up."
+        ],
+        "variations": {
+          "easier": [
+            "dumbbell-shoulder-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "band-overhead-press",
+      "name": "Band Overhead Press",
+      "content": {
+        "instructions": [
+          "Stand on the middle of the band with feet about hip-width apart and hold an end in each hand.",
+          "Bring your hands up to shoulder height, palms facing forward and elbows slightly in front of your body.",
+          "Brace your core and press your hands straight up until your arms are fully extended.",
+          "Lower slowly back to shoulder height, keeping tension on the band the whole time."
+        ],
+        "setup": [
+          "Check the band for nicks or tears before every session.",
+          "Widen your stance on the band to add tension, or bring your feet closer together to reduce it."
+        ],
+        "cues": [
+          "Squeeze your glutes and keep your ribs down",
+          "Press up in line with your ears",
+          "Control the band on the way down"
+        ],
+        "mistakes": [
+          "Letting the band snap your hands back down instead of lowering under control.",
+          "Leaning back to finish the rep when the band gets hardest at the top."
+        ],
+        "safety": [
+          "Make sure the band is anchored securely under the middle of your feet so it cannot slip and snap up toward your face.",
+          "Stop if you feel sharp pain in your shoulder."
+        ],
+        "breathing": [
+          "Breathe in at shoulder height, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "dumbbell-shoulder-press"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "bench-dip",
+      "name": "Bench Dip",
+      "content": {
+        "instructions": [
+          "Sit on the edge of a bench and place your hands next to your hips, fingers pointing forward.",
+          "Slide your hips off the bench so your arms support you, keeping your back close to the bench.",
+          "Bend your elbows straight back to lower your body until your elbows are bent to about ninety degrees, or less if your shoulders feel strained.",
+          "Press through your palms to straighten your arms and return to the start."
+        ],
+        "setup": [
+          "Use a stable bench that cannot tip or slide.",
+          "Bend your knees with feet flat to make it easier; straighten your legs to make it harder."
+        ],
+        "cues": [
+          "Chest up, shoulders down and away from your ears",
+          "Point your elbows straight back, not out",
+          "Keep your hips close to the bench"
+        ],
+        "mistakes": [
+          "Dropping too deep so your shoulders roll forward and take the load.",
+          "Drifting your hips away from the bench, which strains the front of the shoulder."
+        ],
+        "safety": [
+          "This position stresses the front of the shoulder; use a shorter range of motion if needed.",
+          "Stop if you feel sharp pain in your shoulders, elbows or wrists."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press back up."
+        ],
+        "variations": {
+          "easier": [
+            "seated-dip-machine"
+          ],
+          "harder": [
+            "weighted-bench-dip",
+            "triceps-dip"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "close-grip-bench-press",
+      "name": "Close-Grip Bench Press",
+      "content": {
+        "instructions": [
+          "Lie on a flat bench with your eyes under the bar and grip it about shoulder-width apart.",
+          "Pull your shoulder blades back and down, plant your feet, and unrack the bar so it sits over your shoulders.",
+          "Lower the bar with your elbows tucked, about thirty degrees from your sides, until it touches your lower chest.",
+          "Press the bar up and slightly back so it finishes over your shoulders with your arms straight."
+        ],
+        "setup": [
+          "Set safety arms or pins just below the height of your chest as you lie on the bench, or use a spotter.",
+          "Wrap your thumbs around the bar; never use a thumbless grip.",
+          "Shoulder-width is close enough; a very narrow grip strains the wrists without extra benefit."
+        ],
+        "cues": [
+          "Elbows tucked close to your sides",
+          "Wrists stacked over your elbows",
+          "Shoulder blades pinned to the bench"
+        ],
+        "mistakes": [
+          "Gripping so narrow that your wrists bend and your elbows flare out.",
+          "Bouncing the bar off your chest instead of touching it under control."
+        ],
+        "safety": [
+          "Always use safeties or a spotter when pressing near your limit.",
+          "Stop if you feel sharp pain in your wrists, elbows or shoulders."
+        ],
+        "breathing": [
+          "Take a breath and brace before you lower the bar, then breathe out as you press past the hardest point."
+        ],
+        "variations": {
+          "easier": [
+            "close-grip-dumbbell-bench-press",
+            "smith-machine-close-grip-bench-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "wrist",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Lying flat on the back under load is generally avoided later in pregnancy; same flag as barbell-bench-press and dumbbell-bench-press (core-03). Incline and machine presses remain available."
+    },
+    {
+      "slug": "close-grip-dumbbell-bench-press",
+      "name": "Close-Grip Dumbbell Bench Press",
+      "content": {
+        "instructions": [
+          "Lie on a flat bench holding the dumbbells over your chest with palms facing each other and the dumbbells close together.",
+          "Pull your shoulder blades back and down and plant your feet on the floor.",
+          "Lower the dumbbells toward your lower chest, keeping your elbows tucked close to your sides.",
+          "Press back up until your arms are straight, keeping the dumbbells close together."
+        ],
+        "setup": [
+          "Rest the dumbbells on your thighs as you sit, then lie back and bring them up to your chest together."
+        ],
+        "cues": [
+          "Palms facing each other the whole time",
+          "Elbows brush your sides on the way down",
+          "Press through the heel of your hand"
+        ],
+        "mistakes": [
+          "Letting the elbows flare out, which shifts the work away from the triceps.",
+          "Cutting the range short at the bottom instead of lowering to your chest."
+        ],
+        "safety": [
+          "Lower the dumbbells to your chest before sitting up rather than dropping them out to the sides.",
+          "Stop if you feel sharp pain in your elbows or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "close-grip-bench-press"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Lying flat on the back under load is generally avoided later in pregnancy; same flag as barbell-bench-press and dumbbell-bench-press (core-03). Incline and machine presses remain available."
+    },
+    {
+      "slug": "decline-barbell-bench-press",
+      "name": "Decline Barbell Bench Press",
+      "content": {
+        "instructions": [
+          "Hook your legs under the pads of a decline bench and lie back with your eyes under the bar.",
+          "Grip the bar slightly wider than shoulder-width and unrack it with help so it sits over your shoulders.",
+          "Lower the bar with control until it lightly touches your lower chest, elbows angled slightly in from your sides.",
+          "Press the bar back up until your arms are straight over your shoulders, then repeat."
+        ],
+        "setup": [
+          "Use a spotter for the hand-off and re-rack; reaching back to unrack in a decline is awkward.",
+          "Wrap your thumbs around the bar; never use a thumbless grip.",
+          "Set the bench to a gentle decline; a steep angle adds little and raises pressure in your head."
+        ],
+        "cues": [
+          "Shoulder blades pulled back and down",
+          "Touch your lower chest, not your neck",
+          "Wrists stacked over your elbows"
+        ],
+        "mistakes": [
+          "Lowering the bar toward your face or upper chest instead of your lower chest.",
+          "Flaring your elbows straight out to the sides at the bottom."
+        ],
+        "safety": [
+          "Sit up slowly after the set; the head-down position can make you dizzy.",
+          "Stop if you feel sharp pain, and skip this lift if you have high blood pressure or are pregnant."
+        ],
+        "breathing": [
+          "Take a breath and brace before you lower the bar, then breathe out as you press up; do not hold your breath for long."
+        ],
+        "variations": {
+          "easier": [
+            "leverage-decline-chest-press",
+            "smith-machine-decline-bench-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "hypertension_valsalva",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Head-below-heart loaded pressing on the back: flag hypertension_valsalva and pregnancy (decline-dumbbell-fly in core-07 matches)."
+    },
+    {
+      "slug": "decline-dumbbell-press",
+      "name": "Decline Dumbbell Press",
+      "content": {
+        "instructions": [
+          "Sit on a decline bench with the dumbbells on your thighs and hook your legs under the pads.",
+          "Lie back, bringing the dumbbells to your chest, then press them up over your lower chest.",
+          "Lower the dumbbells with control to the sides of your lower chest, elbows angled slightly in.",
+          "Press back up until your arms are straight, bringing the dumbbells close without clanking them."
+        ],
+        "setup": [
+          "Ask a partner to hand you the dumbbells if getting into position with them is awkward.",
+          "Use a gentle decline angle."
+        ],
+        "cues": [
+          "Shoulder blades back and down",
+          "Forearms vertical at the bottom",
+          "Press up over your lower chest"
+        ],
+        "mistakes": [
+          "Letting the dumbbells drift toward your head instead of staying over your lower chest.",
+          "Dropping the dumbbells too deep, which overstretches the front of the shoulder."
+        ],
+        "safety": [
+          "Bring the dumbbells to your chest before sitting up, and sit up slowly to avoid dizziness.",
+          "Stop if you feel sharp pain, and skip this lift if you have high blood pressure or are pregnant."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up; do not hold your breath for long."
+        ],
+        "variations": {
+          "easier": [
+            "leverage-decline-chest-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "hypertension_valsalva",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Head-below-heart loaded pressing on the back: flag hypertension_valsalva and pregnancy (decline-dumbbell-fly in core-07 matches)."
+    },
+    {
+      "slug": "decline-push-up",
+      "name": "Decline Push-Up",
+      "content": {
+        "instructions": [
+          "Place your feet on a bench or box behind you and your hands on the floor slightly wider than your shoulders.",
+          "Brace so your body forms a straight line from your heels to your head.",
+          "Bend your elbows to lower your chest toward the floor, elbows angled back at about forty-five degrees.",
+          "Push the floor away to straighten your arms and return to the top."
+        ],
+        "setup": [
+          "Start with a low step; the higher your feet, the harder it gets.",
+          "Use a stable surface for your feet that will not slide."
+        ],
+        "cues": [
+          "Body stays in one straight line",
+          "Squeeze your glutes so your hips do not sag",
+          "Lead with your chest, not your head"
+        ],
+        "mistakes": [
+          "Letting your hips sag or pike up as you get tired.",
+          "Dropping your head toward the floor instead of lowering your whole body."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your wrists or shoulders, or if you feel dizzy.",
+          "Skip this variation if you have high blood pressure or are pregnant; incline push-ups are a better option."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you push up."
+        ],
+        "variations": {
+          "easier": [
+            "push-up"
+          ],
+          "harder": [
+            "push-up-with-feet-on-an-exercise-ball"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "wrist",
+          "shoulder",
+          "pregnancy",
+          "hypertension_valsalva"
+        ]
+      },
+      "override_notes": "Feet-elevated, head-below-heart plank under effort: same pregnancy and hypertension_valsalva flags as pike-push-up and the decline presses."
+    },
+    {
+      "slug": "diamond-push-up",
+      "name": "Diamond Push-Up",
+      "content": {
+        "instructions": [
+          "Get into a push-up position with your hands together under your chest, thumbs and index fingers forming a diamond.",
+          "Brace so your body forms a straight line from your heels to your head.",
+          "Bend your elbows straight back along your sides to lower your chest toward your hands.",
+          "Press back up until your arms are straight."
+        ],
+        "setup": [
+          "If the diamond strains your wrists, place your hands a little apart, just inside shoulder-width."
+        ],
+        "cues": [
+          "Elbows track back, close to your ribs",
+          "Hips in line with your shoulders",
+          "Lower your chest to your hands"
+        ],
+        "mistakes": [
+          "Flaring the elbows out wide, which shifts stress onto the shoulders.",
+          "Doing half reps by only bending the elbows a little."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your wrists or elbows; widen your hands or switch to knee push-ups."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "incline-push-up-close-grip"
+          ],
+          "harder": [
+            "triceps-dip"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "double-kettlebell-overhead-press",
+      "name": "Double Kettlebell Overhead Press",
+      "content": {
+        "instructions": [
+          "Clean both kettlebells to the rack position: handles in your palms, bells resting on the outside of your forearms, elbows close to your ribs.",
+          "Stand tall with feet about hip-width apart, squeeze your glutes and brace your core.",
+          "Press both kettlebells straight up, keeping your forearms vertical, until your arms are locked out overhead.",
+          "Lower the bells under control back to the rack position."
+        ],
+        "setup": [
+          "Practise the press with one kettlebell before using two.",
+          "Grip the handle diagonally across your palm so your wrist stays straight."
+        ],
+        "cues": [
+          "Wrists straight, knuckles to the ceiling",
+          "Forearms vertical as you press",
+          "Finish with biceps beside your ears"
+        ],
+        "mistakes": [
+          "Letting the wrists bend back so the bells pull your hands into extension.",
+          "Leaning back and arching the lower back to get the bells overhead."
+        ],
+        "safety": [
+          "If you lose control of a bell, guide it down and step away rather than trying to catch it.",
+          "Stop if you feel sharp pain in your shoulders, wrists or lower back."
+        ],
+        "breathing": [
+          "Breathe in and brace in the rack, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "single-arm-kettlebell-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "dumbbell-floor-press",
+      "name": "Dumbbell Floor Press",
+      "content": {
+        "instructions": [
+          "Lie on your back on the floor with your knees bent and feet flat, holding a dumbbell in each hand.",
+          "Start with your arms straight and the dumbbells over your chest.",
+          "Lower the dumbbells until your upper arms rest lightly on the floor, elbows angled about forty-five degrees from your body.",
+          "Pause briefly, then press the dumbbells back up until your arms are straight."
+        ],
+        "setup": [
+          "Sit with the dumbbells on your thighs, then roll back and bring them to your chest together.",
+          "Use a mat if the floor is hard."
+        ],
+        "cues": [
+          "Shoulder blades pulled back into the floor",
+          "Touch the floor softly with your upper arms",
+          "Press straight up over your chest"
+        ],
+        "mistakes": [
+          "Bouncing your elbows off the floor to start the press.",
+          "Flaring your elbows straight out in line with your shoulders."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your shoulders or elbows."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up from the floor."
+        ],
+        "variations": {
+          "easier": [
+            "band-chest-press"
+          ],
+          "harder": [
+            "dumbbell-bench-press"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Lying flat on the back under load is generally avoided later in pregnancy; same flag as barbell-bench-press and dumbbell-bench-press (core-03). Incline and machine presses remain available."
+    },
+    {
+      "slug": "dumbbell-push-press",
+      "name": "Dumbbell Push Press",
+      "content": {
+        "instructions": [
+          "Stand with feet hip-width apart, holding the dumbbells at your shoulders with elbows slightly in front of your body.",
+          "Keeping your torso upright, dip by bending your knees a short way.",
+          "Drive up hard through your legs and use that momentum to press the dumbbells overhead.",
+          "Lock your arms out overhead, then lower the dumbbells to your shoulders, bending your knees slightly to absorb them."
+        ],
+        "setup": [
+          "Learn the strict dumbbell shoulder press first."
+        ],
+        "cues": [
+          "Dip straight down, not forward",
+          "Legs drive, then arms finish",
+          "Ribs down at lockout"
+        ],
+        "mistakes": [
+          "Dipping too deep or letting the chest fall forward, which sends the dumbbells forward.",
+          "Leaning back and arching the lower back to finish the press."
+        ],
+        "safety": [
+          "Lower the dumbbells under control; do not let them crash onto your shoulders.",
+          "Stop if you feel sharp pain in your shoulders, knees or lower back."
+        ],
+        "breathing": [
+          "Breathe in and brace before the dip, breathe out as you drive the dumbbells overhead."
+        ],
+        "variations": {
+          "easier": [
+            "dumbbell-shoulder-press"
+          ],
+          "harder": [
+            "push-press"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "lower_back"
+        ]
+      },
+      "override_notes": "Leg drive plus overhead load invites lumbar extension; matches push-press."
+    },
+    {
+      "slug": "dumbbell-shoulder-press",
+      "name": "Dumbbell Shoulder Press",
+      "content": {
+        "instructions": [
+          "Stand with feet hip-width apart, or sit on an upright bench, holding the dumbbells at shoulder height with palms forward or slightly in.",
+          "Squeeze your glutes and brace your core so your ribs stay down.",
+          "Press the dumbbells up until your arms are straight and the dumbbells are over your shoulders.",
+          "Lower them with control back to shoulder height."
+        ],
+        "setup": [
+          "Keep your elbows slightly in front of your body rather than straight out to the sides.",
+          "Sit on a bench with back support if standing makes your lower back arch."
+        ],
+        "cues": [
+          "Ribs down, glutes tight",
+          "Forearms vertical under the dumbbells",
+          "Finish with biceps beside your ears"
+        ],
+        "mistakes": [
+          "Arching the lower back and leaning back to press heavier dumbbells.",
+          "Stopping the dumbbells well above shoulder height and missing the bottom of the range."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain or pinching in your shoulders."
+        ],
+        "breathing": [
+          "Breathe in at shoulder height, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "seated-dumbbell-shoulder-press"
+          ],
+          "harder": [
+            "arnold-press"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "handstand-push-up",
+      "name": "Handstand Push-Up",
+      "content": {
+        "instructions": [
+          "Place your hands on the floor slightly wider than your shoulders, about a hand's length from a wall, and kick up into a handstand with your heels on the wall.",
+          "Brace your core and squeeze your legs together so your body stays straight.",
+          "Bend your elbows to lower slowly until the top of your head lightly touches a pad, with your head slightly in front of your hands.",
+          "Press back up until your arms are straight."
+        ],
+        "setup": [
+          "Put a folded mat or cushion under your head.",
+          "Only try this once you can hold a wall handstand comfortably and do strict pike push-ups.",
+          "Practise coming down safely first: step one leg down at a time, never collapse onto your head."
+        ],
+        "cues": [
+          "Head and hands form a triangle at the bottom",
+          "Elbows at about forty-five degrees, not flared straight out to the sides",
+          "Ribs pulled in, lower slowly, press with control"
+        ],
+        "mistakes": [
+          "Dropping fast and landing heavily on your head.",
+          "Arching your lower back into a banana shape instead of keeping your ribs in and glutes squeezed."
+        ],
+        "safety": [
+          "Never let your head take your body weight; stop the descent with your arms.",
+          "Stop if you feel sharp pain or dizziness. Skip it if you have high blood pressure, neck problems or are pregnant."
+        ],
+        "breathing": [
+          "Breathe in as you lower and breathe out as you press; do not hold your breath through the rep."
+        ],
+        "variations": {
+          "easier": [
+            "pike-push-up"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "incline-barbell-bench-press",
+      "name": "Incline Barbell Bench Press",
+      "content": {
+        "instructions": [
+          "Set the bench to a low incline and lie back so the bar is roughly above your eyes.",
+          "Grip the bar slightly wider than shoulder-width, pull your shoulder blades back and down, and plant your feet.",
+          "Unrack the bar and lower it with control until it touches your upper chest, just below your collarbones.",
+          "Press the bar back up until your arms are straight over your shoulders."
+        ],
+        "setup": [
+          "Keep the incline modest, about fifteen to thirty degrees; a steep angle turns it into a shoulder press.",
+          "Wrap your thumbs around the bar; never use a thumbless grip.",
+          "Use a spotter or safeties when you work near your limit."
+        ],
+        "cues": [
+          "Touch your upper chest, not your neck",
+          "Wrists stacked over your elbows",
+          "Keep your hips on the bench"
+        ],
+        "mistakes": [
+          "Lifting your hips off the bench to turn it into a flat press.",
+          "Flaring your elbows straight out in line with your shoulders."
+        ],
+        "safety": [
+          "Always use safeties or a spotter when pressing near your limit.",
+          "Stop if you feel sharp pain in your shoulders or chest."
+        ],
+        "breathing": [
+          "Take a breath and brace before you lower the bar, then breathe out as you press past the hardest point."
+        ],
+        "variations": {
+          "easier": [
+            "smith-machine-incline-bench-press",
+            "incline-machine-chest-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "incline-dumbbell-press",
+      "name": "Incline Dumbbell Press",
+      "content": {
+        "instructions": [
+          "Set the bench to a low incline and sit back with the dumbbells resting on your thighs.",
+          "Lie back and bring the dumbbells up to your upper chest, then press them up over your shoulders.",
+          "Lower the dumbbells with control to the sides of your upper chest, elbows angled slightly in from your body.",
+          "Press back up until your arms are straight, bringing the dumbbells close without clanking them."
+        ],
+        "setup": [
+          "Keep the incline modest, about fifteen to thirty degrees; a steep angle turns it into a shoulder press.",
+          "Kick the dumbbells up one knee at a time as you lie back to get into position."
+        ],
+        "cues": [
+          "Shoulder blades back and down",
+          "Forearms vertical at the bottom",
+          "Press up and slightly in"
+        ],
+        "mistakes": [
+          "Lowering the dumbbells too far, which overstretches the front of the shoulder.",
+          "Arching your back off the bench to make it a flat press."
+        ],
+        "safety": [
+          "Bring the dumbbells back to your chest and thighs before sitting up rather than dropping them out wide.",
+          "Stop if you feel sharp pain in your shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "incline-machine-chest-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "incline-machine-chest-press",
+      "name": "Incline Machine Chest Press",
+      "content": {
+        "instructions": [
+          "Adjust the seat so the handles line up with your upper chest when you sit down.",
+          "Sit with your back flat against the pad, feet planted, and grip the handles.",
+          "Press the handles forward and up until your arms are straight without locking hard.",
+          "Return slowly until you feel a light stretch across your chest, then press again."
+        ],
+        "setup": [
+          "Check that the seat height puts the handles at upper-chest level, not at your shoulders or neck."
+        ],
+        "cues": [
+          "Back and head stay on the pad",
+          "Shoulder blades back and down",
+          "Slow on the way back"
+        ],
+        "mistakes": [
+          "Letting the weight stack slam between reps.",
+          "Rolling your shoulders forward off the pad at the end of each press."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your shoulders or chest."
+        ],
+        "breathing": [
+          "Breathe in as the handles come back, breathe out as you press."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "incline-dumbbell-press"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "incline-push-up",
+      "name": "Incline Push-Up",
+      "content": {
+        "instructions": [
+          "Place your hands slightly wider than your shoulders on a sturdy bench, box or countertop.",
+          "Walk your feet back until your body forms a straight line from your heels to your head.",
+          "Bend your elbows to lower your chest to the edge, elbows angled back at about forty-five degrees.",
+          "Push away to straighten your arms and return to the start."
+        ],
+        "setup": [
+          "Use a surface that will not slide; higher surfaces make it easier.",
+          "Lower the surface over time as you get stronger."
+        ],
+        "cues": [
+          "Body stays in one straight line",
+          "Squeeze your glutes and brace your core",
+          "Chest to the edge, not your chin"
+        ],
+        "mistakes": [
+          "Letting your hips sag toward the floor.",
+          "Bending only a little at the elbows instead of bringing your chest to the edge."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your wrists or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you push away."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "knee-push-up",
+            "push-up"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "knee-push-up",
+      "name": "Knee Push-Up",
+      "content": {
+        "instructions": [
+          "Kneel on the floor and place your hands slightly wider than your shoulders.",
+          "Walk your hands forward until your body forms a straight line from your knees to your head.",
+          "Bend your elbows to lower your chest toward the floor, elbows angled back at about forty-five degrees.",
+          "Push the floor away to straighten your arms and return to the start."
+        ],
+        "setup": [
+          "Put a folded mat under your knees for comfort."
+        ],
+        "cues": [
+          "Straight line from knees to head",
+          "Hips forward, not pushed back",
+          "Lower your chest, not just your head"
+        ],
+        "mistakes": [
+          "Bending at the hips so your bottom sticks up.",
+          "Flaring your elbows straight out to the sides."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your wrists or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you push up."
+        ],
+        "variations": {
+          "easier": [
+            "incline-push-up"
+          ],
+          "harder": [
+            "push-up"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "landmine-press",
+      "name": "Landmine Press",
+      "content": {
+        "instructions": [
+          "Set one end of a barbell in a landmine holder or a secure corner and stand facing the other end.",
+          "Hold the end of the bar in one hand at shoulder height, with a staggered stance and the opposite foot forward.",
+          "Brace your core and press the bar up and forward until your arm is straight.",
+          "Lower the bar under control back to your shoulder and repeat, then switch sides."
+        ],
+        "setup": [
+          "Wrap the corner with a towel if you are not using a landmine holder so the bar does not damage the wall.",
+          "Half-kneeling is a good option if standing lets your lower back arch."
+        ],
+        "cues": [
+          "Ribs down, hips square",
+          "Press along the arc of the bar",
+          "Reach long at the top"
+        ],
+        "mistakes": [
+          "Twisting your torso to push the bar instead of pressing with your arm.",
+          "Leaning back so the press becomes an arch of the lower back."
+        ],
+        "safety": [
+          "Make sure the bar end is secure so it cannot slide out of the corner or holder.",
+          "Stop if you feel sharp pain in your shoulder."
+        ],
+        "breathing": [
+          "Breathe in at your shoulder, breathe out as you press."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "overhead-press"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "machine-shoulder-press",
+      "name": "Machine Shoulder Press",
+      "content": {
+        "instructions": [
+          "Adjust the seat so the handles sit at about shoulder height when you sit down.",
+          "Sit with your back against the pad and feet flat, and grip the handles.",
+          "Press the handles up until your arms are straight without locking hard.",
+          "Lower the handles slowly back to shoulder height."
+        ],
+        "setup": [
+          "Check the seat height before loading; the handles should start near your shoulders, not above your head."
+        ],
+        "cues": [
+          "Back stays against the pad",
+          "Ribs down, no arch",
+          "Slow on the way down"
+        ],
+        "mistakes": [
+          "Arching away from the back pad to push the handles up.",
+          "Letting the weight stack crash between reps."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain or pinching in your shoulders."
+        ],
+        "breathing": [
+          "Breathe in at shoulder height, breathe out as you press."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "dumbbell-shoulder-press"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "overhead-press",
+      "name": "Overhead Press",
+      "content": {
+        "instructions": [
+          "Set the bar at upper-chest height in a rack and grip it just outside shoulder-width.",
+          "Unrack it so the bar rests on the front of your shoulders, elbows slightly in front of the bar, and step back.",
+          "Squeeze your glutes, brace, and press the bar straight up, moving your head back slightly to let it pass your face.",
+          "Once the bar passes your forehead, bring your head through so the bar finishes over the middle of your feet.",
+          "Lower the bar under control back to your shoulders."
+        ],
+        "setup": [
+          "Stand with feet about hip-width apart.",
+          "Keep your forearms vertical with the bar resting low in your palms."
+        ],
+        "cues": [
+          "Glutes and abs tight",
+          "Bar travels in a straight line",
+          "Head through at the top"
+        ],
+        "mistakes": [
+          "Leaning back and arching the lower back to get the bar up.",
+          "Pressing the bar forward around your face instead of straight up."
+        ],
+        "safety": [
+          "Learn the lift with an empty bar. If a rep stalls, lower the bar back to your shoulders under control and re-rack it; do not push a stuck bar forward.",
+          "Stop if you feel sharp pain in your shoulders or lower back."
+        ],
+        "breathing": [
+          "Take a breath and brace at the shoulders, then breathe out as you press past the hardest point."
+        ],
+        "variations": {
+          "easier": [
+            "seated-barbell-overhead-press",
+            "landmine-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "lower_back"
+        ]
+      },
+      "override_notes": "Standing barbell press commonly aggravates the lower back via lumbar extension; seated and landmine options remain."
+    },
+    {
+      "slug": "pike-push-up",
+      "name": "Pike Push-Up",
+      "content": {
+        "instructions": [
+          "Start in a push-up position, then walk your feet in and lift your hips high so your body makes an upside-down V.",
+          "Place your hands about shoulder-width apart, keeping your arms and back as straight as you can.",
+          "Bend your elbows to lower the top of your head toward the floor just in front of your hands.",
+          "Press back up until your arms are straight, keeping your hips high."
+        ],
+        "setup": [
+          "Raise your feet on a box to make it harder once floor reps feel easy.",
+          "Put a folded mat under your head in case you touch down."
+        ],
+        "cues": [
+          "Hips stay high over your hands",
+          "Head moves forward of your hands",
+          "Elbows angled back, not flared"
+        ],
+        "mistakes": [
+          "Letting your hips drop so it turns into a regular push-up.",
+          "Lowering your head straight between your hands instead of slightly in front."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your shoulders or wrists, or if you feel dizzy.",
+          "Skip this exercise if you have high blood pressure or are pregnant."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "handstand-push-up"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "wrist",
+          "pregnancy",
+          "hypertension_valsalva"
+        ]
+      },
+      "override_notes": "Partially inverted, head below the heart under effort; matches handstand-push-up flags minus neck."
+    },
+    {
+      "slug": "plyo-push-up",
+      "name": "Plyo Push-Up",
+      "content": {
+        "instructions": [
+          "Start in a push-up position with your hands slightly wider than your shoulders and your body in a straight line.",
+          "Lower your chest toward the floor under control.",
+          "Push the floor away explosively so your hands leave the ground.",
+          "Land with your elbows softly bent and flow straight into the next rep."
+        ],
+        "setup": [
+          "Use a non-slip surface.",
+          "Try them from your knees first to learn the landing."
+        ],
+        "cues": [
+          "Push fast, land soft",
+          "Body stays rigid like a plank",
+          "Hands land under your shoulders"
+        ],
+        "mistakes": [
+          "Landing with locked elbows, which jars the elbows and wrists.",
+          "Letting your hips sag or lead the movement."
+        ],
+        "safety": [
+          "Only add this once you can do full push-ups with good form.",
+          "Stop if you feel sharp pain in your wrists, elbows or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out sharply as you push off."
+        ],
+        "variations": {
+          "easier": [
+            "push-up"
+          ],
+          "harder": [
+            "plyo-kettlebell-push-up"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "wrist",
+          "shoulder",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Plyometric impact; other jumping exercises in the library carry the pregnancy flag."
+    },
+    {
+      "slug": "single-arm-dumbbell-bench-press",
+      "name": "Single-Arm Dumbbell Bench Press",
+      "content": {
+        "instructions": [
+          "Lie on a flat bench holding one dumbbell over your chest, with your feet planted wide for balance.",
+          "Hold the edge of the bench with your free hand or rest it on your stomach.",
+          "Lower the dumbbell with control to the side of your chest, elbow angled slightly in from your body.",
+          "Press back up until your arm is straight, keeping your hips and shoulders level. Finish the set, then switch sides."
+        ],
+        "setup": [
+          "Start lighter than you would use per hand for the two-dumbbell version."
+        ],
+        "cues": [
+          "Hips and shoulders stay square",
+          "Brace to stop your body from rolling",
+          "Shoulder blade pinned to the bench"
+        ],
+        "mistakes": [
+          "Letting your body twist toward the dumbbell as it lowers.",
+          "Lifting the working shoulder off the bench at the top."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your shoulder or lower back."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "dumbbell-bench-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Lying flat on the back under load is generally avoided later in pregnancy; same flag as barbell-bench-press and dumbbell-bench-press (core-03). Incline and machine presses remain available."
+    },
+    {
+      "slug": "smith-machine-bench-press",
+      "name": "Smith Machine Bench Press",
+      "content": {
+        "instructions": [
+          "Place a flat bench under the bar so it lines up with your lower chest when you lie down.",
+          "Grip the bar slightly wider than shoulder-width, pull your shoulder blades back and down, and plant your feet.",
+          "Turn your wrists to unhook the bar, then lower it with control until it touches your lower chest.",
+          "Press back up until your arms are straight, and turn your wrists to re-hook the bar after your last rep."
+        ],
+        "setup": [
+          "Set the safety stops just below the point where the bar touches your chest before you start.",
+          "Check that the bar lands on your lower chest, not your neck or belly."
+        ],
+        "cues": [
+          "Shoulder blades pinned to the bench",
+          "Elbows angled in from your sides",
+          "Wrists stacked over your elbows"
+        ],
+        "mistakes": [
+          "Setting the bench in the wrong spot so the bar comes down on your neck or upper chest.",
+          "Bouncing the bar off your chest."
+        ],
+        "safety": [
+          "Always set the safety stops; the fixed path does not make a failed rep safe without them.",
+          "Stop if you feel sharp pain in your shoulders or chest."
+        ],
+        "breathing": [
+          "Breathe in and brace as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "machine-chest-press"
+          ],
+          "harder": [
+            "barbell-bench-press"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Lying flat on the back under load is generally avoided later in pregnancy; same flag as barbell-bench-press and dumbbell-bench-press (core-03). Incline and machine presses remain available."
+    },
+    {
+      "slug": "smith-machine-incline-bench-press",
+      "name": "Smith Machine Incline Bench Press",
+      "content": {
+        "instructions": [
+          "Set a bench to a low incline under the bar so it lines up with your upper chest when you lie back.",
+          "Grip the bar slightly wider than shoulder-width, pull your shoulder blades back and down, and plant your feet.",
+          "Turn your wrists to unhook the bar and lower it with control until it touches your upper chest, just below your collarbones.",
+          "Press back up until your arms are straight, then re-hook the bar after your last rep."
+        ],
+        "setup": [
+          "Set the safety stops just below the point where the bar touches your chest, so you get full range but the bar cannot pin you.",
+          "Keep the incline modest so your chest, not your shoulders, does most of the work."
+        ],
+        "cues": [
+          "Touch your upper chest, not your neck",
+          "Hips stay on the bench",
+          "Elbows angled in from your sides"
+        ],
+        "mistakes": [
+          "Positioning the bench so the bar lands on your neck or face.",
+          "Lifting your hips to flatten the angle."
+        ],
+        "safety": [
+          "Always set the safety stops before you start.",
+          "Stop if you feel sharp pain in your shoulders or chest."
+        ],
+        "breathing": [
+          "Breathe in and brace as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "incline-machine-chest-press"
+          ],
+          "harder": [
+            "incline-barbell-bench-press"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "wide-grip-bench-press",
+      "name": "Wide-Grip Bench Press",
+      "content": {
+        "instructions": [
+          "Lie on a flat bench with your eyes under the bar and grip it noticeably wider than your normal bench grip.",
+          "Pull your shoulder blades back and down, plant your feet, and unrack the bar over your shoulders.",
+          "Lower the bar with control to your mid-chest, keeping your elbows from flaring straight out to ninety degrees.",
+          "Press back up until your arms are straight."
+        ],
+        "setup": [
+          "Keep your grip no wider than about one and a half times shoulder-width, with your index fingers on or inside the bar's ring marks; wider than that strains the shoulders.",
+          "Wrap your thumbs around the bar; never use a thumbless grip.",
+          "Set safety arms or use a spotter."
+        ],
+        "cues": [
+          "Shoulder blades stay pinned",
+          "Elbows below the bar, not flared to ninety degrees",
+          "Control the bottom of the rep"
+        ],
+        "mistakes": [
+          "Going so wide that your elbows flare straight out and your shoulders take the strain.",
+          "Bouncing the bar off your chest."
+        ],
+        "safety": [
+          "Use a lighter weight than your standard bench press.",
+          "Stop if you feel sharp pain in your shoulders or chest."
+        ],
+        "breathing": [
+          "Take a breath and brace before you lower the bar, then breathe out as you press past the hardest point."
+        ],
+        "variations": {
+          "easier": [
+            "smith-machine-bench-press",
+            "machine-chest-press"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "pregnancy"
+        ]
+      },
+      "override_notes": "Lying flat on the back under load is generally avoided later in pregnancy; same flag as barbell-bench-press and dumbbell-bench-press (core-03). Incline and machine presses remain available."
+    },
+    {
+      "slug": "wide-grip-push-up",
+      "name": "Wide Push-Up",
+      "content": {
+        "instructions": [
+          "Start in a push-up position with your hands about one and a half shoulder-widths apart.",
+          "Brace so your body forms a straight line from your heels to your head.",
+          "Bend your elbows to lower your chest toward the floor, keeping your elbows from flaring straight out.",
+          "Push the floor away to straighten your arms and return to the top."
+        ],
+        "setup": [
+          "Turn your fingers slightly outward if that feels better on your wrists."
+        ],
+        "cues": [
+          "Body in one straight line",
+          "Chest leads toward the floor",
+          "Elbows angled, not straight out"
+        ],
+        "mistakes": [
+          "Setting the hands so wide that you can barely bend your elbows.",
+          "Letting your hips sag as you lower."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your shoulders or wrists."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you push up."
+        ],
+        "variations": {
+          "easier": [
+            "incline-push-up-wide",
+            "knee-push-up"
+          ],
+          "harder": [
+            "archer-push-up"
+          ]
+        }
+      },
+      "content_reviewed": false
+    }
+  ]
+}

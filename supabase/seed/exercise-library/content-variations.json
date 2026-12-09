@@ -1,0 +1,1900 @@
+{
+  "batch": "variation-targets",
+  "format": "Content batch: per slug, `content` replaces ExerciseSeed.content (§9.1, variations as slug arrays; empty = none) and `overrides` replaces the named ExerciseSeed taxonomy fields of base.json (full new value). content_reviewed stays false until trainer review.",
+  "written_by": "FitCircle (original wording). Covers every non-core exercise that a written exercise links to as an easier or harder variation, so no variation link (and no engine harder-variation step) lands on an exercise without instructions. Variations here only point at exercises that have written content.",
+  "items": [
+    {
+      "slug": "ankle-on-the-knee",
+      "name": "Ankle On The Knee",
+      "content": {
+        "instructions": [
+          "Lie on your back with your knees bent and both feet flat on the floor.",
+          "Cross one ankle over the opposite knee so your shin sits across your thigh.",
+          "Reach through and hold the back of the lower thigh with both hands.",
+          "Gently pull that thigh toward your chest until you feel a stretch in the outer hip of the crossed leg.",
+          "Hold for the set time, then switch sides."
+        ],
+        "setup": [
+          "Lie on a mat, and rest your head on a folded towel if your neck feels tight."
+        ],
+        "cues": [
+          "Keep your head and shoulders relaxed on the floor",
+          "Flex the foot of the crossed leg",
+          "Pull the thigh in slowly"
+        ],
+        "mistakes": [
+          "Lifting your head and shoulders off the floor to reach your leg.",
+          "Pulling hard enough to twist or strain the crossed knee."
+        ],
+        "safety": [
+          "Ease into the stretch; it should feel like a stretch, not a pinch. Stop if you feel sharp pain. Ease off if you feel pressure in the crossed knee."
+        ],
+        "breathing": [
+          "Breathe slowly and deeply, relaxing further into the stretch as you breathe out."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "pigeon-stretch"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "band-hip-adductions",
+      "name": "Band Hip Adductions",
+      "content": {
+        "instructions": [
+          "Anchor a band low to a sturdy post and loop the other end around the ankle of the leg nearest the post.",
+          "Step away from the post until the band has light tension with your working leg slightly out to the side.",
+          "Stand tall and hold the post or a wall with your free hand for balance.",
+          "Keeping the working knee straight, sweep that leg in front of and across your standing leg.",
+          "Return slowly to the start against the band, then finish the set and switch sides."
+        ],
+        "setup": [
+          "Use a light band until you can control both directions of the movement."
+        ],
+        "cues": [
+          "Stand tall and keep your hips level",
+          "Move only the working leg",
+          "Control the return"
+        ],
+        "mistakes": [
+          "Leaning your upper body to swing the leg across.",
+          "Letting the band snap the leg back out to the start."
+        ],
+        "safety": [
+          "Check the anchor is secure before each set. Stop if you feel sharp pain in your groin or hip."
+        ],
+        "breathing": [
+          "Breathe out as you pull the leg across, breathe in as it returns."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "cable-hip-adduction"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "barbell-walking-lunge",
+      "name": "Barbell Walking Lunge",
+      "content": {
+        "instructions": [
+          "Set the bar on your upper back from a rack, step back and stand with your feet hip-width apart.",
+          "Take a long step forward and lower your back knee toward the floor until both knees are bent to about a right angle.",
+          "Keep your chest up and your front knee in line with your toes.",
+          "Push through your front foot to stand and bring your back foot forward into the next step.",
+          "Keep alternating legs as you walk, then stop with your feet together and re-rack the bar."
+        ],
+        "setup": [
+          "Clear a straight walking path long enough for the whole set.",
+          "Practise the walking lunge with dumbbells or no weight first."
+        ],
+        "cues": [
+          "Chest up and core braced",
+          "Long, steady steps",
+          "Push through the front heel"
+        ],
+        "mistakes": [
+          "Letting the front knee cave inward as you lower.",
+          "Taking short steps so the front heel lifts off the floor."
+        ],
+        "safety": [
+          "Use a load you can balance with on every step. Stop if you feel sharp pain in your knees, hips or lower back."
+        ],
+        "breathing": [
+          "Breathe in as you lower into the lunge, breathe out as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "walking-lunge",
+            "barbell-lunge"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "tracking_type": "weight_reps",
+        "level": "intermediate",
+        "load_increment_kg": 2.5,
+        "load_increment_lb": 5,
+        "base_weight_kg": 20,
+        "default_rep_ranges": {
+          "strength": [
+            3,
+            6
+          ],
+          "hypertrophy": [
+            6,
+            12
+          ],
+          "endurance": [
+            12,
+            20
+          ]
+        }
+      },
+      "override_notes": "Logged like barbell-lunge and walking-lunge (weight × reps per leg), not distance; harder variation of the beginner walking-lunge."
+    },
+    {
+      "slug": "bent-over-dumbbell-rear-delt-raise-with-head-on-bench",
+      "name": "Bent Over Dumbbell Rear Delt Raise With Head On Bench",
+      "content": {
+        "instructions": [
+          "Set an incline bench to a low angle and stand behind it holding a dumbbell in each hand.",
+          "Hinge forward with a flat back until your forehead rests lightly on the top of the bench pad.",
+          "Let the dumbbells hang below your shoulders with your palms facing each other and a soft bend in your elbows.",
+          "Raise the dumbbells out to the sides until your arms are about level with your body, leading with your elbows.",
+          "Lower slowly back to the start."
+        ],
+        "setup": [
+          "Use light dumbbells; the rear shoulders are small muscles.",
+          "Rest your forehead on the pad; do not press into it."
+        ],
+        "cues": [
+          "Lead with your elbows",
+          "Keep your neck relaxed on the pad",
+          "Pause briefly at the top"
+        ],
+        "mistakes": [
+          "Squeezing the shoulder blades hard so the upper back does the work.",
+          "Swinging the weights up with your legs or torso."
+        ],
+        "safety": [
+          "Keep your back flat throughout the set. Stop if you feel sharp pain in your shoulders or neck."
+        ],
+        "breathing": [
+          "Breathe out as you raise the weights, breathe in as you lower them."
+        ],
+        "variations": {
+          "easier": [
+            "band-pull-apart"
+          ],
+          "harder": [
+            "dumbbell-rear-delt-fly"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "clean-pull",
+      "name": "Clean Pull",
+      "content": {
+        "instructions": [
+          "Stand with the bar over your midfoot and grip it just outside your legs with an overhand grip.",
+          "Push your hips back and bend your knees until your shins touch the bar, chest up and back flat.",
+          "Push the floor away to lift the bar, keeping it close and your back angle the same until it passes your knees.",
+          "As the bar reaches mid-thigh, drive your hips forward and rise onto the balls of your feet, then shrug hard.",
+          "Keep your arms straight throughout, then lower the bar to your thighs and back to the floor under control."
+        ],
+        "setup": [
+          "Use bumper plates on a lifting platform.",
+          "A hook grip helps you hold the bar during the pull."
+        ],
+        "cues": [
+          "Keep the bar close to your legs",
+          "Patient off the floor, fast from mid-thigh",
+          "Arms stay long"
+        ],
+        "mistakes": [
+          "Bending your arms early instead of finishing with your hips and legs.",
+          "Letting your hips rise faster than your shoulders off the floor."
+        ],
+        "safety": [
+          "Keep your back flat from start to finish and stop if you feel sharp pain in your back or hips."
+        ],
+        "breathing": [
+          "Take a big breath and brace before the bar leaves the floor, then breathe out once the bar is back down."
+        ],
+        "variations": {
+          "easier": [
+            "deadlift"
+          ],
+          "harder": [
+            "hang-clean",
+            "power-clean"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "decline-oblique-crunch",
+      "name": "Decline Oblique Crunch",
+      "content": {
+        "instructions": [
+          "Hook your feet under the pads of a decline bench and sit on the seat.",
+          "Lean back to about halfway down with one hand lightly beside your head and the other on your thigh.",
+          "Curl your upper body up while turning your torso, bringing your elbow toward the opposite knee.",
+          "Lower slowly back to the halfway position without resting on the bench.",
+          "Finish the set on one side, then switch."
+        ],
+        "setup": [
+          "Start with the bench at a shallow decline."
+        ],
+        "cues": [
+          "Turn from your ribs, not your neck",
+          "Keep your feet locked in",
+          "Lower slowly"
+        ],
+        "mistakes": [
+          "Pulling on your head with your hand.",
+          "Dropping all the way down and losing tension between reps."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your lower back or neck. Sit up slowly between sets if you feel light-headed."
+        ],
+        "breathing": [
+          "Breathe out as you crunch and turn, breathe in as you lower."
+        ],
+        "variations": {
+          "easier": [
+            "oblique-crunch"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "mechanic": "isolation"
+      },
+      "override_notes": "A crunch variation: single-joint trunk flexion, like oblique-crunch."
+    },
+    {
+      "slug": "donkey-calf-raise",
+      "name": "Donkey Calf Raise",
+      "content": {
+        "instructions": [
+          "Step into the donkey calf raise machine with the pad across your lower back and hips.",
+          "Place the balls of your feet on the step with your heels hanging off and hold the handles.",
+          "Keep your knees almost straight and lower your heels slowly until you feel a stretch in your calves.",
+          "Push through the balls of your feet to raise your heels as high as you can.",
+          "Pause at the top, then lower under control."
+        ],
+        "setup": [
+          "Set the pad height so your back is flat and level when you lean on the handles."
+        ],
+        "cues": [
+          "Knees stay almost straight",
+          "Full stretch at the bottom",
+          "Pause at the top"
+        ],
+        "mistakes": [
+          "Bouncing out of the bottom position.",
+          "Bending the knees to help lift the weight."
+        ],
+        "safety": [
+          "Keep your back flat against the pad. Stop if you feel sharp pain in your ankles, calves or lower back."
+        ],
+        "breathing": [
+          "Breathe out as you rise, breathe in as you lower."
+        ],
+        "variations": {
+          "easier": [
+            "standing-calf-raise"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "double-kettlebell-snatch",
+      "name": "Double Kettlebell Snatch",
+      "content": {
+        "instructions": [
+          "Stand over two kettlebells with your feet slightly wider than hip-width and grip one in each hand.",
+          "Hike both bells back between your legs, keeping your back flat.",
+          "Snap your hips forward and let the bells float up close to your body.",
+          "As they pass your face, punch your hands up through the handles so the bells roll gently onto your forearms.",
+          "Lock out overhead, then let the bells drop in front of you and hinge to absorb them between your legs."
+        ],
+        "setup": [
+          "Clear the space around and above you.",
+          "Master the single-arm snatch on both sides first."
+        ],
+        "cues": [
+          "Hips drive the bells",
+          "Punch through at the top",
+          "Stack wrists over shoulders"
+        ],
+        "mistakes": [
+          "Swinging the bells wide so they crash onto your forearms.",
+          "Arching your lower back to reach the lockout."
+        ],
+        "safety": [
+          "Only try this if you can snatch each bell well with one arm. Stop if you feel sharp pain in your shoulders, wrists or back."
+        ],
+        "breathing": [
+          "Breathe out sharply as your hips snap forward; take a quick breath at the lockout."
+        ],
+        "variations": {
+          "easier": [
+            "kettlebell-snatch"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "double-kettlebell-windmill",
+      "name": "Double Kettlebell Windmill",
+      "content": {
+        "instructions": [
+          "Press one kettlebell overhead and hold a second kettlebell in the other hand at your side.",
+          "Turn your feet out to the side opposite the overhead arm and keep your eyes on the top bell.",
+          "Push your hips toward the overhead side and hinge sideways, sliding the low bell down the inside of your front leg.",
+          "Keep the overhead arm straight and vertical the whole time.",
+          "Drive your hips back under you to stand tall, then finish the set and switch sides."
+        ],
+        "setup": [
+          "Learn the single kettlebell windmill first.",
+          "Use a lighter bell overhead than in the low hand."
+        ],
+        "cues": [
+          "Eyes on the top bell",
+          "Push your hips out to the side",
+          "Top arm stays vertical"
+        ],
+        "mistakes": [
+          "Bending the overhead elbow or letting the arm drift forward.",
+          "Rounding your back to get the low bell closer to the floor."
+        ],
+        "safety": [
+          "Only go as low as you can with a straight top arm. Stop if you feel sharp pain in your shoulder or lower back."
+        ],
+        "breathing": [
+          "Breathe in as you hinge down, breathe out as you stand back up."
+        ],
+        "variations": {
+          "easier": [
+            "kettlebell-windmill"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "laterality": "unilateral"
+      },
+      "override_notes": "Done one side at a time like kettlebell-windmill."
+    },
+    {
+      "slug": "dumbbell-clean",
+      "name": "Dumbbell Clean",
+      "content": {
+        "instructions": [
+          "Stand with a dumbbell in each hand at your sides, feet about hip-width apart.",
+          "Push your hips back and bend your knees to lower the dumbbells to just below your knees, back flat.",
+          "Jump hard by driving your hips forward and extending your knees and ankles, keeping your arms straight.",
+          "Shrug and pull yourself under the weights, turning your elbows forward to catch the dumbbells on your shoulders.",
+          "Stand tall, then lower the dumbbells back to your sides with control."
+        ],
+        "setup": [
+          "Start with light dumbbells until the movement feels smooth."
+        ],
+        "cues": [
+          "Jump, then pull under",
+          "Keep the dumbbells close",
+          "Fast elbows in the catch"
+        ],
+        "mistakes": [
+          "Curling the weights up with your arms.",
+          "Rounding your back at the bottom position."
+        ],
+        "safety": [
+          "Lower the dumbbells under control rather than dropping them onto your shoulders. Stop if you feel sharp pain."
+        ],
+        "breathing": [
+          "Breathe in and brace before you jump, breathe out once you are standing tall."
+        ],
+        "variations": {
+          "easier": [
+            "dumbbell-romanian-deadlift"
+          ],
+          "harder": [
+            "clean-and-press"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "dumbbell-overhead-carry",
+      "name": "Dumbbell Overhead Carry",
+      "content": {
+        "instructions": [
+          "Press a dumbbell overhead in each hand and lock your arms straight.",
+          "Stack your wrists over your shoulders with your biceps close to your ears.",
+          "Brace your core so your ribs stay down and your lower back does not arch.",
+          "Walk forward with short, steady steps, keeping the weights still overhead.",
+          "At the end, stop and lower the dumbbells to your shoulders and then to your sides."
+        ],
+        "setup": [
+          "Clear a straight path before you start.",
+          "Use lighter weights than you carry at your sides."
+        ],
+        "cues": [
+          "Arms locked overhead",
+          "Ribs down",
+          "Short, steady steps"
+        ],
+        "mistakes": [
+          "Arching your lower back to hold the weights up.",
+          "Letting the dumbbells drift forward in front of your head."
+        ],
+        "safety": [
+          "Only carry weights overhead that you can press and hold comfortably. Stop if you feel sharp pain in your shoulders or back."
+        ],
+        "breathing": [
+          "Take short, steady breaths while keeping your core braced; do not hold your breath for the whole walk."
+        ],
+        "variations": {
+          "easier": [
+            "farmer-s-carry",
+            "suitcase-carry"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "elevated-back-lunge",
+      "name": "Elevated Back Lunge",
+      "content": {
+        "instructions": [
+          "Stand on a low, stable platform with the bar across your upper back.",
+          "Step one foot back off the platform and lower your back knee toward the floor.",
+          "Keep most of your weight on the front foot and your chest up as you go deeper than a normal lunge.",
+          "Push through your front foot to stand back up onto the platform.",
+          "Finish the set on one leg, then switch, or alternate legs each rep."
+        ],
+        "setup": [
+          "Use a low, solid platform that will not slide.",
+          "Practise reverse lunges from the floor first."
+        ],
+        "cues": [
+          "Weight in the front foot",
+          "Chest up",
+          "Step back with control"
+        ],
+        "mistakes": [
+          "Pushing off the back foot instead of the front leg.",
+          "Letting the front knee cave inward."
+        ],
+        "safety": [
+          "Use a load you can balance with and a platform low enough for full control. Stop if you feel sharp pain in your knees or hips."
+        ],
+        "breathing": [
+          "Breathe in as you step back and lower, breathe out as you stand up."
+        ],
+        "variations": {
+          "easier": [
+            "barbell-reverse-lunge",
+            "reverse-lunge"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "flat-bench-lying-leg-raise",
+      "name": "Flat Bench Lying Leg Raise",
+      "content": {
+        "instructions": [
+          "Lie on your back on a flat bench with your hips near the end and your legs straight out.",
+          "Hold the sides of the bench behind your head or beside your hips for support.",
+          "Keeping your legs straight with a soft bend in the knees, raise them until they point at the ceiling.",
+          "Lower your legs slowly until they are level with the bench, keeping your lower back on the pad."
+        ],
+        "setup": [
+          "Bend your knees more if you cannot keep your lower back down."
+        ],
+        "cues": [
+          "Lower back stays on the bench",
+          "Lower slowly",
+          "Legs together"
+        ],
+        "mistakes": [
+          "Arching your lower back as the legs come down.",
+          "Swinging your legs up with momentum."
+        ],
+        "safety": [
+          "Stop the lowering where your lower back starts to lift. Stop if you feel sharp pain in your lower back."
+        ],
+        "breathing": [
+          "Breathe out as you raise your legs, breathe in as you lower them."
+        ],
+        "variations": {
+          "easier": [
+            "bench-leg-pull-in"
+          ],
+          "harder": [
+            "hanging-leg-raise"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "front-plate-raise",
+      "name": "Front Plate Raise",
+      "content": {
+        "instructions": [
+          "Stand tall holding a weight plate by the sides with both hands in front of your thighs.",
+          "Keep a soft bend in your elbows and brace your core.",
+          "Raise the plate in front of you until it reaches about shoulder height.",
+          "Pause briefly, then lower slowly back to your thighs."
+        ],
+        "setup": [
+          "Use a plate you can lift without leaning back."
+        ],
+        "cues": [
+          "Arms long with soft elbows",
+          "Stop at shoulder height",
+          "Torso stays still"
+        ],
+        "mistakes": [
+          "Leaning back and swinging the plate up.",
+          "Shrugging your shoulders toward your ears."
+        ],
+        "safety": [
+          "Grip the plate firmly so it cannot slip. Stop if you feel sharp pain in your shoulders."
+        ],
+        "breathing": [
+          "Breathe out as you raise the plate, breathe in as you lower it."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "tracking_type": "weight_reps",
+        "level": "beginner",
+        "load_increment_kg": 2.5,
+        "load_increment_lb": 5,
+        "default_rep_ranges": {
+          "strength": [
+            6,
+            10
+          ],
+          "hypertrophy": [
+            10,
+            15
+          ],
+          "endurance": [
+            15,
+            25
+          ]
+        }
+      },
+      "override_notes": "The plate is the load; tracked as weight × reps like dumbbell-front-raise and cable-front-raise."
+    },
+    {
+      "slug": "front-squat-with-two-kettlebells",
+      "name": "Front Squat With Two Kettlebells",
+      "content": {
+        "instructions": [
+          "Clean two kettlebells to your shoulders so they rest on your forearms in the rack position.",
+          "Stand with your feet about shoulder-width apart, elbows tucked in and chest up.",
+          "Sit down between your heels, pushing your knees out over your toes.",
+          "Go as deep as you can with a flat back, then drive through your whole foot to stand."
+        ],
+        "setup": [
+          "Practise the goblet squat and the kettlebell clean before loading two bells."
+        ],
+        "cues": [
+          "Elbows in, chest up",
+          "Knees out over your toes",
+          "Drive through your whole foot"
+        ],
+        "mistakes": [
+          "Letting the elbows flare so the bells pull you forward.",
+          "Lifting your heels at the bottom."
+        ],
+        "safety": [
+          "Set the bells down by lowering them to your hips and then the floor, not by dropping them. Stop if you feel sharp pain."
+        ],
+        "breathing": [
+          "Breathe in and brace as you squat down, breathe out as you stand."
+        ],
+        "variations": {
+          "easier": [
+            "kettlebell-goblet-squat",
+            "goblet-squat"
+          ],
+          "harder": [
+            "barbell-front-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "high-cable-curl",
+      "name": "High Cable Curl",
+      "content": {
+        "instructions": [
+          "Stand between two high pulleys and take a handle in each hand.",
+          "Raise your arms out to the sides so your upper arms are level with your shoulders, palms facing up.",
+          "Curl the handles toward your head, bending only at the elbows.",
+          "Squeeze your biceps briefly, then straighten your arms slowly back to the start."
+        ],
+        "setup": [
+          "Set both pulleys just above shoulder height.",
+          "Stand in the middle so both cables pull evenly."
+        ],
+        "cues": [
+          "Upper arms stay still and level",
+          "Bend only at the elbows",
+          "Straighten slowly"
+        ],
+        "mistakes": [
+          "Letting your elbows drop as you curl.",
+          "Using a weight so heavy that your shoulders shrug up."
+        ],
+        "safety": [
+          "Use a light weight while you learn the arm position. Stop if you feel sharp pain in your elbows or shoulders."
+        ],
+        "breathing": [
+          "Breathe out as you curl, breathe in as you straighten your arms."
+        ],
+        "variations": {
+          "easier": [
+            "single-arm-cable-curl",
+            "cable-curl"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "mechanic": "isolation",
+        "default_rep_ranges": {
+          "strength": [
+            6,
+            10
+          ],
+          "hypertrophy": [
+            10,
+            15
+          ],
+          "endurance": [
+            15,
+            25
+          ]
+        }
+      },
+      "override_notes": "A curl (single-joint elbow flexion), so isolation and the isolation rep ranges like cable-curl."
+    },
+    {
+      "slug": "hug-knees-to-chest",
+      "name": "Hug Knees To Chest",
+      "content": {
+        "instructions": [
+          "Lie on your back on a mat with your legs straight.",
+          "Bend both knees and bring them toward your chest.",
+          "Wrap your arms around the back of your thighs, just below the knees.",
+          "Gently pull your knees closer until you feel a stretch in your lower back and glutes.",
+          "Hold for the set time, then lower your feet to the floor one at a time."
+        ],
+        "setup": [
+          "Rest your head on a folded towel if your neck feels tight."
+        ],
+        "cues": [
+          "Hold behind the thighs",
+          "Shoulders and head relaxed",
+          "Pull gently"
+        ],
+        "mistakes": [
+          "Pulling on the front of the knees, which presses on the joints.",
+          "Lifting your head and shoulders off the floor."
+        ],
+        "safety": [
+          "Ease into the stretch; it should feel like a stretch, not a pinch. Stop if you feel sharp pain."
+        ],
+        "breathing": [
+          "Breathe slowly and deeply, relaxing further into the stretch as you breathe out."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "childs-pose"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "incline-push-up-close-grip",
+      "name": "Incline Push-Up Close-Grip",
+      "content": {
+        "instructions": [
+          "Place your hands close together on the edge of a sturdy bench or a fixed bar.",
+          "Walk your feet back until your body forms a straight line from head to heels.",
+          "Lower your chest toward your hands, keeping your elbows close to your sides.",
+          "Press back up until your arms are straight."
+        ],
+        "setup": [
+          "Use a bench or bar that will not move; a higher surface makes it easier."
+        ],
+        "cues": [
+          "Elbows close to your sides",
+          "Body in a straight line",
+          "Chest to your hands"
+        ],
+        "mistakes": [
+          "Letting your hips sag or pike up.",
+          "Flaring your elbows out wide."
+        ],
+        "safety": [
+          "Check the surface is stable before you start. Stop if you feel sharp pain in your wrists, elbows or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "incline-push-up"
+          ],
+          "harder": [
+            "diamond-push-up"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "incline-push-up-wide",
+      "name": "Incline Push-Up Wide",
+      "content": {
+        "instructions": [
+          "Place your hands wider than shoulder-width on the edge of a sturdy bench or a fixed bar.",
+          "Walk your feet back until your body forms a straight line from head to heels.",
+          "Lower your chest toward the bench, letting your elbows bend out at a moderate angle.",
+          "Press back up until your arms are straight."
+        ],
+        "setup": [
+          "Use a bench or bar that will not move; a higher surface makes it easier."
+        ],
+        "cues": [
+          "Hands wider than your shoulders",
+          "Body in a straight line",
+          "Press the bench away"
+        ],
+        "mistakes": [
+          "Letting your hips sag.",
+          "Dropping only your head instead of your whole chest."
+        ],
+        "safety": [
+          "Check the surface is stable before you start. Stop if you feel sharp pain in your wrists or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "incline-push-up"
+          ],
+          "harder": [
+            "wide-grip-push-up"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "kettlebell-halo-with-overhead-extension",
+      "name": "Kettlebell Halo with Overhead Extension",
+      "content": {
+        "instructions": [
+          "Stand tall and hold a kettlebell upside down by the horns in front of your chest.",
+          "Circle the bell around your head, past one ear, until it sits behind your head.",
+          "From behind your head, straighten your arms to press the bell overhead.",
+          "Bend your elbows to lower it back behind your head under control.",
+          "Finish the circle past the other ear to the front, and change direction each rep."
+        ],
+        "setup": [
+          "Use a light bell; this works the shoulders through a big range."
+        ],
+        "cues": [
+          "Ribs down and glutes tight",
+          "Elbows close to your head",
+          "Move slowly"
+        ],
+        "mistakes": [
+          "Arching your lower back to get the bell overhead.",
+          "Letting the elbows flare wide behind your head."
+        ],
+        "safety": [
+          "Keep the bell close to your head and move with control. Stop if you feel sharp pain in your shoulders or neck."
+        ],
+        "breathing": [
+          "Breathe in as the bell circles behind you, breathe out as you press it overhead."
+        ],
+        "variations": {
+          "easier": [
+            "kettlebell-halo"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "kettlebell-pistol-squat",
+      "name": "Kettlebell Pistol Squat",
+      "content": {
+        "instructions": [
+          "Hold a kettlebell by the horns in front of your chest and stand on one leg.",
+          "Reach your free leg straight out in front of you.",
+          "Sit your hips back and down on the standing leg, using the bell as a counterweight.",
+          "Go as low as you can with control, keeping your standing heel down.",
+          "Drive through your whole foot to stand, then finish the set and switch legs."
+        ],
+        "setup": [
+          "Learn the bodyweight pistol squat to a box first."
+        ],
+        "cues": [
+          "Heel stays down",
+          "Bell out in front for balance",
+          "Knee tracks over your toes"
+        ],
+        "mistakes": [
+          "Collapsing quickly into the bottom position.",
+          "Letting the standing knee cave inward."
+        ],
+        "safety": [
+          "Only use a load once your bodyweight pistol squat is steady. Stop if you feel sharp pain in your knee or hip."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you stand."
+        ],
+        "variations": {
+          "easier": [
+            "pistol-squat"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "knee-tuck-jump",
+      "name": "Knee Tuck Jump",
+      "content": {
+        "instructions": [
+          "Stand with your feet about hip-width apart and your hands in front of your chest.",
+          "Dip quickly into a quarter squat and jump straight up as high as you can.",
+          "Pull your knees up toward your chest at the top of the jump.",
+          "Straighten your legs to land softly on the balls of your feet, bending your knees to absorb it.",
+          "Reset your stance, then repeat."
+        ],
+        "setup": [
+          "Jump on a firm, non-slip surface with room above you."
+        ],
+        "cues": [
+          "Jump tall, then tuck",
+          "Land softly",
+          "Knees over your toes on landing"
+        ],
+        "mistakes": [
+          "Landing with straight, stiff legs.",
+          "Letting the knees cave inward as you land."
+        ],
+        "safety": [
+          "Stop the set when your landings get loud or sloppy. Stop if you feel sharp pain in your knees, ankles or back."
+        ],
+        "breathing": [
+          "Breathe out as you jump, breathe in as you reset."
+        ],
+        "variations": {
+          "easier": [
+            "jump-squat"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "leverage-decline-chest-press",
+      "name": "Leverage Decline Chest Press",
+      "content": {
+        "instructions": [
+          "Set the seat so the handles line up with the lower part of your chest.",
+          "Sit with your back against the pad, chest up and shoulder blades pulled back and down.",
+          "Press the handles forward and slightly down until your arms are almost straight.",
+          "Return slowly until you feel a stretch in your chest, without letting the weight rest."
+        ],
+        "setup": [
+          "Adjust the seat before loading the machine."
+        ],
+        "cues": [
+          "Chest up, shoulders back",
+          "Press down and away",
+          "Slow return"
+        ],
+        "mistakes": [
+          "Letting your shoulders roll forward at the end of the press.",
+          "Bouncing the weight off the stops between reps."
+        ],
+        "safety": [
+          "Keep your back against the pad. Stop if you feel sharp pain in your shoulders or chest."
+        ],
+        "breathing": [
+          "Breathe out as you press, breathe in as you return."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "decline-dumbbell-press",
+            "decline-barbell-bench-press"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "machine-chest-fly",
+      "name": "Machine Chest Fly",
+      "content": {
+        "instructions": [
+          "Set the seat so the handles are level with your chest when you sit down.",
+          "Sit tall with your back against the pad and hold the handles with a soft bend in your elbows.",
+          "Bring the handles together in front of your chest in a wide hugging arc.",
+          "Squeeze your chest briefly, then open your arms slowly until you feel a stretch."
+        ],
+        "setup": [
+          "Adjust the arms of the machine so the start position is comfortable for your shoulders."
+        ],
+        "cues": [
+          "Soft elbows throughout",
+          "Hug a wide tree",
+          "Open slowly"
+        ],
+        "mistakes": [
+          "Bending the elbows more to turn it into a press.",
+          "Letting the handles pull your arms too far back."
+        ],
+        "safety": [
+          "Only open your arms as far as is comfortable for your shoulders. Stop if you feel sharp pain."
+        ],
+        "breathing": [
+          "Breathe out as you bring the handles together, breathe in as you open."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "dumbbell-fly",
+            "cable-fly"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "muscle-snatch",
+      "name": "Muscle Snatch",
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "lower_back",
+          "wrist",
+          "pregnancy",
+          "hypertension_valsalva"
+        ]
+      },
+      "content": {
+        "instructions": [
+          "Stand with the bar at mid-thigh, holding it with a wide overhand grip.",
+          "Bend your knees slightly and hinge forward with a flat back, shoulders just over the bar.",
+          "Drive your hips forward and extend your legs to send the bar up close to your body.",
+          "Without bending your knees again, pull your elbows high and turn the bar over to press it straight overhead.",
+          "Lock out with the bar over the back of your head, then lower it to your hips under control."
+        ],
+        "setup": [
+          "Learn this with an empty or light technique bar.",
+          "Use bumper plates on a lifting platform."
+        ],
+        "cues": [
+          "Bar close to your body",
+          "Elbows high and out",
+          "Punch up to lockout"
+        ],
+        "mistakes": [
+          "Letting the bar swing away from your body.",
+          "Pressing slowly from your forehead instead of turning the bar over fast."
+        ],
+        "safety": [
+          "Learn snatch movements from a qualified coach if you can. Stop if you feel sharp pain in your shoulders or wrists."
+        ],
+        "breathing": [
+          "Take a breath and brace before the pull, breathe out once the bar is locked out overhead."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "power-snatch",
+            "snatch"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "on-your-side-quad-stretch",
+      "name": "On Your Side Quad Stretch",
+      "content": {
+        "instructions": [
+          "Lie on one side with your bottom knee bent in front of you for balance.",
+          "Bend your top knee and hold that ankle or foot with your top hand.",
+          "Keep your knees close together and gently push your top hip forward.",
+          "Hold where you feel a stretch in the front of your thigh, then switch sides."
+        ],
+        "setup": [
+          "Loop a towel around your foot if you cannot reach it comfortably."
+        ],
+        "cues": [
+          "Knees close together",
+          "Push your hip forward",
+          "Pull gently"
+        ],
+        "mistakes": [
+          "Arching your lower back instead of moving the hip forward.",
+          "Yanking the heel hard into your glutes."
+        ],
+        "safety": [
+          "Ease into the stretch; it should feel like a stretch, not a pinch. Stop if you feel sharp pain. Ease off if you feel pressure in your knee."
+        ],
+        "breathing": [
+          "Breathe slowly and deeply, relaxing further into the stretch as you breathe out."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "standing-quad-stretch"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "plyo-kettlebell-push-up",
+      "name": "Plyo Kettlebell Push-Up",
+      "content": {
+        "instructions": [
+          "Set up in a push-up position with one hand on a kettlebell handle and the other on the floor.",
+          "Lower your chest toward the floor with your body in a straight line.",
+          "Push up explosively and move across so the other hand lands on the bell.",
+          "Land with soft elbows, lower straight into the next rep and keep switching sides."
+        ],
+        "setup": [
+          "Use a heavy kettlebell with a flat base that will not roll.",
+          "Master plyometric push-ups on the floor first."
+        ],
+        "cues": [
+          "Body in a straight line",
+          "Explode up, land soft",
+          "Hands land under your shoulders"
+        ],
+        "mistakes": [
+          "Letting the hips sag as you push off.",
+          "Landing with locked elbows."
+        ],
+        "safety": [
+          "Stop the set when your landings lose control. Stop if you feel sharp pain in your wrists, elbows or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you push off."
+        ],
+        "variations": {
+          "easier": [
+            "plyo-push-up"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "power-clean-from-blocks",
+      "name": "Power Clean from Blocks",
+      "content": {
+        "instructions": [
+          "Set the bar on blocks at about knee height and stand with it over your midfoot.",
+          "Grip just outside your legs, hinge forward with a flat back and keep your shoulders slightly ahead of the bar.",
+          "Drive your hips forward and extend your knees and ankles to lift the bar fast, then shrug.",
+          "Pull yourself under and whip your elbows forward to catch the bar on your shoulders in a quarter squat.",
+          "Stand tall, then lower the bar back to the blocks under control."
+        ],
+        "setup": [
+          "Use blocks that are stable and level.",
+          "Use bumper plates on a lifting platform."
+        ],
+        "cues": [
+          "Start with a flat back",
+          "Explode from the hips",
+          "Fast elbows in the catch"
+        ],
+        "mistakes": [
+          "Pulling with the arms before the hips finish.",
+          "Letting the bar swing away from your body."
+        ],
+        "safety": [
+          "Keep loads light until your technique is consistent. If you miss a catch, push the bar away and step back."
+        ],
+        "breathing": [
+          "Take a big breath and brace before you lift, then breathe out once you are standing."
+        ],
+        "variations": {
+          "easier": [
+            "clean-pull"
+          ],
+          "harder": [
+            "power-clean"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "power-snatch",
+      "name": "Power Snatch",
+      "overrides": {
+        "contraindications": [
+          "shoulder",
+          "lower_back",
+          "wrist",
+          "pregnancy",
+          "hypertension_valsalva"
+        ]
+      },
+      "content": {
+        "instructions": [
+          "Stand with the bar over your midfoot and grip it with a wide overhand grip.",
+          "Push your hips back and bend your knees until your shins touch the bar, chest up and back flat.",
+          "Lift the bar off the floor keeping it close, then drive hard with your hips as it reaches your upper thighs.",
+          "Pull yourself under and punch the bar up to catch it overhead with straight arms in a quarter squat.",
+          "Stand tall with the bar over the back of your head, then lower it under control."
+        ],
+        "setup": [
+          "Learn this with an empty or light technique bar.",
+          "Use bumper plates on a lifting platform."
+        ],
+        "cues": [
+          "Keep the bar close",
+          "Patient off the floor, fast at the top",
+          "Punch up into the catch"
+        ],
+        "mistakes": [
+          "Pulling early with the arms.",
+          "Catching with soft, bent elbows."
+        ],
+        "safety": [
+          "Learn this lift from a qualified coach if you can. If you miss the bar overhead, push it away and step out from under it."
+        ],
+        "breathing": [
+          "Take a big breath and brace before the bar leaves the floor, then breathe out once you are standing."
+        ],
+        "variations": {
+          "easier": [
+            "muscle-snatch"
+          ],
+          "harder": [
+            "snatch"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "push-up-with-feet-on-an-exercise-ball",
+      "name": "Push-Up With Feet On An Exercise Ball",
+      "content": {
+        "instructions": [
+          "Kneel in front of an exercise ball and place your hands on the floor slightly wider than your shoulders.",
+          "Walk your hands forward until your shins or toes rest on top of the ball and your body is straight.",
+          "Lower your chest toward the floor, keeping your hips in line and the ball still.",
+          "Press back up until your arms are straight."
+        ],
+        "setup": [
+          "Use a fully inflated ball on a non-slip floor.",
+          "Keep the ball near your shins for an easier version."
+        ],
+        "cues": [
+          "Body in a straight line",
+          "Keep the ball still",
+          "Chest between your hands"
+        ],
+        "mistakes": [
+          "Letting the hips sag or the ball roll sideways.",
+          "Dropping only your head toward the floor."
+        ],
+        "safety": [
+          "Roll off the ball to the side under control if you lose balance. Stop if you feel sharp pain in your wrists or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "decline-push-up",
+            "push-up"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "ring-dip",
+      "name": "Ring Dip",
+      "content": {
+        "instructions": [
+          "Set the rings at a height where your feet are off the floor at the top of a dip.",
+          "Press up to the top with straight arms, holding the rings close to your sides.",
+          "Lower your body by bending your elbows until your shoulders are just below your elbows.",
+          "Press back up to straight arms, keeping the rings close and still."
+        ],
+        "setup": [
+          "Practise the top support hold until you can keep the rings still."
+        ],
+        "cues": [
+          "Rings close to your body",
+          "Shoulders down away from your ears",
+          "Control the bottom"
+        ],
+        "mistakes": [
+          "Letting the rings drift out wide.",
+          "Dropping too deep and stretching the front of your shoulders."
+        ],
+        "safety": [
+          "Only go as deep as you can control. Stop if you feel sharp pain in your shoulders or chest."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "chest-dip",
+            "triceps-dip"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "seated-dumbbell-palms-down-wrist-curl",
+      "name": "Seated Dumbbell Palms-Down Wrist Curl",
+      "content": {
+        "instructions": [
+          "Sit on a bench holding a light dumbbell in each hand, palms facing down.",
+          "Rest your forearms on your thighs with your wrists just past your knees.",
+          "Lift the backs of your hands toward the ceiling by bending only at the wrists.",
+          "Lower slowly until your knuckles point down."
+        ],
+        "setup": [
+          "Use light dumbbells; the forearm extensors are small muscles."
+        ],
+        "cues": [
+          "Forearms stay on your thighs",
+          "Move only at the wrists",
+          "Lower slowly"
+        ],
+        "mistakes": [
+          "Lifting your forearms off your thighs.",
+          "Using a weight so heavy that the movement gets jerky."
+        ],
+        "safety": [
+          "Stop if you feel sharp pain in your wrists or elbows."
+        ],
+        "breathing": [
+          "Breathe out as you lift, breathe in as you lower."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "reverse-wrist-curl"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "shoulder-circles",
+      "name": "Shoulder Circles",
+      "content": {
+        "instructions": [
+          "Stand or sit tall with your arms relaxed at your sides.",
+          "Lift your shoulders up toward your ears.",
+          "Roll them back and down in a slow circle.",
+          "Continue for the set time, then reverse the direction."
+        ],
+        "setup": [],
+        "cues": [
+          "Move slowly",
+          "Keep your arms relaxed",
+          "Make the circles as big as is comfortable"
+        ],
+        "mistakes": [
+          "Rushing the circles.",
+          "Moving your head and neck along with the shoulders."
+        ],
+        "safety": [
+          "Keep the movement gentle. Stop if you feel sharp pain in your neck or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as your shoulders lift, breathe out as they roll down."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "arm-circles"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "single-arm-push-up",
+      "name": "Single-Arm Push-Up",
+      "overrides": {
+        "level": "advanced",
+        "contraindications": [
+          "shoulder",
+          "wrist"
+        ]
+      },
+      "content": {
+        "instructions": [
+          "Set up in a push-up position on one hand, with your feet wider than usual for balance.",
+          "Place your free hand behind your back and turn your working hand slightly out.",
+          "Lower your chest toward the floor, keeping your hips square and your body straight.",
+          "Press back up to a straight arm, then finish the set and switch sides."
+        ],
+        "setup": [
+          "Build up with archer push-ups first.",
+          "Widen your feet for a more stable base."
+        ],
+        "cues": [
+          "Hips square to the floor",
+          "Body tight from head to heels",
+          "Elbow close to your side"
+        ],
+        "mistakes": [
+          "Twisting the hips toward the ceiling to get up.",
+          "Letting the working shoulder shrug toward your ear."
+        ],
+        "safety": [
+          "Only go as low as you can press back up with control. Stop if you feel sharp pain in your wrist or shoulder."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "archer-push-up"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "single-leg-high-box-squat",
+      "name": "Single-Leg High Box Squat",
+      "content": {
+        "instructions": [
+          "Stand in front of a high, stable box with your back to it.",
+          "Shift your weight onto one leg and lift the other foot slightly off the floor.",
+          "Sit your hips back and lower yourself slowly until you lightly touch the box.",
+          "Drive through your standing foot to stand back up without rocking.",
+          "Finish the set on one leg, then switch."
+        ],
+        "setup": [
+          "Hold a fixed support or a rope lightly for balance if needed.",
+          "Use a box tall enough that you can stand up with control."
+        ],
+        "cues": [
+          "Sit back slowly",
+          "Touch, do not rest",
+          "Knee tracks over your toes"
+        ],
+        "mistakes": [
+          "Dropping onto the box.",
+          "Letting the standing knee cave inward."
+        ],
+        "safety": [
+          "Use a box that will not slide. Stop if you feel sharp pain in your knee or hip."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you stand."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "single-leg-box-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "smith-machine-close-grip-bench-press",
+      "name": "Smith Machine Close-Grip Bench Press",
+      "content": {
+        "instructions": [
+          "Set a flat bench under the Smith machine so the bar lines up with your lower chest.",
+          "Lie down and grip the bar about shoulder-width apart, then unhook it.",
+          "Lower the bar to your lower chest with your elbows close to your sides.",
+          "Press the bar back up until your arms are straight, then re-hook it after the last rep."
+        ],
+        "setup": [
+          "Set the safety stops just below chest height.",
+          "Check the hooks turn freely before loading the bar."
+        ],
+        "cues": [
+          "Elbows close to your sides",
+          "Touch your lower chest",
+          "Feet flat on the floor"
+        ],
+        "mistakes": [
+          "Gripping so narrow that your wrists bend.",
+          "Flaring your elbows out wide."
+        ],
+        "safety": [
+          "Use the safety stops on every set. Stop if you feel sharp pain in your wrists, elbows or shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower the bar, breathe out as you press."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "close-grip-bench-press"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "equipment_needed": [
+          "smith",
+          "bench"
+        ]
+      },
+      "override_notes": "Done lying on a flat bench, like the other Smith bench presses."
+    },
+    {
+      "slug": "smith-machine-decline-bench-press",
+      "name": "Smith Machine Decline Bench Press",
+      "content": {
+        "instructions": [
+          "Set a decline bench under the Smith machine so the bar lines up with your lower chest.",
+          "Hook your legs under the pads, grip the bar slightly wider than shoulder-width and unhook it.",
+          "Lower the bar to your lower chest with your shoulder blades pulled back.",
+          "Press the bar back up until your arms are straight, then re-hook it after the last rep."
+        ],
+        "setup": [
+          "Set the safety stops just above your chest.",
+          "Check the bench is locked in place before you lie down."
+        ],
+        "cues": [
+          "Shoulder blades back",
+          "Touch your lower chest",
+          "Press straight up"
+        ],
+        "mistakes": [
+          "Bouncing the bar off your chest.",
+          "Lifting your head off the bench."
+        ],
+        "safety": [
+          "Use the safety stops on every set and sit up slowly afterwards. Stop if you feel sharp pain in your shoulders."
+        ],
+        "breathing": [
+          "Breathe in as you lower the bar, breathe out as you press."
+        ],
+        "variations": {
+          "easier": [
+            "leverage-decline-chest-press"
+          ],
+          "harder": [
+            "decline-barbell-bench-press"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "standing-elevated-quad-stretch",
+      "name": "Standing Elevated Quad Stretch",
+      "content": {
+        "instructions": [
+          "Stand with your back to a bench or step, about a stride away.",
+          "Bend one knee and rest the top of that foot on the bench behind you.",
+          "Bend your standing knee slightly and tuck your hips under.",
+          "Push your hips forward until you feel a stretch in the front of the back thigh, then switch sides."
+        ],
+        "setup": [
+          "Hold a wall or rack for balance if needed."
+        ],
+        "cues": [
+          "Tuck your tailbone under",
+          "Stand tall",
+          "Standing knee soft"
+        ],
+        "mistakes": [
+          "Arching your lower back instead of tucking the hips.",
+          "Standing too close so the back knee bends sharply."
+        ],
+        "safety": [
+          "Ease into the stretch; it should feel like a stretch, not a pinch. Stop if you feel sharp pain. Ease off if you feel pressure in your knee."
+        ],
+        "breathing": [
+          "Breathe slowly and deeply, relaxing further into the stretch as you breathe out."
+        ],
+        "variations": {
+          "easier": [
+            "standing-quad-stretch"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "standing-hip-flexors",
+      "name": "Standing Hip Flexors",
+      "content": {
+        "instructions": [
+          "Stand tall and take a short step forward with one foot.",
+          "Bend both knees slightly and lift the heel of your back foot.",
+          "Tuck your hips under and press the hip of the back leg forward.",
+          "Hold where you feel a stretch at the front of that hip, then switch sides."
+        ],
+        "setup": [
+          "Hold a wall or chair for balance if needed."
+        ],
+        "cues": [
+          "Tuck your hips under",
+          "Stand tall",
+          "Squeeze the glute of the back leg"
+        ],
+        "mistakes": [
+          "Arching your lower back to lean forward.",
+          "Taking such a long step that you lose balance."
+        ],
+        "safety": [
+          "Ease into the stretch; it should feel like a stretch, not a pinch. Stop if you feel sharp pain."
+        ],
+        "breathing": [
+          "Breathe slowly and deeply, relaxing further into the stretch as you breathe out."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "kneeling-hip-flexor-stretch"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "standing-one-arm-dumbbell-triceps-extension",
+      "name": "Standing One-Arm Dumbbell Triceps Extension",
+      "content": {
+        "instructions": [
+          "Stand tall with a dumbbell in one hand and press it straight overhead.",
+          "Keep your upper arm close to your head and pointing at the ceiling.",
+          "Bend your elbow to lower the dumbbell behind your head.",
+          "Straighten your arm to lift it back up, then finish the set and switch arms."
+        ],
+        "setup": [
+          "Hold your working arm with your free hand for support if needed."
+        ],
+        "cues": [
+          "Upper arm stays still",
+          "Elbow points to the ceiling",
+          "Lower slowly"
+        ],
+        "mistakes": [
+          "Letting the elbow flare out to the side.",
+          "Arching your lower back to push the weight up."
+        ],
+        "safety": [
+          "Use a light dumbbell and keep it under control behind your head. Stop if you feel sharp pain in your elbow or shoulder."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you straighten your arm."
+        ],
+        "variations": {
+          "easier": [
+            "overhead-dumbbell-triceps-extension"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "star-jump",
+      "name": "Star Jump",
+      "content": {
+        "instructions": [
+          "Stand with your feet together and your arms at your sides.",
+          "Dip into a quarter squat and jump straight up.",
+          "In the air, spread your arms and legs out wide like a star.",
+          "Bring your arms and legs back in and land softly with bent knees.",
+          "Reset, then repeat."
+        ],
+        "setup": [
+          "Jump on a firm, non-slip surface with room around you."
+        ],
+        "cues": [
+          "Jump tall",
+          "Spread wide, then snap back in",
+          "Land softly"
+        ],
+        "mistakes": [
+          "Landing with your legs still spread apart.",
+          "Landing with stiff, straight knees."
+        ],
+        "safety": [
+          "Stop the set when your landings get heavy or loose. Stop if you feel sharp pain in your knees or ankles."
+        ],
+        "breathing": [
+          "Breathe out as you jump, breathe in as you reset."
+        ],
+        "variations": {
+          "easier": [
+            "jumping-jacks"
+          ],
+          "harder": [
+            "jump-squat"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "sumo-deadlift-with-bands",
+      "name": "Sumo Deadlift with Bands",
+      "content": {
+        "instructions": [
+          "Loop short bands over each end of the bar and stand on them so they sit under your feet.",
+          "Take a wide stance with your toes turned out and the bar over your midfoot.",
+          "Grip the bar inside your knees, push your hips back and lift your chest so your back is flat.",
+          "Push the floor away and spread your knees out, standing up as the bands get tighter.",
+          "Lock out with your hips through, then lower the bar to the floor under control."
+        ],
+        "setup": [
+          "Learn the sumo deadlift without bands first.",
+          "Check the bands sit flat and secure under your feet."
+        ],
+        "cues": [
+          "Knees out over your toes",
+          "Chest up, back flat",
+          "Keep pushing hard through the top"
+        ],
+        "mistakes": [
+          "Letting the bands pull you forward at the top.",
+          "Rounding your back off the floor."
+        ],
+        "safety": [
+          "Keep your back flat on every rep. Stop if you feel sharp pain in your back or hips."
+        ],
+        "breathing": [
+          "Take a big breath and brace before you lift, breathe out at the top."
+        ],
+        "variations": {
+          "easier": [
+            "sumo-deadlift"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "equipment_needed": [
+          "barbell",
+          "band"
+        ]
+      },
+      "override_notes": "Needs bands as well as the bar."
+    },
+    {
+      "slug": "upright-row-with-bands",
+      "name": "Upright Row - With Bands",
+      "content": {
+        "instructions": [
+          "Stand on the middle of a band with your feet hip-width apart.",
+          "Hold the ends with your palms facing your thighs, hands about shoulder-width apart.",
+          "Pull your hands up close to your body, leading with your elbows, to about chest height.",
+          "Pause, then lower slowly back to your thighs."
+        ],
+        "setup": [
+          "Shorten the band for more tension or lengthen it for less."
+        ],
+        "cues": [
+          "Lead with your elbows",
+          "Stop at chest height",
+          "Keep the band close"
+        ],
+        "mistakes": [
+          "Pulling your hands higher than your shoulders.",
+          "Leaning back to finish the rep."
+        ],
+        "safety": [
+          "Stop lower if you feel pinching at the top of your shoulders. Stop if you feel sharp pain."
+        ],
+        "breathing": [
+          "Breathe out as you pull up, breathe in as you lower."
+        ],
+        "variations": {
+          "easier": [],
+          "harder": [
+            "dumbbell-upright-row",
+            "cable-upright-row"
+          ]
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "weighted-bench-dip",
+      "name": "Weighted Bench Dip",
+      "content": {
+        "instructions": [
+          "Sit on the edge of a bench with your hands beside your hips and your feet on a second bench or the floor.",
+          "Have a partner set a weight plate or dumbbell on your thighs, or place it there yourself.",
+          "Slide your hips off the bench and bend your elbows to lower your body until your upper arms are about level with the bench.",
+          "Press through your hands to straighten your arms."
+        ],
+        "setup": [
+          "Learn the unweighted bench dip first.",
+          "Keep the bench behind you close enough that your back nearly brushes it."
+        ],
+        "cues": [
+          "Elbows point back",
+          "Shoulders down away from your ears",
+          "Hips close to the bench"
+        ],
+        "mistakes": [
+          "Dropping too deep and stretching the front of your shoulders.",
+          "Letting the weight slide off your thighs."
+        ],
+        "safety": [
+          "Stop lowering where you still feel in control. Stop if you feel sharp pain in your shoulders or elbows."
+        ],
+        "breathing": [
+          "Breathe in as you lower, breathe out as you press up."
+        ],
+        "variations": {
+          "easier": [
+            "bench-dip"
+          ],
+          "harder": [
+            "triceps-dip"
+          ]
+        }
+      },
+      "content_reviewed": false,
+      "overrides": {
+        "equipment_needed": [
+          "bench",
+          "dumbbell"
+        ],
+        "load_increment_kg": 2,
+        "load_increment_lb": 5
+      },
+      "override_notes": "A bench plus a dumbbell or plate on the thighs; dumbbell increments."
+    },
+    {
+      "slug": "wide-stance-barbell-squat",
+      "name": "Wide Stance Barbell Squat",
+      "content": {
+        "instructions": [
+          "Set the bar on your upper back from a rack and step back.",
+          "Stand with your feet wider than your shoulders and your toes turned out.",
+          "Sit down between your heels, pushing your knees out in line with your toes.",
+          "Go as deep as you can with a flat back, then drive through your whole foot to stand."
+        ],
+        "setup": [
+          "Set the rack safety arms just below your lowest squat position.",
+          "Learn the movement with a goblet or dumbbell sumo squat first."
+        ],
+        "cues": [
+          "Knees out over your toes",
+          "Chest up",
+          "Drive through your whole foot"
+        ],
+        "mistakes": [
+          "Letting the knees cave inward.",
+          "Leaning far forward and rounding your back."
+        ],
+        "safety": [
+          "Use the safety arms on every set. Stop if you feel sharp pain in your knees, hips or lower back."
+        ],
+        "breathing": [
+          "Breathe in and brace before you squat down, breathe out as you stand."
+        ],
+        "variations": {
+          "easier": [
+            "dumbbell-sumo-squat"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    },
+    {
+      "slug": "zottman-preacher-curl",
+      "name": "Zottman Preacher Curl",
+      "content": {
+        "instructions": [
+          "Sit at a preacher bench with your upper arms on the pad and a dumbbell in each hand, palms up.",
+          "Curl the dumbbells up toward your shoulders.",
+          "At the top, turn your palms to face down.",
+          "Lower slowly with your palms down, then turn them back up at the bottom."
+        ],
+        "setup": [
+          "Use lighter dumbbells than for a normal curl; the lowering is the hard part."
+        ],
+        "cues": [
+          "Curl palms up",
+          "Lower palms down",
+          "Upper arms stay on the pad"
+        ],
+        "mistakes": [
+          "Dropping quickly on the way down.",
+          "Lifting your elbows off the pad."
+        ],
+        "safety": [
+          "Keep a slight bend in your elbows at the bottom. Stop if you feel sharp pain in your elbows or wrists."
+        ],
+        "breathing": [
+          "Breathe out as you curl, breathe in as you lower."
+        ],
+        "variations": {
+          "easier": [
+            "zottman-curl"
+          ],
+          "harder": []
+        }
+      },
+      "content_reviewed": false
+    }
+  ]
+}

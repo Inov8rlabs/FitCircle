@@ -133,6 +133,7 @@ describe('GET list', () => {
       expect.objectContaining({ key: 'rewarded_require_ssv', type: 'int', min: 0, max: 1, codeDefault: 0, default: null, rules: [] }),
       expect.objectContaining({ key: 'onboarding_paywall_skip_allowed', type: 'int', min: 0, max: 1, codeDefault: 0, default: null, rules: [] }),
       expect.objectContaining({ key: 'winner_pro_days', type: 'int', min: 0, max: 31, codeDefault: 7, default: null, rules: [] }),
+      expect.objectContaining({ key: 'workouts_free_plan_limit', type: 'int', min: 1, max: 50, codeDefault: 3, default: null, rules: [] }),
     ]);
   });
 });
@@ -289,6 +290,7 @@ describe('preview + estimate', () => {
       rewarded_require_ssv: { value: 0, source: 'code' },
       onboarding_paywall_skip_allowed: { value: 0, source: 'code' },
       winner_pro_days: { value: 7, source: 'code' },
+      workouts_free_plan_limit: { value: 3, source: 'code' },
     });
     expect(body.data.context).toMatchObject({ platform: 'ios', country: 'US', channel: 'apple_ads', signupAt: '2026-11-01T00:00:00Z' });
     expect((await PREVIEW(req('/api/admin/remote-config/preview', { method: 'POST', body: { userId: 'x' } }))).status).toBe(400);

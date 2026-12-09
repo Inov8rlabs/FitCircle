@@ -146,6 +146,19 @@ export const EXPORT_TABLES: readonly ExportTableSpec[] = [
   t('beverage_log_images'),
   t('exercise_logs'),
   t('custom_exercises', 'created_by', { table: 'exercises' }),
+  // Migration 142 (docs/WORKOUTS_SPEC.md §1.3): workouts; optional until applied. exercise_logs
+  // above carries `status` (in_progress / abandoned rows are flagged by it).
+  t('training_profiles', 'user_id', { order: 'user_id', optional: true }),
+  t('workout_plans', 'user_id', { order: 'created_at', optional: true }),
+  t('personal_records', 'user_id', { order: 'achieved_at', optional: true }),
+  t('exercise_progress', 'user_id', {
+    order: 'exercise_id',
+    optional: true,
+    select:
+      'exercise_id, rep_scheme, mode, working_weight_kg, rep_min, rep_max, next_target_reps, next_target_seconds, last_performed_at, last_deload_at, updated_at',
+  }),
+  t('fitzy_training_proposals', 'user_id', { order: 'created_at', optional: true }),
+  t('workout_weekly_recaps', 'user_id', { order: 'week_of', optional: true }),
   t('progress_entries'),
 
   // --- Streaks, goals, achievements ----------------------------------------
@@ -247,6 +260,8 @@ export const EXPORT_TABLES: readonly ExportTableSpec[] = [
 export const EXPORT_CHILD_TABLES: readonly ExportChildSpec[] = [
   { name: 'workout_exercises', table: 'workout_exercises', column: 'exercise_log_id', parent: 'exercise_logs' },
   { name: 'exercise_sets', table: 'exercise_sets', column: 'workout_exercise_id', parent: 'workout_exercises' },
+  { name: 'plan_days', table: 'plan_days', column: 'plan_id', parent: 'workout_plans' },
+  { name: 'plan_exercises', table: 'plan_exercises', column: 'plan_day_id', parent: 'plan_days' },
 ];
 
 /** Key names of every table in the export (for documentation and tests). */

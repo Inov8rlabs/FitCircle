@@ -58,6 +58,11 @@ export interface PushNotification {
    * plain push, and nothing for a burst follow-up (the pre-2026-11-02 drop rule).
    */
   chatDelivery?: { quiet: boolean; burstFollowUp: boolean };
+  /**
+   * Deliver only to devices that declared this X-Client-Features token when registering
+   * (e.g. `workouts@1` for workout pushes, docs/WORKOUTS_SPEC.md §3.12.10). Other devices are skipped.
+   */
+  requiredClientFeature?: string;
 }
 
 export interface ApnsExtras {
@@ -138,7 +143,8 @@ export function parseClientFeatures(header: string | null | undefined): string[]
   const out = new Set<string>();
   for (const raw of (header ?? '').split(',')) {
     const f = raw.trim().toLowerCase();
-    if (/^[a-z][a-z0-9_]{0,39}$/.test(f)) out.add(f);
+    // Versioned capabilities ("workouts@1") are kept as-is.
+    if (/^[a-z][a-z0-9_]{0,39}(@[0-9]{1,3})?$/.test(f)) out.add(f);
     if (out.size >= 32) break;
   }
   return [...out];
@@ -163,7 +169,12 @@ export function quietVariant(n: PushNotification): PushNotification {
  */
 export function forDevice(token: Pick<PushToken, 'client_features'>, notification: PushNotification): PushNotification | null {
   const features = token.client_features ?? [];
+  if (notification.requiredClientFeature && !features.includes(notification.requiredClientFeature)) return null;
   let out = notification;
+  if (out.requiredClientFeature) {
+    const { requiredClientFeature: _required, ...rest } = out;
+    out = rest;
+  }
   if (out.chatDelivery) {
     const { chatDelivery, ...plain } = out;
     const capable = features.includes(CHAT_QUIET_FEATURE);

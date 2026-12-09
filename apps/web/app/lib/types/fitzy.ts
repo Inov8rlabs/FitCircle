@@ -45,7 +45,18 @@ export interface FitzyChatResponse {
 
 export type FitzyTier = 'free' | 'pro';
 
-export type FitzyActionType = 'log_meal' | 'log_workout' | 'start_plan' | 'share_tip' | 'invite_buddy' | 'open_circle';
+export type FitzyActionType =
+  | 'log_meal'
+  | 'log_workout'
+  | 'start_plan'
+  | 'share_tip'
+  | 'invite_buddy'
+  | 'open_circle'
+  // Workouts (docs/WORKOUTS_SPEC.md §3.12.9): only for requests declaring `workouts@1` (server drops them otherwise).
+  | 'open_workouts'
+  | 'start_workout'
+  | 'review_proposals'
+  | 'build_plan';
 
 export interface FitzyAction {
   type: FitzyActionType;

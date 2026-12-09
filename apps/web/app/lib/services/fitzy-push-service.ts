@@ -12,6 +12,9 @@
  * that they allowed AI data sharing in the app); everyone else gets templates. Lock-screen text
  * never carries weight / calorie / macro / body values (lockScreenSafe).
  */
+import { confirmedOnly } from '@/lib/meal-drafts/config';
+import { completedOnly, withWorkoutSessionColumns } from '@/lib/workouts/session-columns';
+
 import { usersWithAiConsentEvidence } from '../fitzy/ai-consent';
 import { mondayOf } from '../fitzy/dates';
 import { generateWithFallback } from '../fitzy/models';
@@ -55,7 +58,6 @@ import { FitzyFocusService } from './fitzy-focus-service';
 import { FitzyService } from './fitzy-service';
 import { CAP_EXEMPT_TYPES, NotificationOrchestrator, isWithinQuietWindow, startOfLocalDay } from './notification-orchestrator';
 import { UsageService } from './usage-service';
-import { confirmedOnly } from '@/lib/meal-drafts/config';
 
 const DEFAULT_TZ = 'America/New_York';
 /** Quiet window assumed for users without a preferences row (the createDefaults window). */
@@ -189,7 +191,13 @@ export class FitzyPushService {
         ((await confirmedOnly(supabase.from('food_log_entries').select('user_id, entry_date, entry_type, protein_g, water_ml')).in('user_id', part).gte('entry_date', since8).is('deleted_at', null)).data ?? []) as any[]
       ),
       chunked(ids, async (part) =>
-        ((await supabase.from('exercise_logs').select('user_id, exercise_date').in('user_id', part).gte('exercise_date', sinceDate).eq('is_deleted', false)).data ?? []) as any[]
+        ((
+          await withWorkoutSessionColumns((hasStatus) =>
+            completedOnly(supabase.from('exercise_logs').select('user_id, exercise_date').in('user_id', part), hasStatus)
+              .gte('exercise_date', sinceDate)
+              .eq('is_deleted', false)
+          )
+        ).data ?? []) as any[]
       ),
       // Server-side evidence of AI consent (lib/fitzy/ai-consent.ts): gates every AI push copy.
       usersWithAiConsentEvidence(ids),

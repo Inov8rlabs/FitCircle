@@ -1,0 +1,1202 @@
+[
+  {
+    "slug": "alternating-dumbbell-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall with a dumbbell in each hand at your sides, palms facing your thighs.",
+        "Curl one dumbbell up, turning your palm to face up as it rises.",
+        "Squeeze at the top while the other arm stays still at your side.",
+        "Lower slowly to the start, turning your palm back in.",
+        "Repeat with the other arm and keep alternating."
+      ],
+      "setup": [
+        "Pick a weight you can lift without leaning or twisting."
+      ],
+      "cues": [
+        "Turn your palm up as you curl",
+        "Elbow stays by your side",
+        "Torso stays still and square"
+      ],
+      "mistakes": [
+        "Twisting or leaning your body to help each rep.",
+        "Rushing from side to side without lowering under control."
+      ],
+      "safety": [
+        "Keep your wrists straight and avoid snapping your elbow straight. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-bicep-curl"
+        ],
+        "harder": [
+          "dumbbell-curl",
+          "incline-dumbbell-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "assisted-pull-up",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set the counterweight, step up onto the platform and take the handles with your chosen grip.",
+        "Place your knees or feet on the pad one at a time, then let it sink under control until your arms are straight overhead.",
+        "Pull your shoulder blades down, then drive your elbows toward your hips.",
+        "Pull until your chin is above the handles, pausing briefly at the top.",
+        "Lower slowly until your arms are fully straight, then repeat."
+      ],
+      "setup": [
+        "More counterweight makes it easier; less makes it harder. Aim to reduce it over time.",
+        "Check whether your machine is built for kneeling or standing on the pad before you start."
+      ],
+      "cues": [
+        "Shoulders down before your arms bend",
+        "Drive your elbows to your hips",
+        "Control the way down"
+      ],
+      "mistakes": [
+        "Letting the pad bounce you out of the bottom instead of pulling under control.",
+        "Shrugging your shoulders up to your ears at the bottom of each rep."
+      ],
+      "safety": [
+        "Keep a firm grip while you get on and off, and step off the pad only from the bottom position, never while it is moving. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "lat-pulldown"
+        ],
+        "harder": [
+          "negative-pull-up",
+          "pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-assisted-pull-up",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Loop the band over the bar, then stand on a box and grip the bar slightly wider than shoulder-width, palms facing away.",
+        "Place one knee or one foot in the bottom of the loop, then lower into a straight-arm hang.",
+        "Brace your core, pull your shoulder blades down and drive your elbows toward your ribs.",
+        "Pull until your chin is above the bar.",
+        "Lower under control until your arms are straight, without letting the band bounce you."
+      ],
+      "setup": [
+        "Girth-hitch the band around the bar so it locks in place.",
+        "Thicker bands give more help. Pick one that lets you finish every rep cleanly, and move to a thinner one over time."
+      ],
+      "cues": [
+        "Pull with your back, not the band",
+        "Elbows down and in",
+        "Slow on the way down"
+      ],
+      "mistakes": [
+        "Bouncing out of the bottom and letting the band throw you up.",
+        "Stopping before your arms are straight at the bottom."
+      ],
+      "safety": [
+        "Use a box to step in and out, and keep your foot or knee secure so the band can't slip and snap back. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-lat-pulldown"
+        ],
+        "harder": [
+          "negative-pull-up",
+          "pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-bicep-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand on the middle of the band with feet about hip-width apart.",
+        "Hold the ends or handles with palms facing forward and arms straight at your sides.",
+        "Keep your elbows by your sides and curl your hands up toward your shoulders.",
+        "Squeeze at the top.",
+        "Lower slowly, keeping tension on the band."
+      ],
+      "setup": [
+        "Check the band for nicks or tears before each session.",
+        "Stand wider or choke up on the band for more tension."
+      ],
+      "cues": [
+        "Elbows pinned by your sides",
+        "Squeeze hard at the top",
+        "Control the band on the way down"
+      ],
+      "mistakes": [
+        "Letting the band pull your arms down fast.",
+        "Leaning back to finish reps."
+      ],
+      "safety": [
+        "Make sure the band is secure under your feet so it can't slip and snap up. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": [
+          "dumbbell-curl",
+          "cable-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-lat-pulldown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Kneel or sit facing the anchor and hold the band with both arms reaching up and slightly forward.",
+        "Move back until the band has light tension with your arms straight.",
+        "Pull your shoulder blades down, then pull your elbows down and back toward your sides.",
+        "Squeeze your back when your hands reach about shoulder height.",
+        "Let your arms return overhead slowly, keeping tension on the band."
+      ],
+      "setup": [
+        "Anchor the band high and securely. With a door anchor, shut the door fully and stand on the side it opens away from.",
+        "Check the band for nicks or tears before each session."
+      ],
+      "cues": [
+        "Shoulders down, then pull",
+        "Elbows to your ribs",
+        "Tall chest, ribs down"
+      ],
+      "mistakes": [
+        "Leaning far back so the move turns into a row.",
+        "Letting the band snap your arms back up instead of controlling the return."
+      ],
+      "safety": [
+        "Make sure the anchor can't slip and keep the band clear of your face. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": [
+          "lat-pulldown",
+          "band-assisted-pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "barbell-curl",
+    "overrides": {
+      "contraindications": [
+        "wrist"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Stand tall holding the bar with an underhand grip, hands about shoulder-width apart.",
+        "Let the bar hang at your thighs with arms straight and elbows by your sides.",
+        "Curl the bar up toward your shoulders by bending only at the elbows.",
+        "Squeeze at the top without letting your elbows move forward.",
+        "Lower slowly until your arms are straight."
+      ],
+      "setup": [
+        "Stand with feet hip-width apart and knees soft for a stable base."
+      ],
+      "cues": [
+        "Elbows stay by your sides",
+        "Stand tall, no leaning back",
+        "Lower under control"
+      ],
+      "mistakes": [
+        "Swinging the bar up with your hips and lower back.",
+        "Letting your elbows travel forward at the top."
+      ],
+      "safety": [
+        "If a straight bar bothers your wrists or elbows, use an EZ bar or dumbbells instead. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "ez-bar-curl",
+          "dumbbell-curl"
+        ],
+        "harder": [
+          "drag-curl",
+          "ez-bar-spider-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "barbell-pullover",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Lie on a flat bench and hold the bar over your chest with a shoulder-width overhand grip, elbows slightly bent.",
+        "Brace your core and keep your ribs down so your lower back doesn't arch off the bench.",
+        "Keeping your elbow angle fixed, lower the bar back over your head in an arc until you feel a stretch in your lats and chest.",
+        "Stop when your upper arms are about in line with your torso, or sooner if your shoulders feel tight.",
+        "Pull the bar back over your chest along the same arc."
+      ],
+      "setup": [
+        "Use a light straight bar or EZ bar. This is a stretch-focused move, not a max-effort lift.",
+        "Lie with your head near the end of the bench and your feet flat on the floor.",
+        "Wrap your thumbs fully around the bar so it can't roll out of your hands over your face."
+      ],
+      "cues": [
+        "Keep your elbow angle fixed",
+        "Ribs down, lower back on the bench",
+        "Pull the bar back with your lats"
+      ],
+      "mistakes": [
+        "Bending and straightening your elbows, which turns it into a triceps extension.",
+        "Lowering too far and arching your lower back off the bench."
+      ],
+      "safety": [
+        "Keep the load light and the range pain-free, and skip it if overhead positions bother your shoulders. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as the bar travels overhead, breathe out as you pull it back over your chest."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-pullover"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cable-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Attach a straight bar or EZ handle to the low pulley and grip it underhand, shoulder-width apart.",
+        "Stand tall close to the machine with arms straight and elbows by your sides.",
+        "Curl the bar up toward your shoulders, keeping your upper arms still.",
+        "Squeeze at the top.",
+        "Lower slowly until your arms are straight."
+      ],
+      "setup": [
+        "Stand close enough that the cable runs nearly straight up from the pulley."
+      ],
+      "cues": [
+        "Upper arms stay still",
+        "Squeeze at the top",
+        "Slow on the way down"
+      ],
+      "mistakes": [
+        "Leaning back to pull the weight up.",
+        "Letting the stack drop quickly so the cable yanks your arms straight."
+      ],
+      "safety": [
+        "Use a weight you can control throughout. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-bicep-curl"
+        ],
+        "harder": [
+          "cable-preacher-curl",
+          "single-arm-cable-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cable-preacher-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Place a preacher bench in front of the low pulley and grip the bar or handle underhand.",
+        "Sit and rest the backs of your upper arms flat on the pad, with your armpits snug against the top.",
+        "Curl the handle up toward your shoulders without lifting your arms off the pad.",
+        "Squeeze at the top.",
+        "Lower slowly until your arms are almost straight."
+      ],
+      "setup": [
+        "Set the seat height so your armpits sit snugly against the top of the pad."
+      ],
+      "cues": [
+        "Upper arms glued to the pad",
+        "Squeeze at the top",
+        "Slow, controlled lowering"
+      ],
+      "mistakes": [
+        "Lifting your elbows or shoulders off the pad to finish reps.",
+        "Dropping into the bottom and snapping your elbows straight."
+      ],
+      "safety": [
+        "Don't lock out hard at the bottom; the stretched position loads the elbow. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "cable-curl"
+        ],
+        "harder": [
+          "preacher-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cable-rope-hammer-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Attach a rope to the low pulley and hold the ends with palms facing each other.",
+        "Stand tall close to the machine with arms straight and elbows by your sides.",
+        "Curl the rope up toward your shoulders, keeping your palms facing each other.",
+        "Squeeze at the top.",
+        "Lower slowly until your arms are straight."
+      ],
+      "setup": [
+        "Stand close enough that the cable runs nearly straight up from the pulley."
+      ],
+      "cues": [
+        "Thumbs up, palms in",
+        "Elbows stay by your sides",
+        "Control the return"
+      ],
+      "mistakes": [
+        "Leaning back to pull the weight up.",
+        "Bending your wrists to finish the rep."
+      ],
+      "safety": [
+        "Use a weight you can control throughout. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-bicep-curl"
+        ],
+        "harder": [
+          "hammer-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "chin-up",
+    "overrides": {
+      "contraindications": [
+        "shoulder",
+        "wrist"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Hang from the bar with palms facing you, hands about shoulder-width apart, and arms fully straight.",
+        "Brace your core and squeeze your glutes so your legs stay still.",
+        "Pull your shoulder blades down first, then drive your elbows down toward your ribs.",
+        "Keep pulling until your chin clears the bar, with your chest up and neck neutral.",
+        "Lower yourself under control until your arms are straight again."
+      ],
+      "setup": [
+        "Use a sturdy bar high enough that your feet clear the floor when your arms are straight.",
+        "Step up from a box if you can't reach the bar flat-footed."
+      ],
+      "cues": [
+        "Elbows down to your back pockets",
+        "Lead with your chest, not your chin",
+        "Return to a full hang every rep"
+      ],
+      "mistakes": [
+        "Kicking or swinging your legs to get up instead of pulling with your back and arms.",
+        "Stopping short at the bottom so your arms never fully straighten."
+      ],
+      "safety": [
+        "If you can't do a few clean reps yet, use a band, an assisted machine or slow negatives first. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-assisted-pull-up",
+          "negative-pull-up"
+        ],
+        "harder": [
+          "weighted-pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "close-grip-ez-bar-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Hold the EZ bar underhand on the inner angled grips, hands narrower than your shoulders.",
+        "Stand tall with the bar at your thighs, arms straight and elbows by your sides.",
+        "Curl the bar up toward your chest by bending only at the elbows.",
+        "Squeeze at the top.",
+        "Lower slowly until your arms are straight."
+      ],
+      "setup": [
+        "Stand with feet hip-width apart and knees soft for a stable base."
+      ],
+      "cues": [
+        "Elbows stay by your sides",
+        "Wrists stay straight",
+        "Lower slower than you lift"
+      ],
+      "mistakes": [
+        "Swinging the bar up with your hips.",
+        "Letting your elbows flare out or drift forward."
+      ],
+      "safety": [
+        "Keep the load moderate and your wrists straight. Stop if you feel sharp pain in your wrists or elbows."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-curl"
+        ],
+        "harder": [
+          "ez-bar-spider-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "close-grip-lat-pulldown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grip the bar overhand with hands a little narrower than shoulder-width, then sit with thighs under the pad.",
+        "With arms straight, lean back slightly, lift your chest and pull your shoulder blades down.",
+        "Pull the bar to your upper chest, driving your elbows down close to your sides.",
+        "Pause briefly with your back squeezed.",
+        "Let the bar rise slowly until your arms are straight."
+      ],
+      "setup": [
+        "Adjust the thigh pad so your legs are locked in snugly.",
+        "Use a straight bar attachment on the high pulley."
+      ],
+      "cues": [
+        "Chest up to meet the bar",
+        "Elbows down, close to your sides",
+        "Full stretch at the top"
+      ],
+      "mistakes": [
+        "Leaning far back and yanking the weight down with your body.",
+        "Rounding forward and pulling with your arms only."
+      ],
+      "safety": [
+        "Use a weight you can move without swinging. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "machine-lat-pulldown"
+        ],
+        "harder": [
+          "neutral-grip-pull-up",
+          "pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "concentration-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit on the end of a bench with feet wide and a dumbbell in one hand.",
+        "Lean forward and rest the back of your upper arm against the inside of the same-side thigh.",
+        "With your arm straight, curl the dumbbell up toward your shoulder.",
+        "Squeeze at the top, then lower slowly until your arm is straight.",
+        "Finish all reps on one side, then switch arms."
+      ],
+      "setup": [
+        "Sit on a flat bench with your feet planted wider than your hips."
+      ],
+      "cues": [
+        "Upper arm stays against your thigh",
+        "Squeeze hard at the top",
+        "Slow on the way down"
+      ],
+      "mistakes": [
+        "Using your thigh or shoulder to help lift the weight.",
+        "Rushing the lowering phase."
+      ],
+      "safety": [
+        "Use a weight you can control on every rep. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "seated-dumbbell-curl"
+        ],
+        "harder": [
+          "spider-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cross-body-hammer-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall with a dumbbell in each hand at your sides, palms facing your thighs.",
+        "Curl one dumbbell up and across your body toward the opposite shoulder, palm still facing in.",
+        "Squeeze at the top, then lower slowly to your side.",
+        "Repeat with the other arm and keep alternating."
+      ],
+      "setup": [
+        "Pick a weight you can lift without twisting your torso."
+      ],
+      "cues": [
+        "Palm faces in the whole time",
+        "Curl toward the opposite shoulder",
+        "Torso stays square"
+      ],
+      "mistakes": [
+        "Twisting your torso to help swing the weight across.",
+        "Letting your elbow lift far away from your side."
+      ],
+      "safety": [
+        "Keep your wrists straight and lower under control. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "hammer-curl"
+        ],
+        "harder": [
+          "incline-hammer-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall with a dumbbell in each hand at your sides, palms facing forward.",
+        "Keep your elbows by your sides and brace your core.",
+        "Curl both dumbbells up by bending your elbows until your biceps are fully squeezed.",
+        "Pause briefly at the top.",
+        "Lower slowly until your arms are straight."
+      ],
+      "setup": [
+        "Pick a weight you can curl without leaning back."
+      ],
+      "cues": [
+        "Elbows stay by your sides",
+        "Squeeze at the top",
+        "Lower slower than you lift"
+      ],
+      "mistakes": [
+        "Swinging your body or shrugging to move the weight.",
+        "Letting your elbows drift forward so your shoulders take over."
+      ],
+      "safety": [
+        "Avoid snapping your elbows straight at the bottom. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-bicep-curl"
+        ],
+        "harder": [
+          "incline-dumbbell-curl",
+          "spider-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-pullover",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Lie on a flat bench and hold one dumbbell above your chest with both hands cupping the top end.",
+        "Keep a slight bend in your elbows and brace your core with your ribs down.",
+        "Lower the dumbbell back over your head in a slow arc until you feel a stretch in your lats and chest.",
+        "Stop when your arms are about in line with your torso, or sooner if your shoulders feel tight.",
+        "Pull the dumbbell back over your chest along the same path."
+      ],
+      "setup": [
+        "Hold the dumbbell vertically, palms pressed flat under the top plate and thumbs wrapped around the handle.",
+        "Keep your feet flat on the floor and your head supported on the bench."
+      ],
+      "cues": [
+        "Soft, fixed elbows",
+        "Ribs down, no arching",
+        "Move only at the shoulders"
+      ],
+      "mistakes": [
+        "Bending your elbows more as you lower, which shifts the work to your triceps.",
+        "Arching your lower back to reach further overhead."
+      ],
+      "safety": [
+        "Grip the dumbbell securely so it can't slip toward your face, and start light. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as the dumbbell travels overhead, breathe out as you pull it back over your chest."
+      ],
+      "variations": {
+        "easier": [
+          "straight-arm-pulldown"
+        ],
+        "harder": [
+          "barbell-pullover"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "flexed-arm-hang",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grip the bar with palms facing you, about shoulder-width apart.",
+        "Step up from a box so your chin is above the bar and your elbows are tightly bent.",
+        "Pull your shoulders down, brace your core and keep your legs still.",
+        "Hold that position for the target time without letting your chin drop.",
+        "Lower slowly to a straight-arm hang, then step down."
+      ],
+      "setup": [
+        "Place a sturdy box or bench under the bar so you can start at the top."
+      ],
+      "cues": [
+        "Chin above the bar",
+        "Shoulders away from your ears",
+        "Squeeze your elbows to your sides"
+      ],
+      "mistakes": [
+        "Resting your chin on the bar or letting it sink below early.",
+        "Dropping straight down at the end instead of lowering with control."
+      ],
+      "safety": [
+        "Hold only as long as you can keep your shoulders down, and step down onto the box rather than dropping. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe steadily throughout the hold; don't hold your breath."
+      ],
+      "variations": {
+        "easier": [
+          "dead-hang",
+          "scapular-pull-up"
+        ],
+        "harder": [
+          "negative-pull-up",
+          "chin-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "hammer-curl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall with a dumbbell in each hand at your sides, palms facing your thighs.",
+        "Keep your elbows by your sides and your wrists straight.",
+        "Curl the dumbbells up, keeping your palms facing each other the whole time.",
+        "Squeeze at the top with your thumbs pointing up.",
+        "Lower slowly until your arms are straight."
+      ],
+      "setup": [
+        "Pick a weight you can lift without swinging; you can curl both arms together or one at a time."
+      ],
+      "cues": [
+        "Thumbs up, palms in",
+        "Elbows pinned by your sides",
+        "Wrists stay straight"
+      ],
+      "mistakes": [
+        "Swinging the weights up with your hips and back.",
+        "Bending your wrists to finish the rep."
+      ],
+      "safety": [
+        "Lower under control and avoid locking out hard at the bottom. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you curl up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-bicep-curl"
+        ],
+        "harder": [
+          "incline-hammer-curl",
+          "zottman-curl"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "kettlebell-halo",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall with feet hip-width apart, holding the kettlebell by the horns, bottom up, in front of your chest.",
+        "Brace your core and squeeze your glutes so your torso stays still.",
+        "Circle the bell around your head: past one ear, behind your head and past the other ear, keeping it close.",
+        "Bring it back to the front of your chest.",
+        "Switch direction each rep or each set."
+      ],
+      "setup": [
+        "Start light. The bell moves close to your head, so control matters more than load."
+      ],
+      "cues": [
+        "Keep the bell close to your head",
+        "Ribs down, hips still",
+        "Move the bell, not your torso"
+      ],
+      "mistakes": [
+        "Arching your lower back or leaning as the bell goes behind your head.",
+        "Letting the bell drift far from your head and pull you off balance."
+      ],
+      "safety": [
+        "Move slowly so the bell never swings toward your head. Stop if you feel sharp pain in your shoulders or neck."
+      ],
+      "breathing": [
+        "Breathe steadily, breathing out as the bell passes behind your head."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": [
+          "kettlebell-halo-with-overhead-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "machine-lat-pulldown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit facing the machine with your thighs under the pads and feet flat on the floor.",
+        "Take the handles with your arms fully extended.",
+        "Pull your shoulder blades down, then drive your elbows down toward your sides.",
+        "Pull until your hands are near your upper chest or shoulders and squeeze your back.",
+        "Return the handles slowly until your arms are straight."
+      ],
+      "setup": [
+        "Set the seat so your thighs fit snugly under the pads and you can just reach the handles with straight arms."
+      ],
+      "cues": [
+        "Shoulders down, then pull",
+        "Elbows to your sides",
+        "Chest tall the whole time"
+      ],
+      "mistakes": [
+        "Rocking your torso back and forth to move the weight.",
+        "Letting the handles yank your arms up so the weight stack slams."
+      ],
+      "safety": [
+        "Use a weight you can control on the way up as well as down. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-lat-pulldown"
+        ],
+        "harder": [
+          "assisted-pull-up",
+          "pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "negative-pull-up",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand on a box and grip the bar slightly wider than shoulder-width, palms facing away.",
+        "Step or jump up so your chin is above the bar, elbows bent and shoulders down.",
+        "Take your feet off the box, brace your core and lower yourself as slowly as you can control.",
+        "Keep resisting until your arms are fully straight.",
+        "Step back onto the box and reset before the next rep."
+      ],
+      "setup": [
+        "Place a sturdy box or bench under the bar so you can reach the top position easily."
+      ],
+      "cues": [
+        "Fight the way down",
+        "Shoulders stay down",
+        "Control all the way to a full hang"
+      ],
+      "mistakes": [
+        "Dropping quickly through the bottom half of the rep.",
+        "Jumping up so hard that you lose your grip or position at the top."
+      ],
+      "safety": [
+        "Slow lowering is demanding on the elbows and shoulders, so keep the reps low. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out slowly and steadily as you lower; breathe in while you reset."
+      ],
+      "variations": {
+        "easier": [
+          "band-assisted-pull-up",
+          "flexed-arm-hang"
+        ],
+        "harder": [
+          "pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "neutral-grip-pull-up",
+    "overrides": {
+      "contraindications": [
+        "shoulder"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Grip the parallel handles with palms facing each other and hang with your arms straight.",
+        "Brace your core and keep your legs together and still.",
+        "Pull your shoulder blades down, then drive your elbows down close to your sides.",
+        "Pull until your chin is above the handles.",
+        "Lower under control to a full hang."
+      ],
+      "setup": [
+        "Use the fixed parallel handles on a pull-up station or rack. Don't hang a loose V-handle over a bar; it can slip off mid-rep."
+      ],
+      "cues": [
+        "Elbows close and down",
+        "Chest up toward the handles",
+        "Full hang at the bottom"
+      ],
+      "mistakes": [
+        "Swinging or kicking to finish reps.",
+        "Doing half reps that never reach straight arms."
+      ],
+      "safety": [
+        "If clean reps are hard, start with band help or negatives. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "v-bar-lat-pulldown",
+          "band-assisted-pull-up"
+        ],
+        "harder": [
+          "weighted-pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "reverse-grip-lat-pulldown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grip the bar underhand, palms facing you, with hands about shoulder-width apart.",
+        "Sit with thighs under the pad, arms straight, chest up and a slight lean back.",
+        "Pull your shoulder blades down, then drive your elbows down close to your sides.",
+        "Bring the bar to your upper chest and squeeze.",
+        "Let the bar rise slowly until your arms are straight."
+      ],
+      "setup": [
+        "Adjust the thigh pad so your legs are locked in snugly.",
+        "Use a straight bar on the high pulley."
+      ],
+      "cues": [
+        "Pull with your elbows, not your hands",
+        "Chest up to the bar",
+        "Slow return to a full stretch"
+      ],
+      "mistakes": [
+        "Curling the bar down with your arms instead of driving the elbows.",
+        "Leaning back so far that it becomes a row."
+      ],
+      "safety": [
+        "If the underhand grip bothers your wrists or elbows, switch to a neutral grip. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-lat-pulldown"
+        ],
+        "harder": [
+          "chin-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-arm-lat-pulldown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit or kneel facing the cable and hold the handle in one hand with your arm reaching straight up.",
+        "Let the weight gently stretch your lat, then pull that shoulder blade down.",
+        "Drive your elbow down toward your hip, bringing the handle to your shoulder.",
+        "Squeeze, then return slowly to a full stretch.",
+        "Finish all reps on one side, then switch arms."
+      ],
+      "setup": [
+        "Attach a single handle to the high pulley, then sit with the thigh pad set snugly or half-kneel facing the stack."
+      ],
+      "cues": [
+        "Elbow to your hip",
+        "Keep your torso square",
+        "Reach tall at the top"
+      ],
+      "mistakes": [
+        "Twisting your torso to pull the weight down.",
+        "Shrugging the working shoulder up toward your ear."
+      ],
+      "safety": [
+        "Start lighter than you would for two arms. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "lat-pulldown"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "v-bar-lat-pulldown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Attach a V-handle to the high pulley and grip it with palms facing each other.",
+        "Sit with your thighs under the pad and arms straight, then lean back slightly with your chest up.",
+        "Pull your shoulder blades down and drive your elbows down beside your ribs.",
+        "Bring the handle to your upper chest and squeeze your back.",
+        "Return slowly until your arms are straight."
+      ],
+      "setup": [
+        "Adjust the thigh pad so your legs are locked in snugly."
+      ],
+      "cues": [
+        "Elbows down beside your ribs",
+        "Chest meets the handle",
+        "Control the return"
+      ],
+      "mistakes": [
+        "Leaning far back and pulling the handle to your stomach.",
+        "Letting your shoulders roll forward at the bottom of the pull."
+      ],
+      "safety": [
+        "Use a weight you can move without swinging. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "machine-lat-pulldown"
+        ],
+        "harder": [
+          "neutral-grip-pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "weighted-pull-up",
+    "overrides": {
+      "equipment_needed": [
+        "pull_up_bar",
+        "other"
+      ],
+      "contraindications": [
+        "shoulder",
+        "hypertension_valsalva"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Attach the extra weight, then grip the bar slightly wider than shoulder-width with palms facing away.",
+        "Hang with straight arms, brace your core and keep the weight still beneath you.",
+        "Pull your shoulder blades down, then drive your elbows toward your ribs.",
+        "Pull until your chin clears the bar.",
+        "Lower under control to a full hang before the next rep."
+      ],
+      "setup": [
+        "Add weight with a dip belt or a weight vest, and make sure it sits snugly before you hang.",
+        "Add weight only once you can do several sets of strict bodyweight pull-ups with full range."
+      ],
+      "cues": [
+        "Stay tight so the weight doesn't swing",
+        "Elbows down to your ribs",
+        "Full hang every rep"
+      ],
+      "mistakes": [
+        "Adding load so fast that reps become half reps or kips.",
+        "Letting the weight swing and pull you out of position."
+      ],
+      "safety": [
+        "Increase load in small steps and check the belt or vest is secure before you hang. Stop if you feel sharp pain.",
+        "Finish each set at a full hang and step down onto a box rather than dropping with the weight attached."
+      ],
+      "breathing": [
+        "Breathe in and brace at the bottom, breathe out as you pull past the hardest point, and avoid long breath holds."
+      ],
+      "variations": {
+        "easier": [
+          "pull-up"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "wide-grip-lat-pulldown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grip the long bar overhand with hands wider than your shoulders, then sit with thighs under the pad.",
+        "With arms straight, lift your chest, lean back slightly and pull your shoulder blades down.",
+        "Pull the bar in front of your face to your upper chest, driving your elbows down and out.",
+        "Squeeze your back briefly.",
+        "Let the bar rise slowly until your arms are straight."
+      ],
+      "setup": [
+        "Adjust the thigh pad so your legs are locked in snugly.",
+        "Choose a grip width that feels comfortable on your shoulders; wider is not always better."
+      ],
+      "cues": [
+        "Bar to your upper chest, never behind your neck",
+        "Elbows down toward your hips",
+        "Chest stays tall"
+      ],
+      "mistakes": [
+        "Pulling the bar behind your neck, which strains your shoulders and neck.",
+        "Leaning back so far that it turns into a row."
+      ],
+      "safety": [
+        "Use a weight you can control without jerking. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-lat-pulldown"
+        ],
+        "harder": [
+          "wide-grip-pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "wide-grip-pull-up",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grip the bar overhand with hands clearly wider than your shoulders and hang with arms straight.",
+        "Brace your core and keep your legs still.",
+        "Pull your shoulder blades down, then drive your elbows down and out.",
+        "Pull until your chin clears the bar, with your chest lifted.",
+        "Lower under control to a full hang."
+      ],
+      "setup": [
+        "Use only as wide a grip as feels comfortable on your shoulders."
+      ],
+      "cues": [
+        "Elbows down toward your hips",
+        "Chest up to the bar",
+        "Full hang every rep"
+      ],
+      "mistakes": [
+        "Gripping so wide that your range of motion becomes tiny.",
+        "Kicking or swinging to finish reps."
+      ],
+      "safety": [
+        "A wide grip puts more stress on the shoulders; narrow it if your shoulders complain. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "wide-grip-lat-pulldown",
+          "pull-up"
+        ],
+        "harder": [
+          "weighted-pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  }
+]

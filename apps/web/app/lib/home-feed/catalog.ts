@@ -95,6 +95,14 @@ export const CATALOG: Readonly<Record<string, CatalogEntry>> = Object.freeze({
    * Utility kind: the user's own unlock, not marketing density (G2/G3/G7/G8 don't count it).
    */
   rewarded_offer: entry('rewarded_offer', 'utility', true),
+  /**
+   * Today's workout (docs/WORKOUTS_SPEC.md §3.12.8). Only for clients that declare
+   * workout_today@1; props from the workouts Today (§3.6); shown for workout / in_progress /
+   * no_plan (no_plan at most once per 7 days after a dismissal). Placed right under
+   * header/campaign, before hydration, via EXTRA_CARDS. Utility kind (not promo density).
+   * Kill switch HOME_FEED_WORKOUT_CARD=false.
+   */
+  workout_today: entry('workout_today', 'utility', true),
 });
 
 /**
@@ -105,6 +113,7 @@ export const EXTRA_CARDS: ReadonlyArray<{ type: CardType; after: CardType }> = [
   { type: 'circle_chat', after: 'health_sync_banner' },
   { type: 'profile_completion', after: 'vitals' },
   { type: 'rewarded_offer', after: 'campaign' },
+  { type: 'workout_today', after: 'campaign' },
 ];
 
 /**

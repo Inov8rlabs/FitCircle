@@ -28,9 +28,10 @@ export type ExerciseSource = 'manual' | 'healthkit';
 export type ExerciseSourcePlatform = 'health_connect' | 'google_fit';
 
 /**
- * How an exercise's sets are tracked (drives which set fields are relevant)
+ * How an exercise's sets are tracked (drives which set fields are relevant).
+ * `assisted` (migration 142): weight_kg is the machine / band ASSISTANCE, so it is never volume or a load PR.
  */
-export type ExerciseTrackingType = 'weight_reps' | 'reps_only' | 'duration' | 'distance_duration';
+export type ExerciseTrackingType = 'weight_reps' | 'reps_only' | 'duration' | 'distance_duration' | 'assisted';
 
 /**
  * Type of a single set
@@ -65,6 +66,18 @@ export interface ExerciseCatalogSummary {
   equipment: string | null;
   tracking_type: ExerciseTrackingType;
   is_custom: boolean;
+  /** Additive ExerciseRef taxonomy (migration 142; docs/WORKOUTS_SPEC.md §3.12.6). */
+  slug?: string | null;
+  movement_pattern?: string | null;
+  primary_muscle_groups?: string[];
+  secondary_muscle_groups?: string[];
+  equipment_needed?: string[];
+  level?: string | null;
+  mechanic?: string | null;
+  laterality?: string | null;
+  is_core?: boolean;
+  has_media?: boolean;
+  thumbnail_url?: string | null;
 }
 
 /**

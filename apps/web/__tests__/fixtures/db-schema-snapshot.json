@@ -754,11 +754,43 @@
     },
     {
       "columns": [
+        "plan_day_id"
+      ],
+      "name": "exercise_logs_plan_day_id_fkey",
+      "ref": "plan_days",
+      "table": "exercise_logs"
+    },
+    {
+      "columns": [
+        "plan_id"
+      ],
+      "name": "exercise_logs_plan_id_fkey",
+      "ref": "workout_plans",
+      "table": "exercise_logs"
+    },
+    {
+      "columns": [
         "user_id"
       ],
       "name": "exercise_logs_user_id_fkey",
       "ref": "profiles",
       "table": "exercise_logs"
+    },
+    {
+      "columns": [
+        "exercise_id"
+      ],
+      "name": "exercise_progress_exercise_id_fkey",
+      "ref": "exercises",
+      "table": "exercise_progress"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "exercise_progress_user_id_fkey",
+      "ref": "profiles",
+      "table": "exercise_progress"
     },
     {
       "columns": [
@@ -895,6 +927,30 @@
       "name": "fitzy_push_deliveries_user_id_fkey",
       "ref": "profiles",
       "table": "fitzy_push_deliveries"
+    },
+    {
+      "columns": [
+        "plan_id"
+      ],
+      "name": "fitzy_training_proposals_plan_id_fkey",
+      "ref": "workout_plans",
+      "table": "fitzy_training_proposals"
+    },
+    {
+      "columns": [
+        "supersedes_id"
+      ],
+      "name": "fitzy_training_proposals_supersedes_id_fkey",
+      "ref": "fitzy_training_proposals",
+      "table": "fitzy_training_proposals"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "fitzy_training_proposals_user_id_fkey",
+      "ref": "profiles",
+      "table": "fitzy_training_proposals"
     },
     {
       "columns": [
@@ -1298,6 +1354,70 @@
     },
     {
       "columns": [
+        "exercise_id"
+      ],
+      "name": "personal_records_exercise_id_fkey",
+      "ref": "exercises",
+      "table": "personal_records"
+    },
+    {
+      "columns": [
+        "exercise_log_id"
+      ],
+      "name": "personal_records_exercise_log_id_fkey",
+      "ref": "exercise_logs",
+      "table": "personal_records"
+    },
+    {
+      "columns": [
+        "set_id"
+      ],
+      "name": "personal_records_set_id_fkey",
+      "ref": "exercise_sets",
+      "table": "personal_records"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "personal_records_user_id_fkey",
+      "ref": "profiles",
+      "table": "personal_records"
+    },
+    {
+      "columns": [
+        "plan_id"
+      ],
+      "name": "plan_days_plan_id_fkey",
+      "ref": "workout_plans",
+      "table": "plan_days"
+    },
+    {
+      "columns": [
+        "exercise_id"
+      ],
+      "name": "plan_exercises_exercise_id_fkey",
+      "ref": "exercises",
+      "table": "plan_exercises"
+    },
+    {
+      "columns": [
+        "plan_day_id"
+      ],
+      "name": "plan_exercises_plan_day_id_fkey",
+      "ref": "plan_days",
+      "table": "plan_exercises"
+    },
+    {
+      "columns": [
+        "substituted_from_exercise_id"
+      ],
+      "name": "plan_exercises_substituted_from_exercise_id_fkey",
+      "ref": "exercises",
+      "table": "plan_exercises"
+    },
+    {
+      "columns": [
         "user_id"
       ],
       "name": "plate_scores_user_id_fkey",
@@ -1588,6 +1708,14 @@
       "columns": [
         "user_id"
       ],
+      "name": "training_profiles_user_id_fkey",
+      "ref": "profiles",
+      "table": "training_profiles"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
       "name": "user_achievements_user_id_fkey",
       "ref": "profiles",
       "table": "user_achievements"
@@ -1663,6 +1791,38 @@
       "name": "workout_exercises_exercise_log_id_fkey",
       "ref": "exercise_logs",
       "table": "workout_exercises"
+    },
+    {
+      "columns": [
+        "plan_exercise_id"
+      ],
+      "name": "workout_exercises_plan_exercise_id_fkey",
+      "ref": "plan_exercises",
+      "table": "workout_exercises"
+    },
+    {
+      "columns": [
+        "swapped_from_exercise_id"
+      ],
+      "name": "workout_exercises_swapped_from_exercise_id_fkey",
+      "ref": "exercises",
+      "table": "workout_exercises"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "workout_plans_user_id_fkey",
+      "ref": "profiles",
+      "table": "workout_plans"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "workout_weekly_recaps_user_id_fkey",
+      "ref": "profiles",
+      "table": "workout_weekly_recaps"
     }
   ],
   "functions": [
@@ -2580,7 +2740,39 @@
       "total_sets",
       "total_volume_kg",
       "has_exercise_log",
-      "source_platform"
+      "source_platform",
+      "plan_id",
+      "plan_day_id",
+      "status",
+      "session_mode",
+      "perceived_effort",
+      "summary",
+      "client_session_id",
+      "ended_at",
+      "last_activity_at"
+    ],
+    "exercise_progress": [
+      "user_id",
+      "exercise_id",
+      "rep_scheme",
+      "mode",
+      "calibrated",
+      "working_weight_kg",
+      "e1rm_kg",
+      "rep_min",
+      "rep_max",
+      "next_target_reps",
+      "next_target_seconds",
+      "best_total_reps_at_weight",
+      "stall_count",
+      "linear_miss_count",
+      "top_of_range_streak",
+      "increment_kg_override",
+      "last_evaluated_log_id",
+      "last_performed_at",
+      "last_deload_at",
+      "last_decision",
+      "updated_at"
     ],
     "exercise_sets": [
       "id",
@@ -2593,7 +2785,14 @@
       "distance_meters",
       "rpe",
       "is_completed",
-      "created_at"
+      "created_at",
+      "target_reps",
+      "target_weight_kg",
+      "target_rir",
+      "target_seconds",
+      "completed_at",
+      "pain_flag",
+      "updated_at"
     ],
     "exercises": [
       "id",
@@ -2610,7 +2809,34 @@
       "is_public",
       "is_deleted",
       "created_at",
-      "updated_at"
+      "updated_at",
+      "movement_pattern",
+      "primary_muscle_groups",
+      "secondary_muscle_groups",
+      "equipment_needed",
+      "level",
+      "mechanic",
+      "laterality",
+      "load_increment_kg",
+      "load_increment_lb",
+      "base_weight_kg",
+      "substitution_group",
+      "contraindications",
+      "default_rep_ranges",
+      "is_core",
+      "sort_rank",
+      "media",
+      "instructions",
+      "setup",
+      "cues",
+      "mistakes",
+      "safety",
+      "breathing",
+      "variations",
+      "content_reviewed",
+      "content_reviewed_at",
+      "content_version",
+      "content_source"
     ],
     "experiment_assignments": [
       "experiment_key",
@@ -2854,6 +3080,25 @@
       "kind",
       "local_date",
       "status",
+      "created_at",
+      "updated_at"
+    ],
+    "fitzy_training_proposals": [
+      "id",
+      "user_id",
+      "plan_id",
+      "kind",
+      "source",
+      "title",
+      "rationale",
+      "diff",
+      "status",
+      "week_of",
+      "supersedes_id",
+      "model",
+      "validation",
+      "expires_at",
+      "decided_at",
       "created_at",
       "updated_at"
     ],
@@ -3344,6 +3589,51 @@
       "created_at",
       "updated_at"
     ],
+    "personal_records": [
+      "id",
+      "user_id",
+      "exercise_id",
+      "kind",
+      "value",
+      "weight_kg",
+      "reps",
+      "previous_value",
+      "set_id",
+      "exercise_log_id",
+      "achieved_at",
+      "is_backfill",
+      "created_at"
+    ],
+    "plan_days": [
+      "id",
+      "plan_id",
+      "position",
+      "name",
+      "weekday",
+      "notes",
+      "created_at",
+      "updated_at"
+    ],
+    "plan_exercises": [
+      "id",
+      "plan_day_id",
+      "exercise_id",
+      "position",
+      "superset_group",
+      "target_sets",
+      "rep_min",
+      "rep_max",
+      "target_seconds",
+      "target_rir",
+      "rest_seconds",
+      "progression_rule",
+      "is_main",
+      "set_type_defaults",
+      "notes",
+      "substituted_from_exercise_id",
+      "created_at",
+      "updated_at"
+    ],
     "plate_scores": [
       "id",
       "user_id",
@@ -3820,6 +4110,26 @@
       "reason",
       "created_at"
     ],
+    "training_profiles": [
+      "user_id",
+      "goal",
+      "experience",
+      "days_per_week",
+      "schedule_mode",
+      "weekdays",
+      "session_minutes",
+      "preferred_time",
+      "reminders_enabled",
+      "timezone",
+      "equipment_profiles",
+      "active_equipment_profile",
+      "limitations",
+      "parq",
+      "clearance_acknowledged_at",
+      "completed_at",
+      "created_at",
+      "updated_at"
+    ],
     "user_achievements": [
       "id",
       "user_id",
@@ -3924,7 +4234,43 @@
       "superset_group",
       "notes",
       "rest_seconds",
-      "created_at"
+      "created_at",
+      "plan_exercise_id",
+      "effort",
+      "swapped_from_exercise_id",
+      "ended_reason",
+      "updated_at"
+    ],
+    "workout_plans": [
+      "id",
+      "user_id",
+      "name",
+      "source",
+      "template_key",
+      "template_version",
+      "goal",
+      "status",
+      "schedule_mode",
+      "rotation_index",
+      "block_weeks",
+      "deload_every_weeks",
+      "started_on",
+      "today_override",
+      "skipped_on",
+      "deload_week_of",
+      "origin_proposal_id",
+      "version",
+      "created_at",
+      "updated_at"
+    ],
+    "workout_weekly_recaps": [
+      "user_id",
+      "week_of",
+      "payload",
+      "fitzy_note",
+      "note_source",
+      "created_at",
+      "updated_at"
     ]
   }
 }

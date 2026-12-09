@@ -1,5 +1,7 @@
-import { createAdminSupabase } from '../supabase-admin';
 import { logIgnoredQueryError } from '@/lib/api/route-errors';
+import { completedOnly, withWorkoutSessionColumns } from '@/lib/workouts/session-columns';
+
+import { createAdminSupabase } from '../supabase-admin';
 
 // ============================================================================
 // TYPES
@@ -89,13 +91,12 @@ export class BoostService {
     if (checkInError) throw checkInError;
 
     // Also count members who logged a workout that counts_as_checkin today
-    const { data: workoutCheckIns, error: workoutError } = await supabaseAdmin
-      .from('exercise_logs')
-      .select('user_id')
-      .in('user_id', memberIds)
-      .eq('exercise_date', boostDate)
-      .eq('counts_as_checkin', true)
-      .eq('is_deleted', false);
+    const { data: workoutCheckIns, error: workoutError } = await withWorkoutSessionColumns((hasStatus) =>
+      completedOnly(supabaseAdmin.from('exercise_logs').select('user_id').in('user_id', memberIds), hasStatus)
+        .eq('exercise_date', boostDate)
+        .eq('counts_as_checkin', true)
+        .eq('is_deleted', false)
+    );
 
     if (workoutError) throw workoutError;
 

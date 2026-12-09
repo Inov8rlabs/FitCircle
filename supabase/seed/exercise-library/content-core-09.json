@@ -1,0 +1,1228 @@
+[
+  {
+    "slug": "band-external-rotation",
+    "name": "Band External Rotation",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Anchor a light band at elbow height and stand with that side of your body facing the anchor.",
+        "Hold the band in your far hand, elbow bent to a right angle and tucked against your side.",
+        "Start with your forearm across your stomach.",
+        "Keeping your elbow pinned, rotate your forearm outward, away from your body, as far as feels comfortable.",
+        "Return slowly to the start. Finish all reps, then switch sides."
+      ],
+      "setup": [
+        "A rolled towel between your elbow and side helps keep your arm in place.",
+        "Pick a light band; this works small muscles that tire quickly."
+      ],
+      "cues": [
+        "Elbow glued to your side",
+        "Rotate, don't swing",
+        "Slow both ways"
+      ],
+      "mistakes": [
+        "Letting your elbow drift away from your body as you rotate.",
+        "Twisting your torso or bending your wrist instead of turning at the shoulder."
+      ],
+      "safety": [
+        "Move only through a pain-free range and check the band for damage first. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you rotate out, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "cable-external-rotation"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-face-pull",
+    "name": "Band Face Pull",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Anchor a band at about face height, such as around a post or in a door anchor.",
+        "Hold one end of the band in each hand with your palms facing down, and step back until the band is taut.",
+        "Stand tall with your core braced and arms straight in front of you.",
+        "Pull the band toward your face, driving your elbows out and back while you spread your hands apart.",
+        "Pause with your hands beside your ears and your elbows at about shoulder height, then return slowly."
+      ],
+      "setup": [
+        "Check the band for nicks or tears and make sure the anchor is secure before you start.",
+        "Step farther from the anchor for more tension."
+      ],
+      "cues": [
+        "Elbows high and wide",
+        "Spread your hands apart",
+        "Squeeze your upper back"
+      ],
+      "mistakes": [
+        "Letting the band snap your arms forward on the way back.",
+        "Shrugging your shoulders toward your ears or letting your elbows drop below your hands."
+      ],
+      "safety": [
+        "Make sure the band cannot slip off its anchor and snap back toward you. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "band-pull-apart"
+        ],
+        "harder": [
+          "face-pull"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-overhead-triceps-extension",
+    "name": "Band Overhead Triceps Extension",
+    "overrides": {
+      "contraindications": [
+        "shoulder"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Stand in a split stance with one end of the band pinned under your back foot.",
+        "Hold the free end with both hands behind your head, elbows bent and pointing up.",
+        "Brace your core and keep your ribs down.",
+        "Straighten your arms overhead, keeping your elbows pointing up.",
+        "Bend your elbows slowly to lower your hands back behind your head."
+      ],
+      "setup": [
+        "Check the band for nicks or tears and make sure it is secure under your foot.",
+        "Shorten the band for more tension."
+      ],
+      "cues": [
+        "Elbows point up",
+        "Ribs down, no arching",
+        "Full stretch at the bottom"
+      ],
+      "mistakes": [
+        "Flaring your elbows wide as you press up.",
+        "Arching your lower back to get your arms overhead."
+      ],
+      "safety": [
+        "Keep the band securely under your foot so it cannot slip and snap up. Skip overhead work if it pinches your shoulder. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as you lower, breathe out as you straighten your arms."
+      ],
+      "variations": {
+        "easier": [
+          "band-triceps-pushdown"
+        ],
+        "harder": [
+          "overhead-dumbbell-triceps-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-pull-apart",
+    "name": "Band Pull-Apart",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall and hold a light band in front of you at shoulder height, hands about shoulder-width apart.",
+        "Keep your arms straight with a soft bend in the elbows.",
+        "Pull your hands apart and out to the sides until the band touches or nears your chest.",
+        "Squeeze your shoulder blades together briefly.",
+        "Return slowly to the start, keeping some tension in the band."
+      ],
+      "setup": [
+        "Use a narrower grip to make it harder, a wider grip to make it easier."
+      ],
+      "cues": [
+        "Arms long, soft elbows",
+        "Squeeze your shoulder blades",
+        "Ribs down, no arching"
+      ],
+      "mistakes": [
+        "Arching your lower back to get the band to your chest.",
+        "Bending your elbows so it turns into a row."
+      ],
+      "safety": [
+        "Check the band for damage before use and keep it away from your face. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you open your arms, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "band-face-pull",
+          "cable-rear-delt-fly"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "band-triceps-pushdown",
+    "name": "Band Triceps Pushdown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Anchor a band high, such as over a pull-up bar or in a door anchor at the top of a door.",
+        "Hold one end in each hand and stand close with your elbows tucked to your sides.",
+        "Start with your forearms angled up and the band taut.",
+        "Push your hands down until your arms are straight.",
+        "Let your hands come back up slowly, keeping your elbows still."
+      ],
+      "setup": [
+        "Check the band and anchor before you start.",
+        "Step back or choke up on the band for more tension."
+      ],
+      "cues": [
+        "Elbows pinned to your sides",
+        "Only your forearms move",
+        "Squeeze at the bottom"
+      ],
+      "mistakes": [
+        "Letting the band pull your elbows up and forward.",
+        "Hunching over to push with your shoulders."
+      ],
+      "safety": [
+        "Make sure the anchor is secure so the band cannot slip and snap back. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you press down, breathe in as your hands come back up."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "triceps-pushdown",
+          "band-overhead-triceps-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "barbell-shrug",
+    "name": "Barbell Shrug",
+    "overrides": {
+      "contraindications": [
+        "neck"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Set the bar in a rack at about mid-thigh height.",
+        "Grip it just outside your thighs with palms facing you, then stand up tall and step back.",
+        "Let your arms hang straight with your shoulders relaxed down.",
+        "Lift your shoulders straight up toward your ears as high as you can.",
+        "Pause briefly at the top, then lower slowly to a full stretch."
+      ],
+      "setup": [
+        "Starting from a rack saves you from deadlifting the bar off the floor each set.",
+        "Lifting straps can help if your grip gives out before your traps."
+      ],
+      "cues": [
+        "Straight up, straight down",
+        "Arms stay long",
+        "Pause at the top"
+      ],
+      "mistakes": [
+        "Rolling your shoulders in circles instead of lifting straight up.",
+        "Bending your elbows, leaning back, or bouncing the bar with your legs."
+      ],
+      "safety": [
+        "Keep your head neutral and do not push your chin forward. Return the bar to the rack when done. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you shrug up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-shrug"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cable-external-rotation",
+    "name": "Cable External Rotation",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set a single handle on the cable at elbow height and stand side-on to the machine.",
+        "Hold the handle in your far hand, elbow bent to a right angle and tucked against your side.",
+        "Start with your forearm across your stomach.",
+        "Keeping your elbow pinned, rotate your forearm outward as far as feels comfortable.",
+        "Return slowly to the start. Finish all reps, then switch sides."
+      ],
+      "setup": [
+        "A rolled towel between your elbow and side helps keep your arm in place.",
+        "Use the lightest weight on the stack to start."
+      ],
+      "cues": [
+        "Elbow glued to your side",
+        "Rotate, don't swing",
+        "Slow both ways"
+      ],
+      "mistakes": [
+        "Using too much weight and turning your whole body to move it.",
+        "Letting your elbow slide forward or away from your side."
+      ],
+      "safety": [
+        "Keep the load light and the range pain-free. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you rotate out, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "band-external-rotation"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cable-lateral-raise",
+    "name": "Cable Lateral Raise",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set a single handle on the low pulley and stand side-on to the machine, feet about hip-width apart.",
+        "Reach across your body with the hand farthest from the machine and take the handle; hold the frame with your other hand.",
+        "With a soft bend in your elbow, raise your arm out to the side until your hand reaches about shoulder height.",
+        "Pause briefly, then lower slowly until your hand is back in front of your hip.",
+        "Finish all reps, then switch sides."
+      ],
+      "setup": [
+        "Start with the cable crossing in front of your body so there is tension from the first inch.",
+        "Stand far enough from the stack that the weight does not touch down between reps."
+      ],
+      "cues": [
+        "Lead with your elbow, not your hand",
+        "Shoulders down, away from your ears",
+        "Slow on the way down"
+      ],
+      "mistakes": [
+        "Rocking your torso or swinging to heave the weight up.",
+        "Shrugging the shoulder up as the arm rises instead of moving out to the side."
+      ],
+      "safety": [
+        "Use a light weight and keep the raise at or just below shoulder height. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you raise, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "machine-lateral-raise",
+          "band-lateral-raise"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cable-rear-delt-fly",
+    "name": "Cable Rear Delt Fly",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set both pulleys at about shoulder height, with single handles or no attachment.",
+        "Stand centered between them and cross your arms, holding the left cable in your right hand and the right cable in your left.",
+        "Step back so your arms are straight in front of you at shoulder height.",
+        "With a soft bend in your elbows, sweep your arms out and back until they are in line with your body.",
+        "Pause briefly, then let your arms cross back in front under control."
+      ],
+      "setup": [
+        "Holding the cable end or ball stop, rather than a handle, often feels smoother."
+      ],
+      "cues": [
+        "Reach wide, not back",
+        "Soft, fixed elbows",
+        "Shoulders down"
+      ],
+      "mistakes": [
+        "Pinching your shoulder blades hard so your upper back takes over.",
+        "Bending your elbows more as you pull, turning it into a row."
+      ],
+      "safety": [
+        "Use a light weight and stop when your arms line up with your body. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you open your arms, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "reverse-pec-deck"
+        ],
+        "harder": [
+          "dumbbell-rear-delt-fly"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cable-triceps-kickback",
+    "name": "Cable Triceps Kickback",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set a single handle or the bare cable on a low pulley, face the machine and hold it in one hand.",
+        "Hinge forward at your hips with a flat back until your torso is close to parallel with the floor, and brace your free hand on your thigh or the machine.",
+        "Lift your working elbow so your upper arm is tight to your side and about parallel to the floor, forearm hanging down.",
+        "Straighten your arm back until it is fully extended.",
+        "Bend your elbow slowly to return. Finish all reps, then switch sides."
+      ],
+      "setup": [
+        "Holding the cable end without a handle often feels smoother.",
+        "Step back far enough that the weight stays lifted at the start."
+      ],
+      "cues": [
+        "Upper arm stays still",
+        "Straighten fully, squeeze",
+        "Flat back"
+      ],
+      "mistakes": [
+        "Swinging your upper arm down and up instead of moving only at the elbow.",
+        "Rushing the return so the cable pulls your arm forward."
+      ],
+      "safety": [
+        "Keep your back flat and support yourself with your free hand. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you straighten your arm, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "triceps-pushdown"
+        ],
+        "harder": [
+          "overhead-cable-triceps-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-rear-delt-fly",
+    "name": "Dumbbell Rear Delt Fly",
+    "overrides": {
+      "contraindications": [
+        "lower_back"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Hold a light dumbbell in each hand and stand with your feet about hip-width apart.",
+        "Soften your knees and hinge at your hips until your torso is well forward, back flat.",
+        "Let the dumbbells hang under your chest with your palms facing each other.",
+        "With a soft bend in your elbows, raise the dumbbells out to the sides until your arms are about level with your back.",
+        "Pause briefly, then lower slowly."
+      ],
+      "setup": [
+        "If holding the bent-over position is hard, rest your forehead on an incline bench or use the chest-supported version."
+      ],
+      "cues": [
+        "Flat back, hips back",
+        "Lead with your elbows out wide",
+        "Pause at the top"
+      ],
+      "mistakes": [
+        "Standing up as you lift and using your back to swing the weights.",
+        "Rounding your lower back while bent over."
+      ],
+      "safety": [
+        "Keep your back flat throughout and use light weights. Skip this version if bending over bothers your back. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you open your arms, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "bent-over-dumbbell-rear-delt-raise-with-head-on-bench",
+          "reverse-pec-deck"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-shrug",
+    "name": "Dumbbell Shrug",
+    "overrides": {
+      "contraindications": [
+        "neck"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Stand tall with a dumbbell in each hand at your sides, palms facing in.",
+        "Let your arms hang straight and your shoulders relax down.",
+        "Lift your shoulders straight up toward your ears as high as you can.",
+        "Pause briefly at the top.",
+        "Lower slowly until you feel a full stretch."
+      ],
+      "setup": [
+        "Holding the dumbbells at your sides lets you lift straight up more easily than with a bar in front."
+      ],
+      "cues": [
+        "Straight up, straight down",
+        "Arms stay long",
+        "Chin stays level"
+      ],
+      "mistakes": [
+        "Rolling your shoulders in circles.",
+        "Bending your elbows to help lift the weight."
+      ],
+      "safety": [
+        "Keep your head neutral and set the dumbbells down with control. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you shrug up, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "barbell-shrug"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-skull-crusher",
+    "name": "Dumbbell Skull Crusher",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on a flat bench holding a dumbbell in each hand, palms facing each other.",
+        "Press the dumbbells up over your shoulders with arms straight.",
+        "Keeping your upper arms still, bend your elbows to lower the dumbbells beside your head.",
+        "Stop when you feel a good stretch in the back of your arms.",
+        "Straighten your arms to bring the dumbbells back up over your shoulders."
+      ],
+      "setup": [
+        "Bring the dumbbells to your knees, then lie back and press them up to start.",
+        "Keep your feet flat on the floor for stability."
+      ],
+      "cues": [
+        "Upper arms stay still",
+        "Lower beside your head",
+        "Elbows point to the ceiling"
+      ],
+      "mistakes": [
+        "Letting your elbows flare out wide.",
+        "Moving your upper arms so it becomes a press."
+      ],
+      "safety": [
+        "Grip the dumbbells firmly, lower slowly and keep them beside your head, not over your face. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as you lower, breathe out as you straighten your arms."
+      ],
+      "variations": {
+        "easier": [
+          "machine-triceps-extension"
+        ],
+        "harder": [
+          "skull-crusher"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "face-pull",
+    "name": "Face Pull",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set a rope on a cable pulley at about upper chest to face height.",
+        "Grip the rope ends with your thumbs pointing back toward you, then step back until your arms are straight.",
+        "Stand tall with a slight lean back and your core braced.",
+        "Pull the rope toward your face, spreading the ends apart and driving your elbows out and back.",
+        "Finish with your hands beside your ears and knuckles turned up, then return slowly."
+      ],
+      "setup": [
+        "A staggered stance can help you stay steady.",
+        "Choose a light weight; this is a precision movement, not a strength lift."
+      ],
+      "cues": [
+        "Elbows high and wide",
+        "Pull the rope apart",
+        "Squeeze your upper back"
+      ],
+      "mistakes": [
+        "Leaning way back and turning it into a heavy row.",
+        "Letting your elbows drop so your hands finish below your chin."
+      ],
+      "safety": [
+        "Use a weight you can control without jerking, and keep your neck relaxed. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "band-face-pull"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "machine-lateral-raise",
+    "name": "Machine Lateral Raise",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Adjust the seat so the pivot points line up with your shoulders.",
+        "Sit tall with your chest against the pad if there is one, and place your arms against the arm pads.",
+        "Raise your arms out to the sides until your upper arms are about level with your shoulders.",
+        "Pause briefly at the top.",
+        "Lower slowly, stopping just before the weight stack touches down."
+      ],
+      "setup": [
+        "Line up the machine's pivot with your shoulder joint so the path feels smooth.",
+        "Hold the handles lightly; the pads on your arms should do the pushing."
+      ],
+      "cues": [
+        "Push out with your elbows",
+        "Shoulders stay down",
+        "Control the lowering"
+      ],
+      "mistakes": [
+        "Shrugging your shoulders up toward your ears as you lift.",
+        "Letting the weight crash down between reps."
+      ],
+      "safety": [
+        "Keep the range to about shoulder height and pick a weight you can control. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you raise, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "dumbbell-lateral-raise",
+          "cable-lateral-raise"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "machine-triceps-extension",
+    "name": "Machine Triceps Extension",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Adjust the seat so your elbows line up with the machine's pivot point.",
+        "Place your upper arms on the pad and grip the handles.",
+        "Sit tall with your back against the backrest if there is one.",
+        "Straighten your arms fully, pushing the handles down and away.",
+        "Return slowly, stopping just before the weight stack touches."
+      ],
+      "setup": [
+        "Line up your elbow with the pivot so the path feels smooth."
+      ],
+      "cues": [
+        "Elbows stay on the pad",
+        "Lock out and squeeze",
+        "Slow on the return"
+      ],
+      "mistakes": [
+        "Lifting your elbows off the pad to push with your shoulders.",
+        "Letting the weight crash down between reps."
+      ],
+      "safety": [
+        "Use a weight you can move smoothly through the full range. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you push, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "dumbbell-skull-crusher",
+          "overhead-cable-triceps-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "overhead-cable-triceps-extension",
+    "name": "Overhead Cable Triceps Extension",
+    "overrides": {
+      "contraindications": [
+        "shoulder"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Attach a rope to a cable set at about head height.",
+        "Hold the rope with both hands, turn away from the machine and step forward into a split stance.",
+        "Lean forward slightly with your elbows by your head and hands behind your head.",
+        "Straighten your arms forward and up until they are in line with your upper arms.",
+        "Bend your elbows slowly to let your hands return behind your head."
+      ],
+      "setup": [
+        "Get into position before the stretch pulls you back; step forward with control.",
+        "A low pulley also works: bring the rope up behind your head before you start."
+      ],
+      "cues": [
+        "Elbows stay by your head",
+        "Reach long at the end",
+        "Ribs down, brace"
+      ],
+      "mistakes": [
+        "Flaring your elbows out wide.",
+        "Arching your lower back as the cable pulls you."
+      ],
+      "safety": [
+        "Brace your core and keep the weight light enough to control the stretch. Skip overhead work if it pinches your shoulder. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as you lower, breathe out as you straighten your arms."
+      ],
+      "variations": {
+        "easier": [
+          "rope-triceps-pushdown",
+          "band-overhead-triceps-extension"
+        ],
+        "harder": [
+          "overhead-dumbbell-triceps-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "overhead-dumbbell-triceps-extension",
+    "name": "Overhead Dumbbell Triceps Extension",
+    "overrides": {
+      "contraindications": [
+        "shoulder"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Stand tall and hold one dumbbell with both hands, palms against the underside of the top end.",
+        "Press it overhead until your arms are straight.",
+        "Keeping your upper arms close to your head, bend your elbows to lower the dumbbell behind your head.",
+        "Stop when you feel a good stretch in the back of your arms.",
+        "Straighten your arms to press the dumbbell back overhead."
+      ],
+      "setup": [
+        "Wrap your thumbs around the handle for a secure grip, and bring the dumbbell up to your shoulder before pressing it overhead.",
+        "Use a split stance if you find yourself arching your lower back."
+      ],
+      "cues": [
+        "Elbows point forward and up",
+        "Ribs down, glutes tight",
+        "Full stretch, full lockout"
+      ],
+      "mistakes": [
+        "Letting your elbows flare out wide.",
+        "Arching your lower back to get the weight up."
+      ],
+      "safety": [
+        "Keep a firm grip with the dumbbell well clear of your head. Skip overhead work if it pinches your shoulder. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as you lower, breathe out as you straighten your arms."
+      ],
+      "variations": {
+        "easier": [
+          "seated-dumbbell-triceps-extension",
+          "band-overhead-triceps-extension"
+        ],
+        "harder": [
+          "standing-one-arm-dumbbell-triceps-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "reverse-grip-triceps-pushdown",
+    "name": "Reverse-Grip Triceps Pushdown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Attach a straight or EZ bar to a high pulley.",
+        "Grip it with palms facing up, hands about shoulder-width apart.",
+        "Stand close with your elbows tucked at your sides and forearms angled up.",
+        "Push the bar down until your arms are straight.",
+        "Let the bar rise slowly, keeping your elbows still."
+      ],
+      "setup": [
+        "This grip is weaker than a standard pushdown, so start lighter."
+      ],
+      "cues": [
+        "Elbows pinned to your sides",
+        "Wrists straight",
+        "Lock out and squeeze"
+      ],
+      "mistakes": [
+        "Bending your wrists back as you push.",
+        "Letting your elbows drift forward to lift the bar higher."
+      ],
+      "safety": [
+        "Use a light weight and keep your wrists in line with your forearms. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you press down, breathe in as your hands come back up."
+      ],
+      "variations": {
+        "easier": [
+          "triceps-pushdown"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "reverse-pec-deck",
+    "name": "Reverse Pec Deck",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set the handles to the rear-delt position and adjust the seat so the handles are at shoulder height.",
+        "Sit facing the pad with your chest against it and grip the handles with arms straight in front of you.",
+        "With a soft bend in your elbows, sweep your arms out and back until they line up with your body.",
+        "Pause briefly.",
+        "Return slowly, stopping just before the weight stack touches."
+      ],
+      "setup": [
+        "Use the neutral (vertical) handles if your machine has them; they are usually easier on the shoulders."
+      ],
+      "cues": [
+        "Chest stays on the pad",
+        "Reach wide, not back",
+        "Shoulders down"
+      ],
+      "mistakes": [
+        "Pulling your chest off the pad to swing the weight.",
+        "Shrugging toward your ears as your arms move back."
+      ],
+      "safety": [
+        "Stop when your arms reach your sides rather than forcing them farther back. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you open your arms, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "band-pull-apart"
+        ],
+        "harder": [
+          "cable-rear-delt-fly",
+          "dumbbell-rear-delt-fly"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "rope-triceps-pushdown",
+    "name": "Rope Triceps Pushdown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Attach a rope to a high pulley and grip the ends with your palms facing each other.",
+        "Stand close with a slight forward lean and your elbows tucked to your sides.",
+        "Start with your forearms angled up.",
+        "Push the rope down, spreading the ends apart as your arms straighten.",
+        "Let the rope rise slowly, keeping your elbows still."
+      ],
+      "setup": [
+        "Hold the rope just above the end caps, with the caps under your little fingers, so your hands cannot slip off."
+      ],
+      "cues": [
+        "Elbows pinned to your sides",
+        "Split the rope at the bottom",
+        "Slow on the way up"
+      ],
+      "mistakes": [
+        "Letting your elbows drift forward as the rope rises.",
+        "Leaning over the rope and pushing with your body weight."
+      ],
+      "safety": [
+        "Use a weight you can control without your shoulders rolling forward. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you press down, breathe in as your hands come back up."
+      ],
+      "variations": {
+        "easier": [
+          "band-triceps-pushdown",
+          "triceps-pushdown"
+        ],
+        "harder": [
+          "overhead-cable-triceps-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "seated-dumbbell-lateral-raise",
+    "name": "Seated Dumbbell Lateral Raise",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit on the end of a bench with your feet flat and a dumbbell in each hand at your sides, palms facing in.",
+        "Sit tall and brace your core.",
+        "With a slight bend in your elbows, raise the dumbbells out to the sides until your arms are about level with your shoulders.",
+        "Pause briefly, keeping your hands no higher than your elbows.",
+        "Lower slowly back to your sides."
+      ],
+      "setup": [
+        "Use lighter dumbbells than you would for presses; this is a small muscle working at long leverage."
+      ],
+      "cues": [
+        "Lead with your elbows",
+        "Sit tall, no rocking",
+        "Lower slowly"
+      ],
+      "mistakes": [
+        "Rocking your torso to swing the weights up.",
+        "Raising your hands above your elbows or shrugging at the top."
+      ],
+      "safety": [
+        "Keep the raise at or just below shoulder height. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you raise, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-lateral-raise",
+          "machine-lateral-raise"
+        ],
+        "harder": [
+          "side-lying-lateral-raise"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "seated-dumbbell-triceps-extension",
+    "name": "Seated Dumbbell Triceps Extension",
+    "overrides": {
+      "contraindications": [
+        "shoulder"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Sit on a bench with back support and hold one dumbbell with both hands, palms against the underside of the top end.",
+        "Press it overhead until your arms are straight.",
+        "Keeping your upper arms close to your head, bend your elbows to lower the dumbbell behind your head.",
+        "Stop when you feel a good stretch in the back of your arms.",
+        "Straighten your arms to press the dumbbell back overhead."
+      ],
+      "setup": [
+        "Set the backrest upright and keep your back against it.",
+        "Bring the dumbbell to your shoulder first, then press it up to start."
+      ],
+      "cues": [
+        "Elbows point forward and up",
+        "Back stays on the pad",
+        "Full stretch, full lockout"
+      ],
+      "mistakes": [
+        "Letting your elbows flare out wide.",
+        "Arching your back off the pad to press the weight up."
+      ],
+      "safety": [
+        "Keep a firm grip with the dumbbell well clear of your head. Skip overhead work if it pinches your shoulder. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as you lower, breathe out as you straighten your arms."
+      ],
+      "variations": {
+        "easier": [
+          "machine-triceps-extension"
+        ],
+        "harder": [
+          "overhead-dumbbell-triceps-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "side-lying-lateral-raise",
+    "name": "Side-Lying Lateral Raise",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Lie on your side on a bench or the floor, propped on your lower elbow or with your head resting on your arm.",
+        "Hold a dumbbell in your top hand in front of your thigh, palm facing your body.",
+        "With a slight bend in your elbow, raise the dumbbell up and out until your arm points just short of the ceiling.",
+        "Lower slowly back to your thigh without letting the dumbbell rest.",
+        "Finish all reps, then roll over and switch sides."
+      ],
+      "setup": [
+        "Stack your hips and shoulders so you do not roll backward as you lift.",
+        "Start very light; this version is hardest at the bottom of the movement."
+      ],
+      "cues": [
+        "Stay stacked on your side",
+        "Lift with the side of your shoulder",
+        "Smooth and slow"
+      ],
+      "mistakes": [
+        "Rolling your body back to help the weight up.",
+        "Using a weight so heavy you can only move it partway."
+      ],
+      "safety": [
+        "Keep your neck supported and stop short of locking your arm straight up. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you raise, breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "seated-dumbbell-lateral-raise",
+          "machine-lateral-raise"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-arm-triceps-pushdown",
+    "name": "Single-Arm Triceps Pushdown",
+    "overrides": {
+      "level": "beginner"
+    },
+    "content": {
+      "instructions": [
+        "Attach a single handle to a high pulley and grip it with one hand.",
+        "Stand close with your elbow tucked to your side and forearm angled up.",
+        "Push the handle down until your arm is straight.",
+        "Let it rise slowly, keeping your elbow still.",
+        "Finish all reps, then switch arms."
+      ],
+      "setup": [
+        "Try both palm-down and palm-up grips to see which feels better on your elbow."
+      ],
+      "cues": [
+        "Elbow pinned to your side",
+        "Square shoulders, no twisting",
+        "Lock out and squeeze"
+      ],
+      "mistakes": [
+        "Twisting your torso to help push the handle down.",
+        "Letting your elbow drift forward as the handle rises."
+      ],
+      "safety": [
+        "Use a weight you can control with one arm and no body swing. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you press down, breathe in as your hand comes back up."
+      ],
+      "variations": {
+        "easier": [
+          "triceps-pushdown"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "skull-crusher",
+    "name": "Skull Crusher",
+    "overrides": {
+      "contraindications": [
+        "pregnancy"
+      ]
+    },
+    "content": {
+      "instructions": [
+        "Lie on a flat bench holding an EZ bar or barbell with a palms-down grip about shoulder-width apart or slightly narrower.",
+        "Press the bar up over your shoulders with arms straight.",
+        "Keeping your upper arms still, bend your elbows to lower the bar toward your forehead or just behind it.",
+        "Stop when you feel a good stretch in the back of your arms.",
+        "Straighten your arms to bring the bar back over your shoulders."
+      ],
+      "setup": [
+        "An EZ bar is usually easier on your wrists than a straight bar.",
+        "Start light, or have a spotter hand you the bar."
+      ],
+      "cues": [
+        "Upper arms stay still",
+        "Elbows point to the ceiling",
+        "Lower slowly, with control"
+      ],
+      "mistakes": [
+        "Letting your elbows flare out wide.",
+        "Dropping the bar fast toward your face."
+      ],
+      "safety": [
+        "Wrap your thumbs around the bar, lower it slowly and never go heavier than you can control over your face. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe in as you lower, breathe out as you straighten your arms."
+      ],
+      "variations": {
+        "easier": [
+          "dumbbell-skull-crusher"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "triceps-kickback",
+    "name": "Triceps Kickback",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Hold a dumbbell in one hand, step into a split stance and brace your free hand on your front thigh or a bench.",
+        "Hinge forward at your hips with a flat back until your torso is close to parallel with the floor.",
+        "Lift your working elbow so your upper arm is tight to your side and about parallel to the floor, forearm hanging straight down.",
+        "Straighten your arm back until it is fully extended.",
+        "Bend your elbow slowly to return. Finish all reps, then switch sides."
+      ],
+      "setup": [
+        "Use a lighter dumbbell than you expect; the arm is hardest to straighten at the end.",
+        "A bench under your free hand and knee gives extra support."
+      ],
+      "cues": [
+        "Upper arm stays still",
+        "Straighten fully, squeeze",
+        "Flat back"
+      ],
+      "mistakes": [
+        "Swinging the dumbbell with your shoulder instead of moving only at the elbow.",
+        "Letting your upper arm drop toward the floor."
+      ],
+      "safety": [
+        "Keep your back flat and support yourself with your free hand. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you straighten your arm, breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "triceps-pushdown"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "triceps-pushdown",
+    "name": "Triceps Pushdown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Attach a straight or angled bar to a high pulley.",
+        "Grip it with palms facing down, hands about shoulder-width apart, and stand close with a slight forward lean.",
+        "Pull your elbows in to your sides with your forearms angled up.",
+        "Push the bar down until your arms are straight.",
+        "Let the bar rise slowly until your forearms are just above parallel, keeping your elbows still."
+      ],
+      "setup": [
+        "Stand close enough that the cable runs nearly straight down in front of you."
+      ],
+      "cues": [
+        "Elbows pinned to your sides",
+        "Only your forearms move",
+        "Lock out and squeeze"
+      ],
+      "mistakes": [
+        "Letting your elbows drift forward and up as the bar rises.",
+        "Leaning over the bar and pushing with your body weight."
+      ],
+      "safety": [
+        "Use a weight you can control without your shoulders rolling forward. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you press down, breathe in as your hands come back up."
+      ],
+      "variations": {
+        "easier": [
+          "band-triceps-pushdown"
+        ],
+        "harder": [
+          "overhead-cable-triceps-extension",
+          "single-arm-triceps-pushdown"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "v-bar-triceps-pushdown",
+    "name": "V-Bar Triceps Pushdown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Attach a V-bar to a high pulley and grip it with palms angled down, thumbs on top.",
+        "Stand close with a slight forward lean and your elbows tucked to your sides.",
+        "Start with your forearms angled up.",
+        "Push the bar down until your arms are straight.",
+        "Let the bar rise slowly, keeping your elbows still."
+      ],
+      "setup": [
+        "Stand close enough that the cable runs nearly straight down in front of you."
+      ],
+      "cues": [
+        "Elbows pinned to your sides",
+        "Only your forearms move",
+        "Lock out and squeeze"
+      ],
+      "mistakes": [
+        "Letting your elbows drift forward and up as the bar rises.",
+        "Leaning over the bar and pushing with your body weight."
+      ],
+      "safety": [
+        "Use a weight you can control without your shoulders rolling forward. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you press down, breathe in as your hands come back up."
+      ],
+      "variations": {
+        "easier": [
+          "band-triceps-pushdown"
+        ],
+        "harder": [
+          "single-arm-triceps-pushdown",
+          "overhead-cable-triceps-extension"
+        ]
+      }
+    },
+    "content_reviewed": false
+  }
+]

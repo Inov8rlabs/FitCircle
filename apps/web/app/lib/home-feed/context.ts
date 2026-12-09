@@ -16,6 +16,7 @@ import { ProfileCompletionService } from '@/lib/services/profile-completion-serv
 import { VitalsService } from '@/lib/services/vitals-service';
 import { isValidTimezone } from '@/lib/streaks/streak-calculator';
 import { createAdminSupabase } from '@/lib/supabase-admin';
+import type { WorkoutTodayCardProps } from '@/lib/workouts/types';
 
 import { swrCache } from './cache';
 import type { AppPlatform, ChatUnreadHint, FeedContext, ProfileCompletionFeedHint } from './types';
@@ -94,6 +95,8 @@ export interface ContextLoaders {
   profileCompletion?(profile: FeedProfile, now: Date): Promise<ProfileCompletionFeedHint>;
   /** Rewarded offer card props, null = no offer (only called for clients that declare rewarded_offer@1). */
   rewardedOffer?(profile: FeedProfile, info: FeedRequestInfo, now: Date): Promise<RewardedCardProps | null>;
+  /** workout_today card props, null = no card (only called for clients that declare workout_today@1). */
+  workoutToday?(profile: FeedProfile, info: FeedRequestInfo, now: Date): Promise<WorkoutTodayCardProps | null>;
 }
 
 /** /chats inbox → the circle_chat card hint. Pure. */
@@ -154,6 +157,9 @@ export const defaultContextLoaders: ContextLoaders = {
   // Lazy: the rewards service pulls in the grant / usage services.
   rewardedOffer: (profile, info, now) =>
     import('@/lib/services/rewarded-pro-service').then(({ RewardedProService }) => RewardedProService.feedCard(profile, info, now)),
+  // Lazy: keeps the workouts services out of the feed's import graph.
+  workoutToday: (profile, info, now) =>
+    import('@/lib/workouts/home-card-loader').then(({ loadWorkoutTodayCard }) => loadWorkoutTodayCard(profile.id, info.clientTimezone, now)),
 };
 
 // ---------------------------------------------------------------------------
@@ -253,7 +259,15 @@ export function proFromProfile(profile: FeedProfile): boolean | null {
 export async function buildFeedContext(
   profile: FeedProfile,
   info: FeedRequestInfo,
-  opts: { loaders?: ContextLoaders; now?: Date; timeoutMs?: number; wantChat?: boolean; wantProfileCompletion?: boolean; wantRewarded?: boolean } = {}
+  opts: {
+    loaders?: ContextLoaders;
+    now?: Date;
+    timeoutMs?: number;
+    wantChat?: boolean;
+    wantProfileCompletion?: boolean;
+    wantRewarded?: boolean;
+    wantWorkoutToday?: boolean;
+  } = {}
 ): Promise<FeedContext> {
   const loaders = opts.loaders ?? defaultContextLoaders;
   const now = opts.now ?? new Date();
@@ -265,7 +279,8 @@ export async function buildFeedContext(
   const chatLoader = loaders.chatUnread;
   const completionLoader = loaders.profileCompletion;
   const rewardedLoader = loaders.rewardedOffer;
-  const [campaign, referralProgramEnabled, subscriptionsEnabled, circleCount, checkedInToday, waterMl, chatUnread, profileCompletion, rewardedOffer] = await Promise.all([
+  const workoutLoader = loaders.workoutToday;
+  const [campaign, referralProgramEnabled, subscriptionsEnabled, circleCount, checkedInToday, waterMl, chatUnread, profileCompletion, rewardedOffer, workoutToday] = await Promise.all([
     softly(() => loaders.campaign(profile, timezone), t),
     softly(() => loaders.referralProgramEnabled(profile), t),
     softly(() => loaders.subscriptionsEnabled(profile), t),
@@ -275,6 +290,7 @@ export async function buildFeedContext(
     opts.wantChat && chatLoader ? softly(() => chatLoader.call(loaders, userId), t) : Promise.resolve(null),
     opts.wantProfileCompletion && completionLoader ? softly(() => completionLoader.call(loaders, profile, now), t) : Promise.resolve(null),
     opts.wantRewarded && rewardedLoader ? softly(() => rewardedLoader.call(loaders, profile, info, now), t) : Promise.resolve(null),
+    opts.wantWorkoutToday && workoutLoader ? softly(() => workoutLoader.call(loaders, profile, info, now), t) : Promise.resolve(null),
   ]);
 
   const isPro = proFromProfile(profile);
@@ -302,5 +318,6 @@ export async function buildFeedContext(
     ...(opts.wantChat ? { chatUnread } : {}),
     ...(opts.wantProfileCompletion ? { profileCompletion } : {}),
     ...(opts.wantRewarded ? { rewardedOffer } : {}),
+    ...(opts.wantWorkoutToday ? { workoutToday } : {}),
   };
 }

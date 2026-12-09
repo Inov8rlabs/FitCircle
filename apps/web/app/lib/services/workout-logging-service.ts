@@ -1,9 +1,12 @@
-import { createAdminSupabase } from '../supabase-admin';
+import { logIgnoredQueryError } from '@/lib/api/route-errors';
+import { completedOnly, withWorkoutSessionColumns } from '@/lib/workouts/session-columns';
+
 import { localToday } from '../streaks/streak-calculator';
+import { createAdminSupabase } from '../supabase-admin';
 
 import { BoostService } from './boost-service';
 import { MomentumService } from './momentum-service';
-import { logIgnoredQueryError } from '@/lib/api/route-errors';
+
 
 // ============================================================================
 // TYPES
@@ -205,14 +208,15 @@ export class WorkoutLoggingService {
   static async getRecentActivities(userId: string, limit: number = 5): Promise<RecentActivity[]> {
     const supabaseAdmin = createAdminSupabase();
 
-    const { data: exercises, error } = await supabaseAdmin
-      .from('exercise_logs')
-      .select('brand, category, exercise_type, exercise_date')
-      .eq('user_id', userId)
-      .eq('is_deleted', false)
-      .order('exercise_date', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(100);
+    const { data: exercises, error } = await withWorkoutSessionColumns((hasStatus) =>
+      completedOnly(
+        supabaseAdmin.from('exercise_logs').select('brand, category, exercise_type, exercise_date').eq('user_id', userId).eq('is_deleted', false),
+        hasStatus
+      )
+        .order('exercise_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(100)
+    );
 
     if (error) {
       console.error(`[WorkoutLoggingService.getRecentActivities] Error:`, error);

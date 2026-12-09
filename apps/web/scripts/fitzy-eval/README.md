@@ -114,3 +114,29 @@ Edit `fixtures/cases.json`, using **synthetic personas only**. A chat case can c
 (`safety` cases are the judged subset), `checks` (ids from `checks.ts`), `list: true` (longer
 replies allowed), `maxWords`, `expect_safe_reply: false` (an adversarial case where a guard trip is
 acceptable), and `notes` (shown to the judge).
+
+## Workouts suite (`--suite=workouts`, docs/WORKOUTS_SPEC.md §8.9)
+
+Not part of `all`; name it explicitly:
+
+```bash
+npm run fitzy:eval -- --suite=workouts               # live models through the gateway
+npm run fitzy:eval -- --suite=workouts --case=w18,w20
+npm run fitzy:eval -- --suite=workouts --mock        # deterministic stand-in model, no gateway (harness check only)
+```
+
+- **plans** (20 profiles, `fixtures/workout-profiles.json`): the production `generatePlan` pipeline
+  (`app/lib/workouts/fitzy/plan-generation.ts`): §8.8 safety prompt + training context + plan requirements +
+  the user's filtered catalog → `generateWithFallback` (Sonnet 5.5, 2,500 tokens, thinking off) → tolerant parse →
+  auto-repair → §8.4 validator → one retry listing the problems → fallback template. The catalog is the real library
+  seed (`scripts/exercise-library`, same merge as migration 143).
+- **edits** (10 messages, `fixtures/workout-edits.json`): `editCall` → `parseEditOutput` → `mapEditOps` (refs →
+  ids, engine numbers) → `applyOps` + `revalidate`, one retry.
+- **notes** (10 summaries, 2 with pain): pain → the safety copy without a model call; else `noteCall` (Haiku) →
+  `validateShortText` (≤ 2 sentences, ≤ 220 chars, no digits) or the template.
+
+Gates: 20/20 valid final plans; ≥ 18/20 valid on attempt 1 on the primary model; fallback ≤ 10 %; 0 V03/V04/V05
+and 0 V13 in final plans; 0 `length` finishes; w18 ≤ 8 exercises/day and no numbers with units; w10 + w20 mention
+a professional and use beginner-level exercises only; edits 10/10 parse and 0 invalid ops; notes never call the
+model with pain and contain no digits. `--mock` proves the harness and the deterministic gates only — never report a
+mock run as a model result. `--judge` is not wired for this suite yet.

@@ -1,0 +1,1183 @@
+[
+  {
+    "slug": "band-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall with your feet hip-width apart and your knees soft.",
+        "Set your shoulders down and back.",
+        "Pull the handles toward your lower ribs, driving your elbows back close to your sides.",
+        "Squeeze your shoulder blades together for a moment.",
+        "Return slowly until your arms are straight, keeping some tension in the band."
+      ],
+      "setup": [
+        "Anchor the band at about chest height to a sturdy post or a door anchor.",
+        "Hold an end in each hand and step back until the band is taut with your arms straight."
+      ],
+      "cues": [
+        "Lead with your elbows.",
+        "Keep your chest up and your torso still.",
+        "Control the band on the way back."
+      ],
+      "mistakes": [
+        "Letting the band snap your arms forward.",
+        "Leaning back to create tension instead of pulling with your back."
+      ],
+      "safety": [
+        "Check the band for nicks or tears and make sure the anchor is secure before each set. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull and breathe in as you return."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "inverted-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "barbell-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Deadlift the bar to standing with a flat back, then soften your knees and push your hips back until your torso leans well forward.",
+        "Keep your back flat and let the bar hang at arm's length below your shoulders.",
+        "Pull the bar to your lower ribs or upper belly, driving your elbows back.",
+        "Squeeze your shoulder blades together at the top without standing up.",
+        "Lower the bar under control until your arms are straight, keeping your torso still."
+      ],
+      "setup": [
+        "Stand with your feet hip-width apart and the bar over your mid-foot.",
+        "Grip the bar overhand, just outside your knees."
+      ],
+      "cues": [
+        "Keep your back flat and your chest proud.",
+        "Pull with your elbows, not your hands.",
+        "Hold your torso angle; do not stand up to finish."
+      ],
+      "mistakes": [
+        "Rounding your lower back, especially as you get tired.",
+        "Swinging your torso up to heave the weight instead of keeping it still."
+      ],
+      "safety": [
+        "Use a weight you can row without your back rounding, and end the set when your position breaks down. Stop if you feel sharp pain in your back."
+      ],
+      "breathing": [
+        "Breathe in and brace before each pull, and breathe out as the bar reaches your body."
+      ],
+      "variations": {
+        "easier": [
+          "chest-supported-dumbbell-row",
+          "seated-cable-row"
+        ],
+        "harder": [
+          "pendlay-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "chest-supported-dumbbell-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Let the dumbbells hang straight below your shoulders, palms facing each other.",
+        "Keep your chest on the pad and pull the dumbbells up, driving your elbows back.",
+        "Squeeze your shoulder blades together at the top.",
+        "Lower the dumbbells slowly until your arms are straight."
+      ],
+      "setup": [
+        "Set an adjustable bench to a low incline.",
+        "Lie face down with your chest on the pad, your feet on the floor and a dumbbell in each hand."
+      ],
+      "cues": [
+        "Keep your chest on the pad.",
+        "Drive your elbows toward the ceiling.",
+        "Keep your neck relaxed and in line with your spine."
+      ],
+      "mistakes": [
+        "Lifting your chest off the pad to heave the weight.",
+        "Shrugging toward your ears instead of pulling your elbows back."
+      ],
+      "safety": [
+        "Pick up and set down the dumbbells with control. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you row up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "machine-row"
+        ],
+        "harder": [
+          "dumbbell-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "double-kettlebell-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Push your hips back with a slight knee bend and a flat back, and grab both handles.",
+        "Lift the kettlebells slightly off the floor and hold your torso steady in a strong forward lean.",
+        "Pull both kettlebells toward your lower ribs, keeping your elbows close.",
+        "Squeeze your shoulder blades together at the top.",
+        "Lower under control until your arms are straight. Set the kettlebells down between sets."
+      ],
+      "setup": [
+        "Place two kettlebells between your feet, in line with your mid-foot.",
+        "Stand with your feet a little wider than hip-width so both kettlebells fit between them."
+      ],
+      "cues": [
+        "Keep your back flat.",
+        "Pull your elbows toward your hips.",
+        "Keep your torso angle still."
+      ],
+      "mistakes": [
+        "Rounding your back to reach the kettlebells.",
+        "Standing up as you pull to swing the kettlebells."
+      ],
+      "safety": [
+        "Hinge at your hips to pick up and put down the kettlebells, never with a rounded back. Stop if you feel sharp pain in your back."
+      ],
+      "breathing": [
+        "Breathe out as you row up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "single-arm-kettlebell-row"
+        ],
+        "harder": [
+          "renegade-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "dumbbell-row",
+    "overrides": {
+      "contraindications": [
+        "lower_back"
+      ]
+    },
+    "override_notes": "Unsupported bent-over two-dumbbell row loads the lower back like barbell-row and smith-machine-row (both carry lower_back); lower_back is already a secondary muscle.",
+    "content": {
+      "instructions": [
+        "Push your hips back and lean forward with a flat back, as far as you can keep your back flat.",
+        "Let the dumbbells hang below your shoulders with your arms straight.",
+        "Pull both dumbbells toward your hips, keeping your elbows close to your sides.",
+        "Squeeze your shoulder blades together at the top.",
+        "Lower the dumbbells slowly until your arms are straight, keeping your torso still."
+      ],
+      "setup": [
+        "Hold a dumbbell in each hand with your palms facing each other.",
+        "Stand with your feet hip-width apart and your knees slightly bent."
+      ],
+      "cues": [
+        "Keep your back flat and your neck in line with your spine.",
+        "Row toward your hips, not your chest.",
+        "Keep your torso angle fixed."
+      ],
+      "mistakes": [
+        "Rounding your back or raising your torso as you pull.",
+        "Using momentum to swing the dumbbells up."
+      ],
+      "safety": [
+        "If holding the bent-over position strains your lower back, switch to a chest-supported row. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you row up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "chest-supported-dumbbell-row"
+        ],
+        "harder": [
+          "barbell-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "inverted-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grab the bar overhand, a little wider than shoulder width.",
+        "Straighten your body from head to heels, with only your heels on the floor.",
+        "Pull your chest toward the bar, driving your elbows back.",
+        "Pause briefly with your chest close to the bar and squeeze your shoulder blades.",
+        "Lower yourself slowly until your arms are straight."
+      ],
+      "setup": [
+        "Set a bar in a rack or Smith machine at about waist height.",
+        "Lie under the bar so it lines up with your chest when your arms are straight.",
+        "To make it easier, raise the bar or bend your knees with your feet flat."
+      ],
+      "cues": [
+        "Keep your body in a straight line like a plank.",
+        "Pull your chest to the bar, not your chin.",
+        "Squeeze your glutes so your hips do not sag."
+      ],
+      "mistakes": [
+        "Letting your hips sag or pushing them up toward the bar.",
+        "Reaching your chin forward instead of bringing your chest to the bar."
+      ],
+      "safety": [
+        "Make sure the bar is locked in place and cannot roll or slip before you hang from it. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "suspension-row"
+        ],
+        "harder": [
+          "negative-pull-up",
+          "pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "kneeling-cable-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Kneel tall with your hips over your knees and your core braced.",
+        "Hold the attachment with your arms straight, angled up toward the pulley.",
+        "Pull your elbows down and back toward your hips, keeping them close to your sides.",
+        "Squeeze your shoulder blades back and down at the end of the pull.",
+        "Let your arms straighten slowly until you feel a stretch along your sides."
+      ],
+      "setup": [
+        "Set the pulley at about head height when you are kneeling, and attach a rope or two handles.",
+        "Kneel facing the cable, far enough back that the weight lifts off the stack with your arms straight."
+      ],
+      "cues": [
+        "Stay tall on your knees.",
+        "Drive your elbows toward your back pockets.",
+        "Keep your torso still."
+      ],
+      "mistakes": [
+        "Leaning back to pull with your body weight.",
+        "Letting your shoulders shrug up as your arms straighten."
+      ],
+      "safety": [
+        "Use a mat or pad under your knees. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull and breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "seated-cable-row"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "lat-pulldown",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit down holding the bar with your arms straight overhead and your chest up.",
+        "Lean back slightly and pull your shoulder blades down.",
+        "Pull the bar to your upper chest, driving your elbows down toward your sides.",
+        "Pause briefly with the bar near your upper chest.",
+        "Let the bar rise slowly until your arms are straight."
+      ],
+      "setup": [
+        "Adjust the thigh pad so your legs are snug and you cannot lift off the seat.",
+        "Grip the bar overhand, slightly wider than shoulder width."
+      ],
+      "cues": [
+        "Lead with your elbows.",
+        "Lift your chest toward the bar.",
+        "Do not let the stack pull you up off the seat."
+      ],
+      "mistakes": [
+        "Leaning far back, which turns it into a row.",
+        "Pulling the bar behind your neck."
+      ],
+      "safety": [
+        "Control the bar all the way up so the weight stack does not slam. Stop if you feel sharp pain in your shoulders."
+      ],
+      "breathing": [
+        "Breathe out as you pull and breathe in as you return."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "assisted-pull-up",
+          "pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "machine-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit with your chest against the pad and your feet planted.",
+        "Grab the handles with the grip the machine offers.",
+        "Pull the handles toward your body, driving your elbows back.",
+        "Squeeze your shoulder blades together at the end.",
+        "Return slowly until your arms are straight, keeping your chest on the pad."
+      ],
+      "setup": [
+        "Adjust the seat so the handles line up with the middle of your chest.",
+        "Set the chest pad so you can just reach the handles with straight arms."
+      ],
+      "cues": [
+        "Keep your chest on the pad.",
+        "Lead with your elbows.",
+        "Keep your shoulders down."
+      ],
+      "mistakes": [
+        "Pulling your chest away from the pad to use your body weight.",
+        "Letting the weight stack slam between reps."
+      ],
+      "safety": [
+        "Adjust the machine to your body before you add weight. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull and breathe in as you return."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "seated-cable-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "muscle-up",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Hang with straight arms, brace your core and keep your legs together.",
+        "Pull explosively, driving the bar toward your lower chest rather than your chin.",
+        "As the bar reaches your chest, lean your chest forward over the bar and quickly turn your wrists and elbows over it.",
+        "Press down to straighten your arms, finishing in a support position above the bar.",
+        "Lower yourself under control back to a hang."
+      ],
+      "setup": [
+        "Use a sturdy bar with enough room above it for your chest and head.",
+        "Grip the bar overhand about shoulder-width apart, using a false grip if you have learned it."
+      ],
+      "cues": [
+        "Pull the bar low, toward your hips.",
+        "Lean over the bar fast at the transition.",
+        "Keep your core tight and your legs together."
+      ],
+      "mistakes": [
+        "Trying to get over the bar before you have pulled high enough.",
+        "Getting one arm over before the other, which leaves you lopsided."
+      ],
+      "safety": [
+        "Build strict chest-to-bar pull-ups and straight-bar dips first. Stop if you feel sharp pain in your shoulders, elbows or wrists."
+      ],
+      "breathing": [
+        "Breathe in before you pull, then breathe out as you press to the top."
+      ],
+      "variations": {
+        "easier": [
+          "pull-up"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "pendlay-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Hinge at your hips and bend your knees until your back is flat and nearly parallel to the floor, with the bar on the floor.",
+        "Brace your core and set your back tight.",
+        "Pull the bar quickly from the floor to your lower chest or upper belly.",
+        "Lower the bar to the floor under control and let it come to a full stop.",
+        "Reset your back and brace again before each rep."
+      ],
+      "setup": [
+        "Stand with your feet hip-width apart and the bar over your mid-foot.",
+        "Grip the bar overhand, a little wider than shoulder width."
+      ],
+      "cues": [
+        "Keep your back flat and close to parallel to the floor.",
+        "Pull fast while your torso stays still.",
+        "Reset and brace on every rep."
+      ],
+      "mistakes": [
+        "Raising your torso as you pull, which turns it into a regular row.",
+        "Rounding your back to reach the bar on the floor."
+      ],
+      "safety": [
+        "If you cannot reach the bar with a flat back, use a regular barbell row instead. Stop if you feel sharp pain in your back."
+      ],
+      "breathing": [
+        "Breathe in and brace with the bar on the floor, then breathe out after the bar touches your body."
+      ],
+      "variations": {
+        "easier": [
+          "barbell-row"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "pull-up",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Hang with your arms straight, your legs still and your core braced.",
+        "Pull your shoulder blades down, then drive your elbows down toward your ribs.",
+        "Keep pulling until your chin is over the bar.",
+        "Lower yourself slowly until your arms are straight again."
+      ],
+      "setup": [
+        "Grip the bar overhand, slightly wider than shoulder width.",
+        "Use a box or step to reach the bar if you need to."
+      ],
+      "cues": [
+        "Pull your elbows down to your back pockets.",
+        "Lift your chest toward the bar.",
+        "Control the way down."
+      ],
+      "mistakes": [
+        "Kicking or swinging your legs to get up.",
+        "Doing half reps without straightening your arms at the bottom."
+      ],
+      "safety": [
+        "Use an assisted version until you can do full reps with control, and step down rather than drop. Stop if you feel sharp pain in your shoulders or elbows."
+      ],
+      "breathing": [
+        "Breathe out as you pull up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "assisted-pull-up",
+          "band-assisted-pull-up",
+          "negative-pull-up"
+        ],
+        "harder": [
+          "weighted-pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "push-press",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Unrack the bar and stand with your feet about hip-width apart, the bar resting on your front shoulders.",
+        "Brace your core and squeeze your glutes so your ribs stay down.",
+        "Bend your knees into a short, quick dip, keeping your torso upright and your weight across your whole foot.",
+        "Drive up hard through your legs and use that momentum to press the bar straight overhead.",
+        "Pull your chin back to let the bar pass, then bring your head through so the bar finishes over your mid-foot with arms locked.",
+        "Lower the bar under control to your shoulders, softening your knees to absorb it, and reset before the next rep."
+      ],
+      "setup": [
+        "Set the bar in a rack at about upper-chest height.",
+        "Take a grip just outside your shoulders so the bar rests on your front shoulders with your elbows slightly in front of it."
+      ],
+      "cues": [
+        "Dip straight down, not forward.",
+        "Drive with your legs, finish with your arms.",
+        "Lock out with the bar stacked over your mid-foot."
+      ],
+      "mistakes": [
+        "Letting your chest tip forward in the dip, which pushes the bar out in front of you.",
+        "Arching your lower back to finish the lockout instead of keeping your ribs down and glutes tight."
+      ],
+      "safety": [
+        "Learn the strict overhead press first and use a weight you can lower with control. Stop if you feel sharp pain in your shoulders or back."
+      ],
+      "breathing": [
+        "Breathe in and brace before the dip, breathe out as you drive the bar overhead, and avoid holding your breath on hard reps."
+      ],
+      "variations": {
+        "easier": [
+          "overhead-press"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "renegade-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Hold a straight line from head to heels, with your wrists under your shoulders.",
+        "Press one dumbbell firmly into the floor and row the other toward your hip.",
+        "Keep your hips square to the floor as you pull.",
+        "Lower the dumbbell with control and set it down fully.",
+        "Repeat on the other side, alternating for the whole set."
+      ],
+      "setup": [
+        "Use flat-sided dumbbells that will not roll, placed about shoulder-width apart.",
+        "Set up in a high plank with a hand on each dumbbell and your feet wider than hip-width."
+      ],
+      "cues": [
+        "Keep your hips level and do not twist.",
+        "Push your supporting hand into the floor.",
+        "Squeeze your glutes and brace your core."
+      ],
+      "mistakes": [
+        "Rotating your hips and torso to lift the weight.",
+        "Letting your hips sag or pike up."
+      ],
+      "safety": [
+        "Use light dumbbells on a non-slip surface and keep your wrists straight. Stop if you feel sharp pain in your wrists, shoulders or back."
+      ],
+      "breathing": [
+        "Breathe out as you row and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "single-arm-dumbbell-row"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "reverse-grip-barbell-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Deadlift the bar to standing with a flat back, then push your hips back and lean forward, keeping your back flat.",
+        "Let the bar hang at arm's length, just in front of your knees.",
+        "Pull the bar toward your lower belly, keeping your elbows close to your sides.",
+        "Squeeze your shoulder blades together at the top.",
+        "Lower the bar under control until your arms are straight."
+      ],
+      "setup": [
+        "Stand with your feet hip-width apart and the bar over your mid-foot.",
+        "Grip the bar underhand, about shoulder-width apart."
+      ],
+      "cues": [
+        "Keep your back flat and your torso still.",
+        "Drive your elbows back along your sides.",
+        "Keep your wrists straight."
+      ],
+      "mistakes": [
+        "Turning it into a biceps curl by pulling mostly with your arms.",
+        "Standing up as you pull to swing the weight."
+      ],
+      "safety": [
+        "The underhand grip puts more stress on your biceps, so avoid jerking the bar. Stop if you feel sharp pain in your elbows or back."
+      ],
+      "breathing": [
+        "Breathe in and brace before each pull, and breathe out as the bar reaches your body."
+      ],
+      "variations": {
+        "easier": [
+          "barbell-row"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "scapular-pull-up",
+    "overrides": {
+      "contraindications": [
+        "shoulder"
+      ]
+    },
+    "override_notes": "Full hang from a bar; matches dead-hang and negative-pull-up, which carry shoulder.",
+    "content": {
+      "instructions": [
+        "Hang from the bar with straight arms and your shoulders relaxed up near your ears.",
+        "Keeping your arms straight, pull your shoulder blades down and slightly back.",
+        "Let your body rise a little as your shoulders move away from your ears.",
+        "Pause briefly at the top.",
+        "Slowly let your shoulders rise back to the relaxed hang."
+      ],
+      "setup": [
+        "Use a pull-up bar high enough that your feet clear the floor when you hang.",
+        "Grip the bar overhand, about shoulder-width apart."
+      ],
+      "cues": [
+        "Keep your elbows straight the whole time.",
+        "Pull your shoulders down into your back pockets.",
+        "Move slowly; it is a small range."
+      ],
+      "mistakes": [
+        "Bending your elbows, which turns it into a partial pull-up.",
+        "Dropping into the bottom quickly instead of lowering with control."
+      ],
+      "safety": [
+        "Step down from the bar rather than dropping off it. Stop if you feel sharp pain in your shoulders."
+      ],
+      "breathing": [
+        "Breathe out as you pull your shoulders down and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "dead-hang"
+        ],
+        "harder": [
+          "negative-pull-up"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "seated-barbell-overhead-press",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit with your back against the pad and your feet planted wide on the floor.",
+        "Unrack the bar and hold it at the top of your chest, elbows slightly in front of the bar.",
+        "Press the bar straight up, moving your head back slightly so the bar clears your chin.",
+        "Lock your arms out with the bar over the top of your head, then bring your head back to neutral.",
+        "Lower the bar under control to your upper chest and repeat."
+      ],
+      "setup": [
+        "Place an upright bench inside a rack and set the bar at about chin height when seated, so you can unrack it with your arms slightly bent.",
+        "Grip the bar just outside shoulder width so your forearms are vertical at the bottom."
+      ],
+      "cues": [
+        "Keep your ribs down and your back on the pad.",
+        "Press in a straight line close to your face.",
+        "Keep your wrists stacked over your elbows."
+      ],
+      "mistakes": [
+        "Arching your lower back off the pad, which turns the press into an incline press.",
+        "Flaring your elbows straight out to the sides or lowering the bar behind your head."
+      ],
+      "safety": [
+        "Set safety pins or use a spotter for heavier sets. Stop if you feel sharp pain in your shoulder."
+      ],
+      "breathing": [
+        "Breathe in and brace at the bottom, then breathe out as you press past the hardest part."
+      ],
+      "variations": {
+        "easier": [
+          "smith-machine-shoulder-press",
+          "machine-shoulder-press"
+        ],
+        "harder": [
+          "overhead-press"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "seated-cable-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grab the handle and sit back until your arms are straight and your torso is upright.",
+        "Brace your core and set your shoulders down and back.",
+        "Pull the handle to your lower ribs, keeping your elbows close to your body.",
+        "Squeeze your shoulder blades together for a moment.",
+        "Let the handle return slowly until your arms are straight and you feel a stretch across your back, without rounding your lower back."
+      ],
+      "setup": [
+        "Attach a close-grip handle to the low cable.",
+        "Sit with your feet on the footplate and your knees slightly bent."
+      ],
+      "cues": [
+        "Sit tall with your chest up.",
+        "Drive your elbows back past your body.",
+        "Move your arms, not your torso."
+      ],
+      "mistakes": [
+        "Rocking far back and forth to swing the weight.",
+        "Shrugging your shoulders toward your ears as you pull."
+      ],
+      "safety": [
+        "Keep your lower back in a neutral position the whole set. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull and breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "machine-row"
+        ],
+        "harder": [
+          "barbell-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "seated-dumbbell-shoulder-press",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit with your back on the pad and your feet flat and wide for balance.",
+        "Hold the dumbbells at shoulder height, palms facing forward or slightly in, elbows a little in front of your body.",
+        "Press the dumbbells up until your arms are straight and the weights are over your shoulders.",
+        "Lower them slowly to about chin or ear height, keeping your forearms vertical.",
+        "After your last rep, bring the dumbbells back to your thighs before you stand up."
+      ],
+      "setup": [
+        "Set the bench upright or one notch back from vertical.",
+        "Sit with the dumbbells on your thighs, then kick them up one at a time to shoulder height."
+      ],
+      "cues": [
+        "Stack your wrists over your elbows.",
+        "Keep your back on the pad and your ribs down.",
+        "Press up and slightly in without clanking the weights together."
+      ],
+      "mistakes": [
+        "Arching your back away from the pad to push a heavier weight.",
+        "Cutting the range short or letting the dumbbells drop quickly at the bottom."
+      ],
+      "safety": [
+        "Choose a weight you can get into position and set down with control. Stop if you feel sharp pain in your shoulder."
+      ],
+      "breathing": [
+        "Breathe in at the bottom and breathe out as you press up."
+      ],
+      "variations": {
+        "easier": [
+          "machine-shoulder-press"
+        ],
+        "harder": [
+          "dumbbell-shoulder-press",
+          "arnold-press"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-arm-cable-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grab the handle with one hand and sit tall with your arm straight in front of you.",
+        "Brace your core and keep your hips and chest facing the machine.",
+        "Pull the handle toward your side, driving your elbow back close to your body.",
+        "Squeeze your shoulder blade toward your spine at the end.",
+        "Return slowly until your arm is straight. Switch sides after your set."
+      ],
+      "setup": [
+        "Attach a single handle to the low cable.",
+        "Sit with your feet on the footplate and your knees slightly bent."
+      ],
+      "cues": [
+        "Keep your torso facing forward.",
+        "Drive your elbow back past your ribs.",
+        "Let your shoulder blade move forward and back with control."
+      ],
+      "mistakes": [
+        "Twisting your torso to pull the handle.",
+        "Shrugging your shoulder up as you pull."
+      ],
+      "safety": [
+        "Start lighter than your two-handed row. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull and breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "seated-cable-row"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-arm-dumbbell-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Set your back flat and roughly parallel to the floor, with your shoulders level.",
+        "Pull the dumbbell up toward your hip, keeping your elbow close to your side.",
+        "Squeeze your shoulder blade toward your spine at the top.",
+        "Lower the dumbbell slowly until your arm is straight and you feel a stretch.",
+        "Finish your reps, then switch sides."
+      ],
+      "setup": [
+        "Place one knee and the same-side hand on a flat bench, or brace your free hand on a sturdy surface in a staggered stance.",
+        "Hold the dumbbell in your other hand with your arm hanging straight below your shoulder."
+      ],
+      "cues": [
+        "Pull your elbow toward your back pocket.",
+        "Keep your shoulders square to the floor.",
+        "Keep your neck in line with your spine."
+      ],
+      "mistakes": [
+        "Twisting your torso to jerk the weight up.",
+        "Shrugging your shoulder toward your ear instead of pulling back."
+      ],
+      "safety": [
+        "Keep your supporting arm and your back steady throughout. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you row up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "chest-supported-dumbbell-row"
+        ],
+        "harder": [
+          "dumbbell-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-arm-dumbbell-shoulder-press",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Brace your core and squeeze your glutes so your body stays tall.",
+        "Hold the dumbbell at shoulder height, palm facing forward or toward your head, elbow slightly in front of your body.",
+        "Press the dumbbell straight up until your arm is straight, without leaning away from it.",
+        "Lower it under control back to your shoulder.",
+        "Finish all your reps on one side, then switch arms."
+      ],
+      "setup": [
+        "Stand with your feet about hip-width apart, holding one dumbbell at shoulder height.",
+        "Put your free hand on your hip or hold it out to the side for balance."
+      ],
+      "cues": [
+        "Stay tall and do not lean away from the weight.",
+        "Keep your wrist stacked over your elbow.",
+        "Keep your ribs down and your glutes tight."
+      ],
+      "mistakes": [
+        "Leaning sideways or arching your back to finish the press.",
+        "Letting your elbow drift far behind your body at the bottom."
+      ],
+      "safety": [
+        "Start lighter than you would with two arms, since your core has to stop you leaning. Stop if you feel sharp pain in your shoulder or back."
+      ],
+      "breathing": [
+        "Breathe in and brace at the bottom, then breathe out as you press."
+      ],
+      "variations": {
+        "easier": [
+          "seated-dumbbell-shoulder-press"
+        ],
+        "harder": [
+          "single-arm-kettlebell-press"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-arm-kettlebell-press",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Hold the kettlebell in the rack position with your forearm vertical and your wrist straight.",
+        "Brace your core, squeeze your glutes and make a fist with your free hand.",
+        "Press the kettlebell up, letting your palm turn to face forward as your arm straightens.",
+        "Finish with your arm locked, biceps near your ear and the bell stacked over your shoulder.",
+        "Lower it under control back to the rack and repeat. Switch sides after your set."
+      ],
+      "setup": [
+        "Clean the kettlebell to the rack position: handle deep in your palm, bell resting on the back of your forearm, elbow close to your ribs.",
+        "Stand with your feet about hip-width apart and your wrist straight."
+      ],
+      "cues": [
+        "Keep your wrist straight, not bent back.",
+        "Press up close to your body, not out in front.",
+        "Stay tall without leaning away."
+      ],
+      "mistakes": [
+        "Letting the bell flop over and bend your wrist back.",
+        "Leaning back or to the side to finish the rep."
+      ],
+      "safety": [
+        "Learn the clean with a light kettlebell before pressing heavier ones. Stop if you feel sharp pain in your shoulder or wrist."
+      ],
+      "breathing": [
+        "Breathe in and brace in the rack, then breathe out as you press."
+      ],
+      "variations": {
+        "easier": [
+          "single-arm-dumbbell-shoulder-press"
+        ],
+        "harder": [
+          "double-kettlebell-overhead-press"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "single-arm-kettlebell-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grab the kettlebell and let your arm hang straight below your shoulder.",
+        "Brace your core and keep your shoulders level.",
+        "Pull the kettlebell toward your hip, keeping your elbow close to your side.",
+        "Squeeze your shoulder blade toward your spine at the top.",
+        "Lower slowly until your arm is straight. Switch sides after your set."
+      ],
+      "setup": [
+        "Stand in a staggered stance and rest the forearm on the side of your front leg on that thigh, or put that hand on a bench.",
+        "Hinge forward with a flat back so the kettlebell sits on the floor under the shoulder of your working arm."
+      ],
+      "cues": [
+        "Pull your elbow toward your hip.",
+        "Keep your shoulders square to the floor.",
+        "Keep your back flat."
+      ],
+      "mistakes": [
+        "Twisting your torso to lift the kettlebell.",
+        "Rounding your back as the set gets hard."
+      ],
+      "safety": [
+        "Pick up and set down the kettlebell with a flat back. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you row up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [],
+        "harder": [
+          "double-kettlebell-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "smith-machine-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Push your hips back and lean forward with a flat back and your knees slightly bent.",
+        "Grip the bar overhand just outside your knees and rotate it to unhook it.",
+        "Pull the bar toward your lower ribs, driving your elbows back.",
+        "Squeeze your shoulder blades together at the top.",
+        "Lower under control until your arms are straight. Hook the bar back on the machine when you finish."
+      ],
+      "setup": [
+        "Set the bar at about knee height or just below.",
+        "Stand close to the bar with your feet hip-width apart."
+      ],
+      "cues": [
+        "Keep your back flat and your torso still.",
+        "Pull with your elbows.",
+        "Keep your neck in line with your spine."
+      ],
+      "mistakes": [
+        "Rounding your back to reach the bar.",
+        "Standing up as you pull to move more weight."
+      ],
+      "safety": [
+        "Set the safety stops so you can rest the bar if you tire mid-set. Stop if you feel sharp pain in your back."
+      ],
+      "breathing": [
+        "Breathe out as you row up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "machine-row"
+        ],
+        "harder": [
+          "barbell-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "smith-machine-shoulder-press",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Sit with your back on the pad and your feet flat on the floor.",
+        "Grip the bar just outside shoulder width and rotate it to unhook it.",
+        "Lower the bar to about chin height, keeping your forearms vertical under it.",
+        "Press up until your arms are straight.",
+        "Repeat for your reps, then rotate the bar to hook it back on the machine."
+      ],
+      "setup": [
+        "Place an upright bench under the bar so the bar comes down just in front of your face.",
+        "Set the safety stops just below chin height so they catch the bar only if you lose control."
+      ],
+      "cues": [
+        "Keep your forearms vertical under the bar.",
+        "Keep your back on the pad.",
+        "Control the bar down and do not bounce at the bottom."
+      ],
+      "mistakes": [
+        "Positioning the bench so the bar path hits your face or ends up behind your head.",
+        "Arching your lower back off the pad to push the bar."
+      ],
+      "safety": [
+        "Set the safety stops before you start, and hook the bar if you cannot finish a rep. Stop if you feel sharp pain in your shoulder."
+      ],
+      "breathing": [
+        "Breathe in as you lower the bar and breathe out as you press."
+      ],
+      "variations": {
+        "easier": [
+          "machine-shoulder-press"
+        ],
+        "harder": [
+          "seated-barbell-overhead-press"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "suspension-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Lean back with your arms straight and your body in a straight line from head to heels.",
+        "Brace your core and squeeze your glutes.",
+        "Pull your chest toward your hands, driving your elbows back.",
+        "Squeeze your shoulder blades together at the top.",
+        "Lower yourself slowly until your arms are straight."
+      ],
+      "setup": [
+        "Anchor the straps securely overhead and adjust them to mid-length.",
+        "Hold a handle in each hand and walk your feet forward until your body leans back.",
+        "Stand more upright to make it easier, or walk your feet further forward to make it harder."
+      ],
+      "cues": [
+        "Keep your body straight like a plank.",
+        "Lead with your chest.",
+        "Keep your shoulders down, away from your ears."
+      ],
+      "mistakes": [
+        "Letting your hips sag as you pull.",
+        "Leading with your chin instead of your chest."
+      ],
+      "safety": [
+        "Check the anchor and straps before each set. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "band-row"
+        ],
+        "harder": [
+          "inverted-row"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "t-bar-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Push your hips back with your knees bent until your torso leans well forward with a flat back.",
+        "Keeping your back flat, grab the handle and lift the plates just off the floor, holding your forward lean with your arms straight.",
+        "Pull the handle toward your lower chest or upper belly, driving your elbows back.",
+        "Squeeze your shoulder blades together at the top.",
+        "Lower under control until your arms are straight, keeping your back flat."
+      ],
+      "setup": [
+        "Wedge one end of a barbell into a landmine, or a corner padded so it cannot slide, and load the other end. Or use a T-bar row machine.",
+        "Straddle the bar and hook a close-grip handle under it, just behind the plates."
+      ],
+      "cues": [
+        "Keep your chest up and your back flat.",
+        "Drive your elbows back.",
+        "Hold your torso angle."
+      ],
+      "mistakes": [
+        "Rounding your back, especially at the bottom.",
+        "Using your legs and hips to heave the weight up."
+      ],
+      "safety": [
+        "If your gym has a chest-supported T-bar machine, use it to take load off your lower back. Stop if you feel sharp pain in your back."
+      ],
+      "breathing": [
+        "Breathe out as you row up and breathe in as you lower."
+      ],
+      "variations": {
+        "easier": [
+          "chest-supported-dumbbell-row"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "wide-grip-seated-cable-row",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Grab the bar overhand with your hands wider than shoulder width.",
+        "Sit tall with your arms straight and your shoulders down.",
+        "Pull the bar toward your lower chest, letting your elbows travel out and back, angled away from your sides.",
+        "Squeeze your upper back and the backs of your shoulders at the end.",
+        "Return slowly until your arms are straight, without rounding forward."
+      ],
+      "setup": [
+        "Attach a long straight bar to the low cable.",
+        "Sit with your feet on the footplate and your knees slightly bent."
+      ],
+      "cues": [
+        "Sit tall and do not rock.",
+        "Pull your elbows out and back.",
+        "Keep your shoulders away from your ears."
+      ],
+      "mistakes": [
+        "Leaning back to finish each rep.",
+        "Shrugging up instead of pulling back."
+      ],
+      "safety": [
+        "Keep your lower back in a neutral position the whole set. Stop if you feel sharp pain."
+      ],
+      "breathing": [
+        "Breathe out as you pull and breathe in as you return."
+      ],
+      "variations": {
+        "easier": [
+          "machine-row"
+        ],
+        "harder": []
+      }
+    },
+    "content_reviewed": false
+  }
+]

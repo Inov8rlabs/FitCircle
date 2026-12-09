@@ -1,0 +1,730 @@
+[
+  {
+    "legacy_name": "Ab Wheel Rollout",
+    "slug": "ab-wheel-rollout"
+  },
+  {
+    "legacy_name": "Alternating Dumbbell Curl",
+    "slug": "alternating-dumbbell-curl"
+  },
+  {
+    "legacy_name": "Arnold Press",
+    "slug": "arnold-press"
+  },
+  {
+    "legacy_name": "Assault Bike",
+    "slug": "assault-bike"
+  },
+  {
+    "legacy_name": "Back Extension",
+    "slug": "back-extension"
+  },
+  {
+    "legacy_name": "Band Bicep Curl",
+    "slug": "band-bicep-curl"
+  },
+  {
+    "legacy_name": "Band Face Pull",
+    "slug": "band-face-pull"
+  },
+  {
+    "legacy_name": "Band Lateral Raise",
+    "slug": "band-lateral-raise"
+  },
+  {
+    "legacy_name": "Band Pull-Apart",
+    "slug": "band-pull-apart"
+  },
+  {
+    "legacy_name": "Band Squat",
+    "slug": "band-squat"
+  },
+  {
+    "legacy_name": "Barbell Back Squat",
+    "slug": "barbell-back-squat"
+  },
+  {
+    "legacy_name": "Barbell Bench Press",
+    "slug": "barbell-bench-press"
+  },
+  {
+    "legacy_name": "Barbell Curl",
+    "slug": "barbell-curl"
+  },
+  {
+    "legacy_name": "Barbell Front Squat",
+    "slug": "barbell-front-squat"
+  },
+  {
+    "legacy_name": "Barbell Hip Thrust",
+    "slug": "barbell-hip-thrust"
+  },
+  {
+    "legacy_name": "Barbell Lunge",
+    "slug": "barbell-lunge"
+  },
+  {
+    "legacy_name": "Barbell Row",
+    "slug": "barbell-row"
+  },
+  {
+    "legacy_name": "Barbell Shrug",
+    "slug": "barbell-shrug"
+  },
+  {
+    "legacy_name": "Barbell Wrist Curl",
+    "slug": "barbell-wrist-curl"
+  },
+  {
+    "legacy_name": "Battle Ropes",
+    "slug": "battle-ropes"
+  },
+  {
+    "legacy_name": "Bench Dip",
+    "slug": "bench-dip"
+  },
+  {
+    "legacy_name": "Bent-Over Barbell Row",
+    "slug": "bent-over-barbell-row"
+  },
+  {
+    "legacy_name": "Bicycle Crunch",
+    "slug": "bicycle-crunch"
+  },
+  {
+    "legacy_name": "Bodyweight Squat",
+    "slug": "bodyweight-squat"
+  },
+  {
+    "legacy_name": "Box Jump",
+    "slug": "box-jump"
+  },
+  {
+    "legacy_name": "Bulgarian Split Squat",
+    "slug": "bulgarian-split-squat"
+  },
+  {
+    "legacy_name": "Burpee",
+    "slug": "burpee"
+  },
+  {
+    "legacy_name": "Cable Crunch",
+    "slug": "cable-crunch"
+  },
+  {
+    "legacy_name": "Cable Curl",
+    "slug": "cable-curl"
+  },
+  {
+    "legacy_name": "Cable Fly",
+    "slug": "cable-fly"
+  },
+  {
+    "legacy_name": "Cable Front Raise",
+    "slug": "cable-front-raise"
+  },
+  {
+    "legacy_name": "Cable Lateral Raise",
+    "slug": "cable-lateral-raise"
+  },
+  {
+    "legacy_name": "Cable Pull-Through",
+    "slug": "cable-pull-through"
+  },
+  {
+    "legacy_name": "Cable Rope Hammer Curl",
+    "slug": "cable-rope-hammer-curl"
+  },
+  {
+    "legacy_name": "Cable Upright Row",
+    "slug": "cable-upright-row"
+  },
+  {
+    "legacy_name": "Captain's Chair Leg Raise",
+    "slug": "captain-s-chair-leg-raise"
+  },
+  {
+    "legacy_name": "Chest Dip",
+    "slug": "chest-dip"
+  },
+  {
+    "legacy_name": "Chest-Supported Dumbbell Row",
+    "slug": "chest-supported-dumbbell-row"
+  },
+  {
+    "legacy_name": "Chin-Up",
+    "slug": "chin-up"
+  },
+  {
+    "legacy_name": "Chin-Up (Biceps Focus)",
+    "slug": "chin-up-biceps-focus"
+  },
+  {
+    "legacy_name": "Clean and Jerk",
+    "slug": "clean-and-jerk"
+  },
+  {
+    "legacy_name": "Clean and Press",
+    "slug": "clean-and-press"
+  },
+  {
+    "legacy_name": "Close-Grip Bench Press",
+    "slug": "close-grip-bench-press"
+  },
+  {
+    "legacy_name": "Close-Grip Lat Pulldown",
+    "slug": "close-grip-lat-pulldown"
+  },
+  {
+    "legacy_name": "Concentration Curl",
+    "slug": "concentration-curl"
+  },
+  {
+    "legacy_name": "Conventional Deadlift",
+    "slug": "conventional-deadlift"
+  },
+  {
+    "legacy_name": "Crunch",
+    "slug": "crunch"
+  },
+  {
+    "legacy_name": "Dead Bug",
+    "slug": "dead-bug"
+  },
+  {
+    "legacy_name": "Dead Hang",
+    "slug": "dead-hang"
+  },
+  {
+    "legacy_name": "Deadlift",
+    "slug": "deadlift"
+  },
+  {
+    "legacy_name": "Decline Barbell Bench Press",
+    "slug": "decline-barbell-bench-press"
+  },
+  {
+    "legacy_name": "Decline Dumbbell Press",
+    "slug": "decline-dumbbell-press"
+  },
+  {
+    "legacy_name": "Decline Push-Up",
+    "slug": "decline-push-up"
+  },
+  {
+    "legacy_name": "Decline Sit-Up",
+    "slug": "decline-sit-up"
+  },
+  {
+    "legacy_name": "Diamond Push-Up",
+    "slug": "diamond-push-up"
+  },
+  {
+    "legacy_name": "Dumbbell Bench Press",
+    "slug": "dumbbell-bench-press"
+  },
+  {
+    "legacy_name": "Dumbbell Calf Raise",
+    "slug": "dumbbell-calf-raise"
+  },
+  {
+    "legacy_name": "Dumbbell Curl",
+    "slug": "dumbbell-curl"
+  },
+  {
+    "legacy_name": "Dumbbell Fly",
+    "slug": "dumbbell-fly"
+  },
+  {
+    "legacy_name": "Dumbbell Front Raise",
+    "slug": "dumbbell-front-raise"
+  },
+  {
+    "legacy_name": "Dumbbell Lateral Raise",
+    "slug": "dumbbell-lateral-raise"
+  },
+  {
+    "legacy_name": "Dumbbell Lunge",
+    "slug": "dumbbell-lunge"
+  },
+  {
+    "legacy_name": "Dumbbell Rear Delt Fly",
+    "slug": "dumbbell-rear-delt-fly"
+  },
+  {
+    "legacy_name": "Dumbbell Row",
+    "slug": "dumbbell-row"
+  },
+  {
+    "legacy_name": "Dumbbell Shoulder Press",
+    "slug": "dumbbell-shoulder-press"
+  },
+  {
+    "legacy_name": "Dumbbell Shrug",
+    "slug": "dumbbell-shrug"
+  },
+  {
+    "legacy_name": "Dumbbell Skull Crusher",
+    "slug": "dumbbell-skull-crusher"
+  },
+  {
+    "legacy_name": "Dumbbell Thruster",
+    "slug": "dumbbell-thruster"
+  },
+  {
+    "legacy_name": "Dumbbell Wrist Curl",
+    "slug": "dumbbell-wrist-curl"
+  },
+  {
+    "legacy_name": "Elliptical",
+    "slug": "elliptical"
+  },
+  {
+    "legacy_name": "EZ-Bar Curl",
+    "slug": "ez-bar-curl"
+  },
+  {
+    "legacy_name": "Face Pull",
+    "slug": "face-pull"
+  },
+  {
+    "legacy_name": "Farmer's Carry",
+    "slug": "farmer-s-carry"
+  },
+  {
+    "legacy_name": "Glute Bridge",
+    "slug": "glute-bridge"
+  },
+  {
+    "legacy_name": "Goblet Squat",
+    "slug": "goblet-squat"
+  },
+  {
+    "legacy_name": "Good Morning",
+    "slug": "good-morning"
+  },
+  {
+    "legacy_name": "Hack Squat",
+    "slug": "hack-squat"
+  },
+  {
+    "legacy_name": "Hammer Curl",
+    "slug": "hammer-curl"
+  },
+  {
+    "legacy_name": "Handstand Push-Up",
+    "slug": "handstand-push-up"
+  },
+  {
+    "legacy_name": "Hang Clean",
+    "slug": "hang-clean"
+  },
+  {
+    "legacy_name": "Hanging Knee Raise",
+    "slug": "hanging-knee-raise"
+  },
+  {
+    "legacy_name": "Hanging Leg Raise",
+    "slug": "hanging-leg-raise"
+  },
+  {
+    "legacy_name": "High-Bar Back Squat",
+    "slug": "high-bar-back-squat"
+  },
+  {
+    "legacy_name": "High Cable Fly",
+    "slug": "high-cable-fly"
+  },
+  {
+    "legacy_name": "Hip Abduction Machine",
+    "slug": "hip-abduction-machine"
+  },
+  {
+    "legacy_name": "Hip Adduction Machine",
+    "slug": "hip-adduction-machine"
+  },
+  {
+    "legacy_name": "Hip Thrust",
+    "slug": "hip-thrust"
+  },
+  {
+    "legacy_name": "Hollow Body Hold",
+    "slug": "hollow-body-hold"
+  },
+  {
+    "legacy_name": "Incline Barbell Bench Press",
+    "slug": "incline-barbell-bench-press"
+  },
+  {
+    "legacy_name": "Incline Dumbbell Curl",
+    "slug": "incline-dumbbell-curl"
+  },
+  {
+    "legacy_name": "Incline Dumbbell Fly",
+    "slug": "incline-dumbbell-fly"
+  },
+  {
+    "legacy_name": "Incline Dumbbell Press",
+    "slug": "incline-dumbbell-press"
+  },
+  {
+    "legacy_name": "Incline Machine Chest Press",
+    "slug": "incline-machine-chest-press"
+  },
+  {
+    "legacy_name": "Incline Push-Up",
+    "slug": "incline-push-up"
+  },
+  {
+    "legacy_name": "Inverted Row",
+    "slug": "inverted-row"
+  },
+  {
+    "legacy_name": "JM Press",
+    "slug": "jm-press"
+  },
+  {
+    "legacy_name": "Jump Rope",
+    "slug": "jump-rope"
+  },
+  {
+    "legacy_name": "Kettlebell Clean",
+    "slug": "kettlebell-clean"
+  },
+  {
+    "legacy_name": "Kettlebell Goblet Squat",
+    "slug": "kettlebell-goblet-squat"
+  },
+  {
+    "legacy_name": "Kettlebell Snatch",
+    "slug": "kettlebell-snatch"
+  },
+  {
+    "legacy_name": "Kettlebell Swing",
+    "slug": "kettlebell-swing"
+  },
+  {
+    "legacy_name": "Landmine Press",
+    "slug": "landmine-press"
+  },
+  {
+    "legacy_name": "Lat Pulldown",
+    "slug": "lat-pulldown"
+  },
+  {
+    "legacy_name": "Leg Curl",
+    "slug": "leg-curl"
+  },
+  {
+    "legacy_name": "Leg Extension",
+    "slug": "leg-extension"
+  },
+  {
+    "legacy_name": "Leg Press",
+    "slug": "leg-press"
+  },
+  {
+    "legacy_name": "Leg Raise",
+    "slug": "leg-raise"
+  },
+  {
+    "legacy_name": "Low-Bar Back Squat",
+    "slug": "low-bar-back-squat"
+  },
+  {
+    "legacy_name": "Low Cable Fly",
+    "slug": "low-cable-fly"
+  },
+  {
+    "legacy_name": "Lying Leg Curl",
+    "slug": "lying-leg-curl"
+  },
+  {
+    "legacy_name": "Machine Ab Crunch",
+    "slug": "machine-ab-crunch"
+  },
+  {
+    "legacy_name": "Machine Chest Press",
+    "slug": "machine-chest-press"
+  },
+  {
+    "legacy_name": "Machine Lat Pulldown",
+    "slug": "machine-lat-pulldown"
+  },
+  {
+    "legacy_name": "Machine Lateral Raise",
+    "slug": "machine-lateral-raise"
+  },
+  {
+    "legacy_name": "Machine Preacher Curl",
+    "slug": "machine-preacher-curl"
+  },
+  {
+    "legacy_name": "Machine Row",
+    "slug": "machine-row"
+  },
+  {
+    "legacy_name": "Machine Shoulder Press",
+    "slug": "machine-shoulder-press"
+  },
+  {
+    "legacy_name": "Medicine Ball Slam",
+    "slug": "medicine-ball-slam"
+  },
+  {
+    "legacy_name": "Mountain Climber",
+    "slug": "mountain-climber"
+  },
+  {
+    "legacy_name": "Muscle-Up",
+    "slug": "muscle-up"
+  },
+  {
+    "legacy_name": "Neutral-Grip Pull-Up",
+    "slug": "neutral-grip-pull-up"
+  },
+  {
+    "legacy_name": "Nordic Hamstring Curl",
+    "slug": "nordic-hamstring-curl"
+  },
+  {
+    "legacy_name": "Overhead Cable Triceps Extension",
+    "slug": "overhead-cable-triceps-extension"
+  },
+  {
+    "legacy_name": "Overhead Dumbbell Triceps Extension",
+    "slug": "overhead-dumbbell-triceps-extension"
+  },
+  {
+    "legacy_name": "Overhead Press",
+    "slug": "overhead-press"
+  },
+  {
+    "legacy_name": "Pallof Press",
+    "slug": "pallof-press"
+  },
+  {
+    "legacy_name": "Pec Deck Machine",
+    "slug": "pec-deck-machine"
+  },
+  {
+    "legacy_name": "Pendlay Row",
+    "slug": "pendlay-row"
+  },
+  {
+    "legacy_name": "Pike Push-Up",
+    "slug": "pike-push-up"
+  },
+  {
+    "legacy_name": "Pistol Squat",
+    "slug": "pistol-squat"
+  },
+  {
+    "legacy_name": "Plank",
+    "slug": "plank"
+  },
+  {
+    "legacy_name": "Power Clean",
+    "slug": "power-clean"
+  },
+  {
+    "legacy_name": "Preacher Curl",
+    "slug": "preacher-curl"
+  },
+  {
+    "legacy_name": "Pull-Up",
+    "slug": "pull-up"
+  },
+  {
+    "legacy_name": "Push Press",
+    "slug": "push-press"
+  },
+  {
+    "legacy_name": "Push-Up",
+    "slug": "push-up"
+  },
+  {
+    "legacy_name": "Rack Pull",
+    "slug": "rack-pull"
+  },
+  {
+    "legacy_name": "Reverse Barbell Curl",
+    "slug": "reverse-barbell-curl"
+  },
+  {
+    "legacy_name": "Reverse Lunge",
+    "slug": "reverse-lunge"
+  },
+  {
+    "legacy_name": "Reverse Pec Deck",
+    "slug": "reverse-pec-deck"
+  },
+  {
+    "legacy_name": "Reverse Wrist Curl",
+    "slug": "reverse-wrist-curl"
+  },
+  {
+    "legacy_name": "Romanian Deadlift",
+    "slug": "romanian-deadlift"
+  },
+  {
+    "legacy_name": "Rope Triceps Pushdown",
+    "slug": "rope-triceps-pushdown"
+  },
+  {
+    "legacy_name": "Rowing Machine",
+    "slug": "rowing-machine"
+  },
+  {
+    "legacy_name": "Russian Twist",
+    "slug": "russian-twist"
+  },
+  {
+    "legacy_name": "Seated Barbell Overhead Press",
+    "slug": "seated-barbell-overhead-press"
+  },
+  {
+    "legacy_name": "Seated Cable Row",
+    "slug": "seated-cable-row"
+  },
+  {
+    "legacy_name": "Seated Calf Raise",
+    "slug": "seated-calf-raise"
+  },
+  {
+    "legacy_name": "Seated Dumbbell Shoulder Press",
+    "slug": "seated-dumbbell-shoulder-press"
+  },
+  {
+    "legacy_name": "Seated Leg Curl",
+    "slug": "seated-leg-curl"
+  },
+  {
+    "legacy_name": "Side Plank",
+    "slug": "side-plank"
+  },
+  {
+    "legacy_name": "Single-Arm Dumbbell Row",
+    "slug": "single-arm-dumbbell-row"
+  },
+  {
+    "legacy_name": "Sissy Squat",
+    "slug": "sissy-squat"
+  },
+  {
+    "legacy_name": "Sit-Up",
+    "slug": "sit-up"
+  },
+  {
+    "legacy_name": "Skull Crusher",
+    "slug": "skull-crusher"
+  },
+  {
+    "legacy_name": "Sled Pull",
+    "slug": "sled-pull"
+  },
+  {
+    "legacy_name": "Sled Push",
+    "slug": "sled-push"
+  },
+  {
+    "legacy_name": "Smith Machine Bench Press",
+    "slug": "smith-machine-bench-press"
+  },
+  {
+    "legacy_name": "Smith Machine Calf Raise",
+    "slug": "smith-machine-calf-raise"
+  },
+  {
+    "legacy_name": "Snatch",
+    "slug": "snatch"
+  },
+  {
+    "legacy_name": "Spider Curl",
+    "slug": "spider-curl"
+  },
+  {
+    "legacy_name": "Stair Climber",
+    "slug": "stair-climber"
+  },
+  {
+    "legacy_name": "Standing Barbell Overhead Press",
+    "slug": "standing-barbell-overhead-press"
+  },
+  {
+    "legacy_name": "Standing Calf Raise",
+    "slug": "standing-calf-raise"
+  },
+  {
+    "legacy_name": "Stationary Bike",
+    "slug": "stationary-bike"
+  },
+  {
+    "legacy_name": "Step-Up",
+    "slug": "step-up"
+  },
+  {
+    "legacy_name": "Stiff-Leg Deadlift",
+    "slug": "stiff-leg-deadlift"
+  },
+  {
+    "legacy_name": "Straight-Arm Pulldown",
+    "slug": "straight-arm-pulldown"
+  },
+  {
+    "legacy_name": "Sumo Deadlift",
+    "slug": "sumo-deadlift"
+  },
+  {
+    "legacy_name": "T-Bar Row",
+    "slug": "t-bar-row"
+  },
+  {
+    "legacy_name": "Thruster",
+    "slug": "thruster"
+  },
+  {
+    "legacy_name": "Treadmill Run",
+    "slug": "treadmill-run"
+  },
+  {
+    "legacy_name": "Triceps Dip",
+    "slug": "triceps-dip"
+  },
+  {
+    "legacy_name": "Triceps Kickback",
+    "slug": "triceps-kickback"
+  },
+  {
+    "legacy_name": "Triceps Pushdown",
+    "slug": "triceps-pushdown"
+  },
+  {
+    "legacy_name": "Turkish Get-Up",
+    "slug": "turkish-get-up"
+  },
+  {
+    "legacy_name": "Upright Row",
+    "slug": "upright-row"
+  },
+  {
+    "legacy_name": "Walking Lunge",
+    "slug": "walking-lunge"
+  },
+  {
+    "legacy_name": "Wall Ball",
+    "slug": "wall-ball"
+  },
+  {
+    "legacy_name": "Wide-Grip Lat Pulldown",
+    "slug": "wide-grip-lat-pulldown"
+  },
+  {
+    "legacy_name": "Wide-Grip Seated Cable Row",
+    "slug": "wide-grip-seated-cable-row"
+  },
+  {
+    "legacy_name": "Wood Chop",
+    "slug": "wood-chop"
+  }
+]

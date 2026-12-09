@@ -2,6 +2,8 @@ import type { ModelMessage } from 'ai';
 import { after } from 'next/server';
 
 import { logIgnoredQueryError } from '@/lib/api/route-errors';
+import { confirmedOnly } from '@/lib/meal-drafts/config';
+import { completedOnly, withWorkoutSessionColumns } from '@/lib/workouts/session-columns';
 
 import { type AiUsageContext } from '../ai/usage';
 import {
@@ -26,7 +28,7 @@ import {
   type BodyCompGrounding,
   type GroundingExtras,
 } from '../fitzy/grounding';
-import { META_MARKER, applyGuardrails, growthNudgeAllowed, parseMeta, splitMeta, staticSuggestions } from '../fitzy/meta';
+import { META_MARKER, WORKOUT_ACTION_TYPES, applyGuardrails, growthNudgeAllowed, parseMeta, splitMeta, staticSuggestions } from '../fitzy/meta';
 import { recoverMeta } from '../fitzy/meta-recovery';
 import { chatModel, fallbackFor, generateWithFallback, streamFrom, systemMessages } from '../fitzy/models';
 import { StreamGuard, type GuardEvent } from '../fitzy/stream-guard';
@@ -172,6 +174,15 @@ export const SYSTEM_PROMPT = [
  * so a synthetic one is prepended for the model only (never stored).
  */
 export const PUSH_OPEN_TURN = '(I opened your notification.)';
+
+/**
+ * Grounding line for `workouts@1` clients only (WORKOUTS_SPEC §3.12.9): extra META action types.
+ * Lives in the per-user grounding, not the cached SYSTEM_PROMPT, so older apps never see them.
+ */
+export const WORKOUT_ACTIONS_LINE =
+  'Workout actions you may also use in META actions (label ≤ 28 chars, no payload): "open_workouts" (their Workouts tab), ' +
+  '"start_workout" (when they want to train now and have a plan), "review_proposals" (when they have plan suggestions to review), ' +
+  '"build_plan" (when they want a training plan built for them). Never invent sets, reps or weights; the app sets those.';
 export function withUserFirst(turns: FitzyMessage[]): FitzyMessage[] {
   return turns.length && turns[0].role === 'assistant' ? [{ role: 'user', content: PUSH_OPEN_TURN }, ...turns] : turns;
 }
@@ -186,7 +197,6 @@ export {
   parseFitzyContext,
   type FitzyChatContext,
 } from '../fitzy/context';
-import { confirmedOnly } from '@/lib/meal-drafts/config';
 
 /** System messages for a chat turn: cached SYSTEM_PROMPT + the user's grounding (+ the onboarding addendum). */
 export const chatSystemMessages = (grounding: string, context: FitzyChatContext | null = null): ModelMessage[] => {
@@ -207,6 +217,8 @@ export interface TurnInput {
   timezone?: string | null;
   /** `onboarding` → short onboarding answer (addendum + lower token cap). */
   context?: FitzyChatContext | null;
+  /** The request declared `workouts@1` (WORKOUTS_SPEC §3.12.9): workout actions are offered and kept. */
+  workoutActions?: boolean;
   /**
    * Server-side AI consent gate (ConsentService.assertUserAi), run AFTER the quota gate (so a
    * free user sees the paywall first) and BEFORE anything is recorded or sent to a model.
@@ -234,6 +246,8 @@ export interface PreparedTurn {
   thinking?: boolean;
   /** `onboarding` → short answer, visible-word cap and chip fallback answers. */
   context?: FitzyChatContext | null;
+  /** Workout actions allowed (`workouts@1` request). */
+  workoutActions?: boolean;
 }
 
 export interface TurnResult {
@@ -293,6 +307,7 @@ export class FitzyService implements IFitzyService {
       timezone?: string | null;
       context?: FitzyChatContext | null;
       assertAiConsent?: () => Promise<void>;
+      workoutActions?: boolean;
     } = {}
   ): Promise<FitzyChatResponse> {
     const turns = (messages ?? [])
@@ -312,6 +327,7 @@ export class FitzyService implements IFitzyService {
       timezone: opts.timezone,
       context: opts.context ?? null,
       assertAiConsent: opts.assertAiConsent,
+      workoutActions: opts.workoutActions,
     });
 
     let raw = '';
@@ -500,7 +516,12 @@ export class FitzyService implements IFitzyService {
 
     const lastNudge = await FitzyMemoryService.lastGrowthNudgeAt(userId).catch(() => null);
     const growthAllowed = growthNudgeAllowed(message, lastNudge);
-    const grounding = await this.grounding(userId, allowance.tier, { circleId: input.circleId, timezone: input.timezone, growthAllowed });
+    const grounding = await this.grounding(userId, allowance.tier, {
+      circleId: input.circleId,
+      timezone: input.timezone,
+      growthAllowed,
+      workoutActions: input.workoutActions === true,
+    });
     return {
       userId,
       conversationId,
@@ -516,13 +537,14 @@ export class FitzyService implements IFitzyService {
       maxOutputTokens: chatMaxOutputTokens(input.context ?? null),
       thinking: chatThinking(input.context ?? null),
       context: input.context ?? null,
+      workoutActions: input.workoutActions === true,
     };
   }
 
   /** Meta parsing, guardrails, persistence of the assistant turn, background memory. */
   /** Pure part of finishTurn: chips + guarded actions from the meta block (shared with the live eval). */
   static resolveMeta(
-    p: Pick<PreparedTurn, 'userMessage' | 'growthAllowed' | 'circleId'>,
+    p: Pick<PreparedTurn, 'userMessage' | 'growthAllowed' | 'circleId' | 'workoutActions'>,
     r: { answer: string; metaRaw: string | null; tripped: boolean }
   ): { unsafe: boolean; metaOk: boolean; suggestions: string[]; actions: FitzyAction[] } {
     const unsafe = r.tripped || r.answer === SAFE_FALLBACK;
@@ -534,6 +556,8 @@ export class FitzyService implements IFitzyService {
     let actions = unsafe ? [] : applyGuardrails(meta.actions, { userMessage: p.userMessage, answer: r.answer, growthAllowed: p.growthAllowed, guard: this.guard });
     actions = actions.map((a) => ({ ...a, label: stripEmoji(a.label) || a.label })).filter((a) => !!a.label && !hasEmoji(a.label));
     if (p.circleId === undefined) actions = actions.filter((a) => a.type !== 'open_circle' || !!a.payload?.circleId);
+    // Workout actions only reach clients that declared workouts@1 (WORKOUTS_SPEC §3.12.9).
+    if (!p.workoutActions) actions = actions.filter((a) => !WORKOUT_ACTION_TYPES.includes(a.type));
     return { unsafe, metaOk: meta.ok, suggestions, actions };
   }
 
@@ -568,7 +592,7 @@ export class FitzyService implements IFitzyService {
   static async grounding(
     userId: string,
     tier: FitzyTier,
-    opts: { circleId?: string; timezone?: string | null; growthAllowed?: boolean } = {}
+    opts: { circleId?: string; timezone?: string | null; growthAllowed?: boolean; workoutActions?: boolean } = {}
   ): Promise<string> {
     const supabase = createAdminSupabase();
     const x: GroundingExtras = { growthAllowed: opts.growthAllowed, circleId: opts.circleId };
@@ -597,7 +621,18 @@ export class FitzyService implements IFitzyService {
       }
     }
     const context = await this.buildContext(userId, opts.circleId);
-    return assembleGrounding(context, extrasLines(x));
+    const extras = extrasLines(x);
+    // Training block (WORKOUTS_SPEC §8.2, text only, every client) when a training profile exists.
+    try {
+      // Lazy: keeps the workouts services (and their route plumbing) out of this module's import graph.
+      const { chatTrainingLines } = await import('../workouts/fitzy/training-facts');
+      const training = await chatTrainingLines(userId, opts.timezone ?? null);
+      if (training) extras.push(training);
+    } catch (err) {
+      console.error('[FitzyService.grounding] training block non-fatal:', (err as Error)?.message ?? err);
+    }
+    if (opts.workoutActions) extras.push(WORKOUT_ACTIONS_LINE);
+    return assembleGrounding(context, extras);
   }
 
   // ---- output guard (mirrors NutritionCoachService; safety-critical, kept self-contained) -----
@@ -705,12 +740,14 @@ export class FitzyService implements IFitzyService {
 
     // (c) Recent workouts.
     try {
-      const { data: workouts, error: workoutsError } = await supabase
-        .from('exercise_logs')
-        .select('exercise_type, duration_minutes, exercise_date')
-        .eq('user_id', userId)
-        .gte('exercise_date', sinceDate)
-        .eq('is_deleted', false);
+      const { data: workouts, error: workoutsError } = await withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(
+          supabase.from('exercise_logs').select('exercise_type, duration_minutes, exercise_date').eq('user_id', userId),
+          hasStatus
+        )
+          .gte('exercise_date', sinceDate)
+          .eq('is_deleted', false)
+      );
       logIgnoredQueryError('FitzyService.buildContext', workoutsError);
       const w = (workouts ?? []) as Array<{ exercise_type: string | null; duration_minutes: number | null }>;
       const mins = w.reduce((a, r) => a + (r.duration_minutes ?? 0), 0);

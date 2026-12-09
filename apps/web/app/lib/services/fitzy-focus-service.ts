@@ -11,13 +11,18 @@
  *    Fitzy anything, so it is server-initiated AI. Users without server-side evidence of AI
  *    consent (lib/fitzy/ai-consent.ts) get the static welcome focus, uncached, and NO model call.
  */
+import { logIgnoredQueryError } from '@/lib/api/route-errors';
+import { confirmedOnly } from '@/lib/meal-drafts/config';
+
 import { hasAiConsentEvidence } from '../fitzy/ai-consent';
 import { isSunday, todayFor } from '../fitzy/dates';
 import { chatModel, deepModel, generateWithFallback, systemMessages, type ModelCall } from '../fitzy/models';
+import { fitBody } from '../fitzy/text';
 import { addDays } from '../streaks/streak-calculator';
-import { stripEmoji } from '../text/strip-emoji';
 import { createAdminSupabase } from '../supabase-admin';
+import { stripEmoji } from '../text/strip-emoji';
 import type { FitzyAction, FitzyDailyFocus, FitzyPlan, FitzyTier } from '../types/fitzy';
+import { completedOnly, withWorkoutSessionColumns } from '../workouts/session-columns';
 
 import { FitzyPlanService } from './fitzy-plan-service';
 import { FitzyService } from './fitzy-service';
@@ -46,9 +51,6 @@ export const RECAP_PROMPT = [
 const CTA_TYPES = ['log_meal', 'log_workout', 'start_plan', 'open_circle'] as const;
 const cp = (s: string) => [...s].length;
 export { fitBody } from '../fitzy/text';
-import { fitBody } from '../fitzy/text';
-import { logIgnoredQueryError } from '@/lib/api/route-errors';
-import { confirmedOnly } from '@/lib/meal-drafts/config';
 
 const FREE_CTA = (): FitzyDailyFocus['cta'] => ({ label: 'Make this my plan', action: { type: 'start_plan', label: 'Make this my plan' } });
 
@@ -113,7 +115,9 @@ export class FitzyFocusService {
     const supabase = createAdminSupabase();
     const [food, workouts, claims] = await Promise.all([
       confirmedOnly(supabase.from('food_log_entries').select('id')).eq('user_id', userId).gte('entry_date', since).is('deleted_at', null).limit(1),
-      supabase.from('exercise_logs').select('id').eq('user_id', userId).gte('exercise_date', since).eq('is_deleted', false).limit(1),
+      withWorkoutSessionColumns((hasStatus) =>
+        completedOnly(supabase.from('exercise_logs').select('id').eq('user_id', userId), hasStatus).gte('exercise_date', since).eq('is_deleted', false).limit(1)
+      ),
       supabase.from('streak_claims').select('id').eq('user_id', userId).gte('claim_date', since).limit(1),
     ]);
     return [food, workouts, claims].some((r) => ((r as any).data ?? []).length > 0);

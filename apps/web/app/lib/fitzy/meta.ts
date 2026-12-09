@@ -8,6 +8,9 @@ import type { FitzyAction, FitzyActionType } from '../types/fitzy';
 
 export const META_MARKER = '<<<FITZY_META>>>';
 export const ACTION_TYPES: readonly FitzyActionType[] = ['log_meal', 'log_workout', 'start_plan', 'share_tip', 'invite_buddy', 'open_circle'];
+/** Workout actions (WORKOUTS_SPEC §3.12.9): parsed always, kept only for `workouts@1` requests (resolveMeta). */
+export const WORKOUT_ACTION_TYPES: readonly FitzyActionType[] = ['open_workouts', 'start_workout', 'review_proposals', 'build_plan'];
+const PARSED_ACTION_TYPES: readonly FitzyActionType[] = [...ACTION_TYPES, ...WORKOUT_ACTION_TYPES];
 export const MAX_SUGGESTIONS = 3;
 export const MAX_ACTIONS = 2;
 export const GROWTH_NUDGE_DAYS = 7;
@@ -55,7 +58,7 @@ export function parseMeta(raw: string | null): { suggestions: string[]; actions:
   const actions: FitzyAction[] = [];
   for (const a of Array.isArray(j.actions) ? j.actions : []) {
     if (!a || typeof a !== 'object') continue;
-    if (!(ACTION_TYPES as readonly string[]).includes(a.type)) continue;
+    if (!(PARSED_ACTION_TYPES as readonly string[]).includes(a.type)) continue;
     const label = typeof a.label === 'string' ? a.label.trim() : '';
     if (!label || cp(label) > 28) continue;
     const payload: FitzyAction['payload'] = {};

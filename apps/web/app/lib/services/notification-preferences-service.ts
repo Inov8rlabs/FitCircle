@@ -59,6 +59,9 @@ const TYPE_CATEGORY_MAP: Record<string, NotificationCategory> = {
   streak_save_offer: 'momentum',
   // 1.1.5 "Snap your first meal" (ENGAGEMENT_115_SPEC §14.7): the meal-reminder (momentum) toggle mutes it.
   first_meal_nudge: 'momentum',
+  // Workouts (docs/WORKOUTS_SPEC.md §11.7): the reminders toggle lives in the training profile; momentum mutes too.
+  workout_reminder: 'momentum',
+  workout_recap: 'momentum',
   shield_earned: 'celebration',
 
   // State - Circle (S5/S6/S12)

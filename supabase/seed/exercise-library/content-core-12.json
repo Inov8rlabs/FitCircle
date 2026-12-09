@@ -1,0 +1,1189 @@
+[
+  {
+    "slug": "treadmill-walk",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand on the side rails, start the belt at a slow speed, then step onto the moving belt.",
+        "Walk tall with your eyes forward and let your arms swing naturally at your sides.",
+        "Raise the speed gradually until you are breathing harder but can still talk in short sentences.",
+        "Add incline instead of speed if you want more challenge without running.",
+        "Slow the belt down for the last few minutes, then stop it fully before you step off."
+      ],
+      "setup": [
+        "Clip the safety key to your clothing before you start.",
+        "Start flat or on a low incline and build up over several sessions."
+      ],
+      "cues": [
+        "Stand tall, eyes forward",
+        "Land softly, heel to toe",
+        "Let your arms swing freely"
+      ],
+      "mistakes": [
+        "Holding the handrails on a steep incline, which takes the work out of your legs.",
+        "Walking right at the front of the belt, which cuts your stride short."
+      ],
+      "safety": [
+        "Hold the rails only to get on, get off, or steady yourself. Stop if you feel chest pain, dizziness, or sharp pain anywhere."
+      ],
+      "breathing": [
+        "Breathe steadily and keep a pace where you can still talk."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": [
+          "treadmill-run"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "bear-crawl",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Start on your hands and knees with your hands under your shoulders and your knees under your hips.",
+        "Tuck your toes and lift your knees just off the floor, keeping your back flat.",
+        "Move your right hand and left foot forward a short distance at the same time.",
+        "Repeat with your left hand and right foot, keeping your knees low and your hips level.",
+        "Keep crawling with small, controlled steps for the set time, then lower your knees to rest."
+      ],
+      "setup": [
+        "Clear a straight path of floor in front of you.",
+        "Start with short intervals and rest by lowering your knees to the floor."
+      ],
+      "cues": [
+        "Knees hover just off the floor",
+        "Hips level with your shoulders",
+        "Opposite hand and foot move together"
+      ],
+      "mistakes": [
+        "Pushing your hips up high into a pike to make it easier.",
+        "Taking big steps that make your hips sway side to side."
+      ],
+      "safety": [
+        "Keep your wrists under your shoulders and spread your fingers to share the load. Stop if you feel sharp pain in your wrists, shoulders, or back."
+      ],
+      "breathing": [
+        "Breathe steadily the whole time; do not hold your breath while you crawl."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "burpee",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand with your feet about hip-width apart and your arms at your sides.",
+        "Squat down and place your hands flat on the floor just in front of your feet.",
+        "Jump or step your feet back into a high plank with your body in a straight line.",
+        "If you can, do a push-up, lowering your chest to the floor with your body straight, then press back up to the plank.",
+        "Jump or step your feet back in toward your hands, landing with your feet flat.",
+        "Stand up and jump straight up with your arms overhead, landing softly with bent knees."
+      ],
+      "setup": [
+        "Step back and step in instead of jumping until you can hold a solid plank.",
+        "Pick a pace you can keep with good form for the whole set."
+      ],
+      "cues": [
+        "Hips in line with your shoulders in the plank",
+        "Land softly with bent knees",
+        "Stand all the way up before you jump"
+      ],
+      "mistakes": [
+        "Letting your hips sag in the plank, which strains your lower back.",
+        "Landing stiff-legged or with your knees caving inward after the jump."
+      ],
+      "safety": [
+        "Skip the jump and the push-up when you are new or tired, and keep your landings quiet. Stop if you feel sharp pain in your knees, wrists, or back."
+      ],
+      "breathing": [
+        "Exhale as you push up and jump, and inhale as you drop down to the floor."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "high-knees",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall with your feet hip-width apart and your arms bent at your sides.",
+        "Drive one knee up toward hip height while you stay on the ball of the other foot.",
+        "Quickly switch legs, bringing the other knee up as the first foot comes down.",
+        "Pump your arms in rhythm with your legs, as if you are running in place.",
+        "Keep a quick, steady rhythm for the set time."
+      ],
+      "setup": [
+        "Wear supportive shoes and use a non-slip surface.",
+        "March in place with high knees first to warm up and learn the rhythm."
+      ],
+      "cues": [
+        "Knees up to hip height",
+        "Stay light on the balls of your feet",
+        "Tall chest, no leaning back"
+      ],
+      "mistakes": [
+        "Leaning back to lift your knees, which takes the work off your core.",
+        "Landing heavily on your heels instead of the balls of your feet."
+      ],
+      "safety": [
+        "Switch to marching in place if the impact bothers your joints. Stop if you feel sharp pain in your knees, hips, or feet."
+      ],
+      "breathing": [
+        "Breathe quickly and rhythmically; do not hold your breath."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "jumping-jacks",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand with your feet together and your arms at your sides.",
+        "Jump your feet out a little wider than your shoulders as you raise your arms out to the sides and overhead.",
+        "Jump your feet back together as you bring your arms back down to your sides.",
+        "Land softly on the balls of your feet with your knees slightly bent.",
+        "Repeat at a steady rhythm for the set time."
+      ],
+      "setup": [
+        "Use a non-slip surface with enough room to spread your arms.",
+        "Step one foot out at a time instead of jumping for a low-impact version."
+      ],
+      "cues": [
+        "Soft knees on every landing",
+        "Arms and legs move together",
+        "Stay tall through your chest"
+      ],
+      "mistakes": [
+        "Landing flat-footed or with locked knees.",
+        "Letting your knees cave inward as your feet land wide."
+      ],
+      "safety": [
+        "Choose the step-out version if jumping bothers your joints. Stop if you feel sharp pain in your knees, ankles, or shoulders."
+      ],
+      "breathing": [
+        "Breathe steadily in a rhythm that matches your jumps."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": [
+          "star-jump"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "mountain-climber",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Start in a high plank with your hands under your shoulders and your body in a straight line.",
+        "Brace your core and drive one knee toward your chest without letting your hips rise.",
+        "Return that foot to the plank as you bring the other knee forward.",
+        "Keep switching legs at a controlled pace, staying on the balls of your feet.",
+        "Keep your shoulders over your hands for the whole set."
+      ],
+      "setup": [
+        "Start slowly and speed up only while your hips stay level.",
+        "Place your hands on a sturdy bench or step to make it easier."
+      ],
+      "cues": [
+        "Hips level with your shoulders",
+        "Shoulders stay over your hands",
+        "Drive your knee toward your chest"
+      ],
+      "mistakes": [
+        "Piking your hips up high as you speed up.",
+        "Bouncing your hips up and down instead of keeping your trunk still."
+      ],
+      "safety": [
+        "Keep your wrists under your shoulders and slow down if your form breaks. Stop if you feel sharp pain in your wrists, shoulders, or lower back."
+      ],
+      "breathing": [
+        "Breathe steadily and quickly in rhythm with your legs; do not hold your breath."
+      ],
+      "variations": {
+        "easier": [
+          "high-plank"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "wall-ball",
+    "overrides": {
+      "substitution_group": "conditioning_equipment",
+      "contraindications": [
+        "knee",
+        "shoulder",
+        "pregnancy"
+      ]
+    },
+    "override_notes": "Needs a medicine ball, so it belongs in conditioning_equipment, not conditioning_bodyweight. Repeated overhead throws load the shoulder; ballistic like kettlebell-swing, so flag pregnancy.",
+    "content": {
+      "instructions": [
+        "Stand facing a wall about an arm's length away, holding a medicine ball at your chest with both hands.",
+        "Set your feet about shoulder-width apart with your elbows under the ball.",
+        "Squat down with your chest up until your hips are at or just below knee height, keeping your heels down.",
+        "Drive up hard through your whole foot and use that momentum to throw the ball up to a target on the wall.",
+        "Catch the ball above your head with your elbows bent and let it ride down to your chest as you sink straight into the next squat."
+      ],
+      "setup": [
+        "Use a soft wall ball and a target height you can hit on every rep.",
+        "Start with a light ball while you learn to time the throw."
+      ],
+      "cues": [
+        "Chest up, heels down",
+        "Stand and throw in one motion",
+        "Catch high and absorb into the squat"
+      ],
+      "mistakes": [
+        "Throwing with your arms only instead of driving with your legs.",
+        "Catching the ball with straight arms or letting it pull your chest forward."
+      ],
+      "safety": [
+        "Keep your face out of the ball's path and watch for rebounds. Stop if you feel sharp pain in your knees, shoulders, or back."
+      ],
+      "breathing": [
+        "Inhale as you squat down and exhale as you throw."
+      ],
+      "variations": {
+        "easier": [
+          "goblet-squat"
+        ],
+        "harder": [
+          "thruster"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "battle-ropes",
+    "overrides": {
+      "contraindications": [
+        "shoulder"
+      ]
+    },
+    "override_notes": "Fast, repeated shoulder flexion under rope load commonly aggravates painful shoulders.",
+    "content": {
+      "instructions": [
+        "Hold one end of the rope in each hand, facing the anchor, and step back until the rope has a little slack.",
+        "Stand with your feet shoulder-width apart, knees slightly bent, hips back, and chest up.",
+        "Raise one arm to about shoulder height as the other drops, then switch quickly to make waves.",
+        "Keep alternating your arms in a fast, steady rhythm, driving the motion from your shoulders.",
+        "Hold your stance steady so the waves travel all the way to the anchor."
+      ],
+      "setup": [
+        "Hold the rope ends with a firm but relaxed grip.",
+        "Work in short, hard intervals with rest between them."
+      ],
+      "cues": [
+        "Athletic stance, hips back",
+        "Waves reach all the way to the anchor",
+        "Brace your core, keep your chest up"
+      ],
+      "mistakes": [
+        "Standing upright with straight legs so your lower back takes the strain.",
+        "Making small, slapping waves with only your wrists."
+      ],
+      "safety": [
+        "Keep your core braced and your back flat. Stop if you feel sharp pain in your shoulders, elbows, or back."
+      ],
+      "breathing": [
+        "Breathe quickly and rhythmically; do not hold your breath during the waves."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "jump-rope",
+    "overrides": {
+      "secondary_muscle_groups": [
+        "quads",
+        "forearms"
+      ],
+      "contraindications": [
+        "knee",
+        "pregnancy"
+      ]
+    },
+    "override_notes": "The wrists and forearms turn the rope; the shoulders only hold position. Repeated jumping carries the pregnancy flag like jumping-jacks and high-knees.",
+    "content": {
+      "instructions": [
+        "Hold a handle in each hand with the rope behind your heels and your elbows close to your sides.",
+        "Turn the rope with small circles from your wrists, not your whole arms.",
+        "Jump just high enough for the rope to pass under your feet.",
+        "Land softly on the balls of your feet with your knees slightly bent.",
+        "Keep a steady rhythm for the set time; if you trip, reset and keep going."
+      ],
+      "setup": [
+        "Stand on the middle of the rope; the handles should reach about your armpits.",
+        "Jump on a smooth, slightly forgiving surface such as wood or a gym mat."
+      ],
+      "cues": [
+        "Elbows in, turn from the wrists",
+        "Small, quick hops",
+        "Land quietly on the balls of your feet"
+      ],
+      "mistakes": [
+        "Jumping too high or tucking your knees, which tires you out fast.",
+        "Swinging the rope with straight arms held out wide."
+      ],
+      "safety": [
+        "Build up your time gradually so your calves and shins can adapt. Stop if you feel sharp pain in your shins, ankles, or knees."
+      ],
+      "breathing": [
+        "Breathe steadily in rhythm with your jumps."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "medicine-ball-slam",
+    "overrides": {
+      "contraindications": [
+        "lower_back",
+        "shoulder",
+        "pregnancy"
+      ]
+    },
+    "override_notes": "Overhead reach on every rep loads the shoulder; ballistic like kettlebell-swing and the jumping drills, so flag pregnancy.",
+    "content": {
+      "instructions": [
+        "Stand with your feet shoulder-width apart, holding a slam ball at your chest with both hands.",
+        "Lift the ball overhead and rise tall onto the balls of your feet, arms nearly straight and ribs down so your lower back does not arch.",
+        "Brace your core and slam the ball down hard onto the floor just in front of your feet, bending your hips and knees as you follow through.",
+        "Squat down to pick up the ball with a flat back.",
+        "Stand tall to reset, then repeat for the set reps."
+      ],
+      "setup": [
+        "Use a dead-bounce slam ball, not a bouncy medicine ball, so it does not rebound toward your face.",
+        "Slam onto a solid floor with clear space around you."
+      ],
+      "cues": [
+        "Reach tall at the top",
+        "Slam with your whole body, not just your arms",
+        "Flat back as you pick it up"
+      ],
+      "mistakes": [
+        "Rounding your back to pick up the ball.",
+        "Arching your lower back as you reach overhead instead of bracing your core."
+      ],
+      "safety": [
+        "Keep your face out of the ball's path in case it bounces. Stop if you feel sharp pain in your back or shoulders."
+      ],
+      "breathing": [
+        "Inhale as you lift the ball overhead and exhale hard as you slam it down."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "box-jump",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand facing a sturdy box about a step away, with your feet hip-width apart.",
+        "Swing your arms back as you push your hips back and bend your knees into a quarter squat.",
+        "Swing your arms forward and jump up, driving through your hips, knees, and ankles.",
+        "Land softly on the box with your whole foot, knees bent and tracking over your toes.",
+        "Stand up tall on the box, then step down one foot at a time."
+      ],
+      "setup": [
+        "Start with a low box you can land on easily; height is not the goal.",
+        "Check that the box is stable and will not slide or tip."
+      ],
+      "cues": [
+        "Land soft and quiet",
+        "Knees follow your toes",
+        "Stand tall, then step down"
+      ],
+      "mistakes": [
+        "Choosing a box so high that you land in a deep squat.",
+        "Jumping back down to the floor instead of stepping down."
+      ],
+      "safety": [
+        "Only jump when you are fresh and focused; a missed jump can catch your shins. Stop if you feel sharp pain in your knees, ankles, or back."
+      ],
+      "breathing": [
+        "Inhale as you load the jump and exhale as you take off."
+      ],
+      "variations": {
+        "easier": [
+          "jump-squat"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "jump-lunge",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Start in a split stance with one foot forward and both knees bent, your back knee just above the floor.",
+        "Keep your chest up and your front knee tracking over the middle of your foot.",
+        "Swing your arms and jump straight up, pushing through both legs.",
+        "Switch your legs in the air so the opposite foot lands in front.",
+        "Land softly back in the split stance, bend both knees to absorb, and go straight into the next jump."
+      ],
+      "setup": [
+        "Practice reverse lunges first until your balance is steady.",
+        "Clear enough space in front of and behind you."
+      ],
+      "cues": [
+        "Land soft with both knees bent",
+        "Front knee over the middle of your foot",
+        "Chest up, hips square"
+      ],
+      "mistakes": [
+        "Letting your back knee slam into the floor on the landing.",
+        "Landing with your front knee caving inward."
+      ],
+      "safety": [
+        "Keep the jumps small until your landings are controlled. Stop if you feel sharp pain in your knees, hips, or ankles."
+      ],
+      "breathing": [
+        "Exhale as you jump and inhale as you land and lower."
+      ],
+      "variations": {
+        "easier": [
+          "reverse-lunge"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "jump-squat",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand with your feet about shoulder-width apart, toes turned slightly out.",
+        "Squat down with your chest up until your thighs are about parallel to the floor, or as low as is comfortable.",
+        "Swing your arms and jump straight up, driving through your whole foot.",
+        "Land softly on the balls of your feet, rolling back to your heels as your knees bend.",
+        "Sink straight into the next squat and repeat."
+      ],
+      "setup": [
+        "Get comfortable with the bodyweight squat before adding the jump.",
+        "Use a non-slip, slightly forgiving surface."
+      ],
+      "cues": [
+        "Knees track over your toes",
+        "Land soft and quiet",
+        "Chest up through the squat"
+      ],
+      "mistakes": [
+        "Landing with straight legs or with your knees caving in.",
+        "Rounding your back as you drop into the squat."
+      ],
+      "safety": [
+        "Rest between reps if your landings get loud or sloppy. Stop if you feel sharp pain in your knees, ankles, or back."
+      ],
+      "breathing": [
+        "Inhale as you squat down and exhale as you jump."
+      ],
+      "variations": {
+        "easier": [
+          "bodyweight-squat"
+        ],
+        "harder": [
+          "knee-tuck-jump"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "sled-pull",
+    "overrides": {
+      "primary_muscle_groups": [
+        "quads"
+      ],
+      "secondary_muscle_groups": [
+        "glutes",
+        "calves",
+        "upper_back",
+        "forearms"
+      ]
+    },
+    "override_notes": "A backward drag is quad-dominant with little hamstring work; the upper back and grip hold the straps.",
+    "content": {
+      "instructions": [
+        "Attach a rope or straps to the sled and stand facing it, holding the handles with straight arms.",
+        "Walk back until the straps are tight, then sit into a quarter squat with your chest up.",
+        "Push through the balls of your feet and take short, quick steps backward.",
+        "Keep your arms straight and let your legs, not your back or arms, move the sled.",
+        "Stay low and keep a steady pace for the set distance."
+      ],
+      "setup": [
+        "Start with a light load and add more only while your technique stays solid.",
+        "Check that the path behind you is clear before you start."
+      ],
+      "cues": [
+        "Sit back, arms straight",
+        "Short, quick steps",
+        "Push through the balls of your feet"
+      ],
+      "mistakes": [
+        "Pulling with your arms and rounding your back.",
+        "Standing upright with straight legs so the sled barely moves."
+      ],
+      "safety": [
+        "Glance over your shoulder now and then to check your path. Stop if you feel sharp pain in your knees or back."
+      ],
+      "breathing": [
+        "Breathe steadily in rhythm with your steps; do not hold your breath."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "sled-push",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Load the sled and stand behind it, gripping the handles with your arms extended.",
+        "Lean into the sled so your body forms a straight line from your head to your back heel.",
+        "Drive one knee forward and push off the ball of your back foot.",
+        "Take short, powerful steps, alternating legs, while keeping your hips low and your back flat.",
+        "Keep pushing at a steady pace for the set distance, then ease off before you stop."
+      ],
+      "setup": [
+        "Use the high handles to learn, then the low handles for a harder angle.",
+        "Start light and add load only while your back stays flat."
+      ],
+      "cues": [
+        "Straight line from head to heel",
+        "Drive through the balls of your feet",
+        "Short, powerful steps"
+      ],
+      "mistakes": [
+        "Letting your hips rise above your shoulders or your back round.",
+        "Taking long, overreaching steps that make you stumble."
+      ],
+      "safety": [
+        "Keep your head neutral and watch the path ahead. Stop if you feel sharp pain in your knees, hips, or back."
+      ],
+      "breathing": [
+        "Breathe hard and steadily with your steps; do not hold your breath."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "90-90-hip-stretch",
+    "overrides": {
+      "laterality": "unilateral",
+      "contraindications": [
+        "hip",
+        "knee"
+      ]
+    },
+    "override_notes": "Held one side at a time (switch sides), like pigeon-stretch. Both knees sit bent with rotation through the joint, so flag knee as well as hip.",
+    "content": {
+      "instructions": [
+        "Sit on the floor with one leg in front of you, shin across your body and knee bent to a right angle.",
+        "Place your other leg out to the side and behind you, also bent to a right angle, with the inside of that knee on the floor.",
+        "Sit tall and turn your chest to face your front shin, using your hands on the floor for support if needed.",
+        "Hinge forward from your hips over the front shin with a long spine until you feel a stretch in the outer hip.",
+        "Hold for the set time while breathing slowly, then switch sides."
+      ],
+      "setup": [
+        "Sit on a mat or folded towel for comfort.",
+        "Keep your hands on the floor behind you if your hips are tight."
+      ],
+      "cues": [
+        "Sit tall before you lean",
+        "Hinge from your hips, not your lower back",
+        "Both knees bent to right angles"
+      ],
+      "mistakes": [
+        "Rounding your back to reach forward instead of hinging at the hips.",
+        "Forcing your knees down to the floor, which twists the knee joints."
+      ],
+      "safety": [
+        "Ease into the stretch; it should feel like a stretch, not a pinch. Stop if you feel sharp pain in your knees or hips."
+      ],
+      "breathing": [
+        "Breathe slowly and deeply, relaxing further into the stretch as you exhale."
+      ],
+      "variations": {
+        "easier": [
+          "ankle-on-the-knee"
+        ],
+        "harder": [
+          "pigeon-stretch"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "arm-circles",
+    "overrides": {
+      "primary_muscle_groups": [
+        "side_delts"
+      ],
+      "secondary_muscle_groups": [
+        "front_delts",
+        "rear_delts"
+      ]
+    },
+    "override_notes": "Arms held out to the sides are supported mainly by the side delts.",
+    "content": {
+      "instructions": [
+        "Stand tall with your feet hip-width apart and raise your arms straight out to your sides at shoulder height.",
+        "Make small, slow circles forward with both arms, keeping your shoulders down and away from your ears.",
+        "Gradually make the circles bigger as your shoulders warm up.",
+        "Reverse direction and circle backward for the same amount of time."
+      ],
+      "setup": [
+        "Relax your hands; your palms can face down or forward."
+      ],
+      "cues": [
+        "Shoulders down, away from your ears",
+        "Arms long and straight",
+        "Start small, then go bigger"
+      ],
+      "mistakes": [
+        "Shrugging your shoulders up as your arms tire.",
+        "Swinging fast and loose instead of moving with control."
+      ],
+      "safety": [
+        "Keep the circles within a pain-free range. Stop if you feel sharp pain or a pinch in your shoulder."
+      ],
+      "breathing": [
+        "Breathe normally throughout."
+      ],
+      "variations": {
+        "easier": [
+          "shoulder-circles"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cat-cow",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Start on your hands and knees with your hands under your shoulders and your knees under your hips.",
+        "For cow, let your belly drop toward the floor as you lift your chest and tailbone and look slightly forward.",
+        "For cat, press the floor away, round your back toward the ceiling, and tuck your chin and tailbone.",
+        "Move slowly between the two positions, letting your whole spine take part.",
+        "Repeat for the set reps, staying within a comfortable range."
+      ],
+      "setup": [
+        "Put a folded towel under your knees if they feel sore.",
+        "Spread your fingers wide to take pressure off your wrists."
+      ],
+      "cues": [
+        "Move through your whole spine",
+        "Press the floor away in cat",
+        "Shoulders stay over your hands"
+      ],
+      "mistakes": [
+        "Rushing through the reps instead of moving slowly.",
+        "Moving only your neck and head instead of your whole spine."
+      ],
+      "safety": [
+        "Keep the movement gentle and pain-free. Stop if you feel sharp pain in your back, wrists, or knees."
+      ],
+      "breathing": [
+        "Inhale as you move into cow and exhale as you round into cat."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "childs-pose",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Kneel on the floor with your big toes touching and your knees hip-width apart or wider.",
+        "Sit your hips back toward your heels.",
+        "Walk your hands forward and lower your chest toward the floor, arms stretched out in front.",
+        "Rest your forehead on the floor, a cushion, or your stacked hands, and let your back relax.",
+        "Hold for the set time, breathing slowly into your back."
+      ],
+      "setup": [
+        "Place a pillow between your hips and heels if you cannot sit back fully.",
+        "Widen your knees to make room for your belly and chest."
+      ],
+      "cues": [
+        "Hips sink toward your heels",
+        "Reach long through your arms",
+        "Relax your neck and shoulders"
+      ],
+      "mistakes": [
+        "Forcing your hips down onto your heels when your knees feel strained.",
+        "Shrugging your shoulders up toward your ears."
+      ],
+      "safety": [
+        "Pad your knees and stay out of pain. Stop if you feel sharp pain in your knees, ankles, or back."
+      ],
+      "breathing": [
+        "Breathe slowly and deeply, feeling your back expand as you inhale."
+      ],
+      "variations": {
+        "easier": [
+          "hug-knees-to-chest"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "cobra-stretch",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Lie face down with your legs straight, the tops of your feet on the floor, and your hands under your shoulders.",
+        "Press the tops of your feet and your hips into the floor.",
+        "Slowly push through your hands to lift your chest, keeping your elbows slightly bent and close to your sides.",
+        "Rise only as high as feels comfortable in your lower back, with your shoulders down and your neck long.",
+        "Hold for the set time, then lower your chest slowly back to the floor."
+      ],
+      "setup": [
+        "Use a mat for comfort under your hips.",
+        "Keep your forearms on the floor if pressing up on your hands is too much."
+      ],
+      "cues": [
+        "Hips stay on the floor",
+        "Shoulders down, away from your ears",
+        "Lengthen your spine as you lift"
+      ],
+      "mistakes": [
+        "Locking your elbows and pushing too high, which pinches your lower back.",
+        "Tipping your head back instead of keeping your neck long."
+      ],
+      "safety": [
+        "Keep the stretch gentle in your lower back. Stop if you feel sharp pain, pinching, or tingling down your legs."
+      ],
+      "breathing": [
+        "Inhale as you lift your chest, then breathe slowly while you hold."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "doorway-chest-stretch",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand in a doorway and raise your arms so your elbows are at about shoulder height and bent to a right angle.",
+        "Place your forearms and palms on the door frame on each side.",
+        "Step one foot forward through the doorway.",
+        "Gently lean your body forward until you feel a stretch across your chest and the front of your shoulders.",
+        "Hold for the set time, then step back to release."
+      ],
+      "setup": [
+        "Lower your elbows a little if you feel it in the shoulder joint rather than the chest.",
+        "Stretch one side at a time if the doorway is too wide."
+      ],
+      "cues": [
+        "Lean from your ankles, not your waist",
+        "Shoulders down and back",
+        "Ribs stay down"
+      ],
+      "mistakes": [
+        "Arching your lower back to push your chest forward.",
+        "Placing your elbows above shoulder height, which strains the shoulder joint."
+      ],
+      "safety": [
+        "Lean gently; the stretch should feel mild. Stop if you feel sharp pain, pinching, or tingling in your arm or shoulder."
+      ],
+      "breathing": [
+        "Breathe slowly and deeply, easing a little further as you exhale."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "downward-dog",
+    "overrides": {
+      "contraindications": [
+        "wrist",
+        "shoulder",
+        "hypertension_valsalva"
+      ]
+    },
+    "override_notes": "Bodyweight is held on the hands with the arms overhead, which commonly aggravates painful shoulders; matches pike-push-up's shoulder flag.",
+    "content": {
+      "instructions": [
+        "Start on your hands and knees with your hands slightly ahead of your shoulders and your fingers spread.",
+        "Tuck your toes, press into your hands, and lift your hips up and back.",
+        "Keep your knees bent at first and focus on making your back long and straight.",
+        "Slowly straighten your legs and lower your heels toward the floor as far as is comfortable.",
+        "Let your head hang between your arms and hold for the set time, then lower your knees to rest."
+      ],
+      "setup": [
+        "Keep your knees bent if your hamstrings are tight; a straight back matters more than straight legs.",
+        "Use a mat so your hands do not slide."
+      ],
+      "cues": [
+        "Hips reach up and back",
+        "Long, flat back",
+        "Press the floor away with your hands"
+      ],
+      "mistakes": [
+        "Rounding your back to force your heels down.",
+        "Letting your shoulders sink toward the floor."
+      ],
+      "safety": [
+        "Come down to your knees if you feel dizzy or your wrists ache. Stop if you feel sharp pain in your wrists, shoulders, or back."
+      ],
+      "breathing": [
+        "Breathe slowly and steadily through your nose."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "hamstring-stretch",
+    "overrides": {
+      "laterality": "unilateral"
+    },
+    "override_notes": "Stretched one leg at a time (switch legs).",
+    "content": {
+      "instructions": [
+        "Lie on your back with both legs straight, or bend one knee with that foot flat on the floor for comfort.",
+        "Loop a towel, strap, or band around the ball of one foot, or hold the back of that thigh with both hands.",
+        "Raise that leg toward the ceiling, keeping the knee almost straight.",
+        "Gently draw the leg toward you until you feel a stretch along the back of your thigh.",
+        "Hold for the set time, then switch legs."
+      ],
+      "setup": [
+        "Use a towel or strap if you cannot reach your leg comfortably."
+      ],
+      "cues": [
+        "Keep your hips flat on the floor",
+        "Push through your heel, toes toward you",
+        "Relax your shoulders and neck"
+      ],
+      "mistakes": [
+        "Lifting your hips or lower back off the floor to get the leg higher.",
+        "Yanking on the strap and bouncing instead of easing in."
+      ],
+      "safety": [
+        "Keep the stretch mild and steady. Stop if you feel sharp pain or tingling down the back of your leg."
+      ],
+      "breathing": [
+        "Breathe slowly, easing the leg a little closer as you exhale."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "inchworm",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall with your feet hip-width apart.",
+        "Hinge at your hips and reach your hands to the floor, bending your knees as much as you need.",
+        "Walk your hands forward one at a time until you reach a high plank with your body in a straight line.",
+        "Keep your hands in place and walk your feet in toward them with small steps, legs as straight as is comfortable.",
+        "When your feet are near your hands, roll up slowly to standing and repeat."
+      ],
+      "setup": [
+        "Clear a long strip of floor in front of you."
+      ],
+      "cues": [
+        "Hinge from your hips",
+        "Brace your core in the plank",
+        "Small steps with your feet"
+      ],
+      "mistakes": [
+        "Letting your hips sag when you reach the plank.",
+        "Locking your knees and rounding your back hard to reach the floor."
+      ],
+      "safety": [
+        "Bend your knees as much as you need and rise slowly if you feel light-headed. Stop if you feel sharp pain in your back, legs, or wrists."
+      ],
+      "breathing": [
+        "Breathe steadily; exhale as you fold forward and as you walk your feet in."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "kneeling-hip-flexor-stretch",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Kneel on one knee with the other foot flat on the floor in front of you, both knees bent to about a right angle.",
+        "Tuck your pelvis under by squeezing the glute of your back leg.",
+        "Keeping your torso upright, shift your hips forward slightly until you feel a stretch at the front of your back hip.",
+        "Reach the arm on your kneeling side overhead to deepen the stretch if you like.",
+        "Hold for the set time, then switch sides."
+      ],
+      "setup": [
+        "Put a folded towel or pad under your back knee.",
+        "Hold a wall or chair for balance if needed."
+      ],
+      "cues": [
+        "Squeeze the glute of your back leg",
+        "Tuck your tailbone under",
+        "Torso tall, ribs down"
+      ],
+      "mistakes": [
+        "Arching your lower back instead of tucking your pelvis.",
+        "Lunging far forward without tucking your pelvis, which pushes into the front of the hip joint instead of stretching the muscle."
+      ],
+      "safety": [
+        "Pad your knee and keep the stretch gentle. Stop if you feel sharp pain in your knee, hip, or lower back."
+      ],
+      "breathing": [
+        "Breathe slowly and deeply, relaxing into the stretch as you exhale."
+      ],
+      "variations": {
+        "easier": [
+          "standing-hip-flexors"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "pigeon-stretch",
+    "overrides": {
+      "secondary_muscle_groups": [
+        "quads"
+      ]
+    },
+    "override_notes": "The back leg stretches the front of the hip and thigh; the hamstrings are not meaningfully stretched.",
+    "content": {
+      "instructions": [
+        "From your hands and knees, bring one knee forward behind the wrist on the same side.",
+        "Angle that shin across your body so the foot rests near your opposite hip.",
+        "Slide your other leg straight back with the top of the foot on the floor, and keep your hips square.",
+        "Stay up on your hands with a tall chest, or walk your hands forward and fold over the front leg for more stretch.",
+        "Hold for the set time, then switch sides."
+      ],
+      "setup": [
+        "Place a cushion under the hip of your front leg if it does not reach the floor.",
+        "Keep your front foot flexed to help protect your knee."
+      ],
+      "cues": [
+        "Hips square to the front",
+        "Front foot flexed",
+        "Sink your hips, not your knee"
+      ],
+      "mistakes": [
+        "Letting your weight fall onto the outside of your front hip so your pelvis tilts.",
+        "Forcing the front shin further across than your hips allow, which strains the knee."
+      ],
+      "safety": [
+        "Feel the stretch in your hip, never in your knee. Stop if you feel sharp pain in your knee or hip."
+      ],
+      "breathing": [
+        "Breathe slowly and deeply, letting your hips sink a little as you exhale."
+      ],
+      "variations": {
+        "easier": [
+          "ankle-on-the-knee"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "standing-calf-stretch",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand facing a wall about an arm's length away and place your hands on it at chest height.",
+        "Step one foot back and keep that leg straight with the heel pressed into the floor.",
+        "Bend your front knee and lean your hips toward the wall until you feel a stretch in your back calf.",
+        "Keep your back foot pointing straight ahead and your body in a line from head to back heel.",
+        "Hold for the set time, then switch legs."
+      ],
+      "setup": [
+        "Bend your back knee slightly to move the stretch lower, toward your Achilles tendon."
+      ],
+      "cues": [
+        "Back heel stays down",
+        "Back toes point straight ahead",
+        "Lean from your ankles"
+      ],
+      "mistakes": [
+        "Letting your back heel lift off the floor.",
+        "Turning your back foot out, which reduces the stretch."
+      ],
+      "safety": [
+        "Ease in gently and do not bounce. Stop if you feel sharp pain in your calf, ankle, or Achilles tendon."
+      ],
+      "breathing": [
+        "Breathe slowly and steadily as you hold."
+      ],
+      "variations": {
+        "easier": null,
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "standing-quad-stretch",
+    "overrides": {},
+    "content": {
+      "instructions": [
+        "Stand tall next to a wall or chair and hold it with one hand for balance.",
+        "Bend the knee of your outside leg and bring your heel toward your glutes.",
+        "Hold that ankle or foot with the hand on the same side.",
+        "Keep your knees side by side and gently push your hips forward until you feel a stretch in the front of your thigh.",
+        "Hold for the set time, then switch legs."
+      ],
+      "setup": [
+        "Loop a towel around your foot if you cannot reach it comfortably."
+      ],
+      "cues": [
+        "Knees side by side",
+        "Tuck your tailbone under",
+        "Stand tall on your standing leg"
+      ],
+      "mistakes": [
+        "Arching your lower back instead of tucking your hips.",
+        "Pulling your heel hard into your glutes and straining the knee."
+      ],
+      "safety": [
+        "Hold onto support so you do not lose your balance. Stop if you feel sharp pain in your knee."
+      ],
+      "breathing": [
+        "Breathe slowly and deeply while you hold."
+      ],
+      "variations": {
+        "easier": [
+          "on-your-side-quad-stretch"
+        ],
+        "harder": [
+          "standing-elevated-quad-stretch"
+        ]
+      }
+    },
+    "content_reviewed": false
+  },
+  {
+    "slug": "worlds-greatest-stretch",
+    "overrides": {
+      "secondary_muscle_groups": [
+        "hamstrings",
+        "adductors",
+        "quads",
+        "upper_back"
+      ],
+      "contraindications": [
+        "knee"
+      ]
+    },
+    "override_notes": "The rotation step works the upper back. The deep lunge loads the knees like the other lunge-based moves, which carry the knee flag.",
+    "content": {
+      "instructions": [
+        "Step one foot forward into a long lunge, with your back leg straight or your back knee resting on a pad.",
+        "Place both hands on the floor on the inside of your front foot.",
+        "Lower the elbow on your front-leg side toward the inside of your front foot, then return that hand to the floor.",
+        "Turn your chest toward your front knee and reach that same arm up to the ceiling, following your hand with your eyes.",
+        "Bring the hand back down, then shift your hips back and straighten your front leg to stretch the back of the thigh.",
+        "Return to the lunge, step back to standing, and repeat on the other side."
+      ],
+      "setup": [
+        "Rest your back knee on a pad if the full lunge is too much."
+      ],
+      "cues": [
+        "Long lunge, hips low",
+        "Rotate through your upper back",
+        "Eyes follow your top hand"
+      ],
+      "mistakes": [
+        "Letting your front knee cave inward as you rotate.",
+        "Rushing through the positions instead of pausing in each one."
+      ],
+      "safety": [
+        "Move only as far as feels comfortable. Stop if you feel sharp pain in your knees, hips, or back."
+      ],
+      "breathing": [
+        "Exhale as you sink into each position and inhale as you move between them."
+      ],
+      "variations": {
+        "easier": [
+          "kneeling-hip-flexor-stretch"
+        ],
+        "harder": null
+      }
+    },
+    "content_reviewed": false
+  }
+]

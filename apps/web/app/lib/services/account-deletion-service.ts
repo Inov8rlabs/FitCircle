@@ -105,6 +105,13 @@ const BLOCKING_USER_ROWS: ReadonlyArray<readonly [table: string, column: string]
   ['challenge_logs', 'user_id'],
   ['challenge_invites', 'inviter_id'],
   ['challenge_invites', 'invitee_id'],
+  // Migration 142 (docs/WORKOUTS_SPEC.md §1.3): plan_exercises, personal_records and
+  // exercise_progress reference exercises with no action, so they go before the user's
+  // custom exercises (workout_plans cascades to plan_days → plan_exercises). Missing tables
+  // (142 not applied) are tolerated like every other step.
+  ['personal_records', 'user_id'],
+  ['exercise_progress', 'user_id'],
+  ['workout_plans', 'user_id'],
   ['exercise_logs', 'user_id'],
   ['exercises', 'created_by'],
 ];
@@ -137,6 +144,10 @@ const USER_DATA_TABLES: ReadonlyArray<readonly [table: string, column: string]> 
   // applied) is a non-fatal clear error like any other row here.
   ['meal_share_circle_prefs', 'user_id'],
   ['streak_save_offers', 'user_id'],
+  // Migration 142 (workouts). All cascade with the profile too.
+  ['training_profiles', 'user_id'],
+  ['fitzy_training_proposals', 'user_id'],
+  ['workout_weekly_recaps', 'user_id'],
   // Payments are kept until the profile delete for financial record keeping;
   // payments.user_id is ON DELETE CASCADE, so they go with the profile.
 ];
