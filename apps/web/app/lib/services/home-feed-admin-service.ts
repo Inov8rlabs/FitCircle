@@ -64,7 +64,7 @@ import { liveProFeaturesCache, type PromoLoaders } from './promo-service';
 // ---------------------------------------------------------------------------
 
 /** App version the before/after layout snapshots in the audit log are computed for (current store versions). */
-export const SNAPSHOT_APP_VERSION = '1.1.0';
+export const SNAPSHOT_APP_VERSION = '1.1.9';
 /** The synthetic "typical user" (never a real profile id: version-4 UUID with an all-zero body). */
 export const PERSONA_USER_ID = '00000000-0000-4000-8000-000000000001';
 /** A pending change row younger than this blocks other publishes (a publish in flight). */
@@ -115,13 +115,19 @@ const atLeast = (version: string, min: number[]) => {
 export const PROMO_STYLE_FIRST_112_BUILD = { ios: 89, android: 51 } as const;
 
 /**
+ * Rewarded Pro (REWARDED_PRO_SPEC §4) declares `rewarded_offer@1`: every 1.1.9+ build of
+ * both apps (Android vc67+), plus iOS 1.1.8 from build 110 (7d1196da; TestFlight only).
+ */
+export const REWARDED_FIRST_118_IOS_BUILD = 110;
+
+/**
  * The `cards=` / `actions=` / `promoLayouts=` / `features=` a shipped build sends:
  * 1.0.8–1.0.9 = spec §2 lists (Android adds missing_days); 1.1.0+ also
  * declares promo@1 (+ actions/layouts) and circle_chat@1; 1.1.2+ declares
  * profile_completion@1 (iOS HomeFeedCardType.profileCompletion, Android
  * HomeFeedCardType.PROFILE_COMPLETION); promo_style@1 from 1.1.2
  * (build ≥ PROMO_STYLE_FIRST_112_BUILD; no build = an early 1.1.2 build without it) and
- * every 1.1.3+.
+ * every 1.1.3+; rewarded_offer@1 from 1.1.9 (iOS 1.1.8 build ≥ REWARDED_FIRST_118_IOS_BUILD).
  * Web: its own list.
  */
 export function defaultClientDeclaration(
@@ -134,6 +140,9 @@ export function defaultClientDeclaration(
   const v110 = atLeast(version, [1, 1, 0]);
   if (v110) types.push('promo', 'circle_chat');
   if (atLeast(version, [1, 1, 2])) types.push('profile_completion');
+  const rewarded =
+    atLeast(version, [1, 1, 9]) || (platform === 'ios' && atLeast(version, [1, 1, 8]) && build != null && build >= REWARDED_FIRST_118_IOS_BUILD);
+  if (rewarded) types.push('rewarded_offer');
   // Server-controlled promo button styles + card surface (docs/PROMO_BUTTON_STYLE_SPEC.md).
   const promoStyle = atLeast(version, [1, 1, 3]) || (atLeast(version, [1, 1, 2]) && build != null && build >= PROMO_STYLE_FIRST_112_BUILD[platform]);
   return {
@@ -346,6 +355,9 @@ export function personaLoaders(base: ContextLoaders = defaultContextLoaders): Co
       snoozed: false,
       view: completionView({ profile: PERSONA_COMPLETION_PROFILE, onboardingData: null, latestWeightKg: null }),
     }),
+    // The live config's card for a free member with no claims today (60 days in: past the pass window).
+    rewardedOffer: (profile, info, now) =>
+      import('./rewarded-pro-service').then(({ RewardedProService }) => RewardedProService.previewFeedCard(profile as Parameters<typeof RewardedProService.previewFeedCard>[0], info, now)),
   };
 }
 
@@ -452,6 +464,7 @@ export class HomeFeedAdminService {
       wantChat: support.has('circle_chat'),
       wantProfileCompletion: support.has('profile_completion'),
       wantWorkoutToday: support.has('workout_today'),
+      wantRewarded: support.has('rewarded_offer'),
     });
     if (!feedEnabled) {
       // Kill switch: production serves the static default (no context, no rules) — so does the preview.

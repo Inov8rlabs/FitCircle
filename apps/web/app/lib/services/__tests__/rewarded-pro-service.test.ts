@@ -374,6 +374,21 @@ describe('surfaces', () => {
     expect(await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA })).toBeNull();
   });
 
+  it('admin preview card (no account, no claims): pass in the window, else Fitzy, else a shield; none for Pro or when off', async () => {
+    const spy = vi.spyOn(store, 'list');
+    const info = { platform: 'ios' as const, appVersion: '1.1.9', clientTimezone: LA };
+    expect(await RewardedProService.previewFeedCard({ created_at: '2026-12-03T10:00:00Z' }, info)).toMatchObject({ offer: 'pro_pass', title: 'Pro free for today', cta: 'Watch video' });
+    const typical = { created_at: '2026-10-06T18:00:00Z', subscription_tier: 'free' }; // 60 days in: window closed
+    expect(await RewardedProService.previewFeedCard(typical, info)).toMatchObject({ offer: 'fitzy_messages', title: '10 more Fitzy messages' });
+    metered = false;
+    expect(await RewardedProService.previewFeedCard(typical, info)).toMatchObject({ offer: 'streak_shield' });
+    const pro = { ...typical, subscription_tier: 'premium', subscription_platform: 'promotional', subscription_product_id: 'complimentary', subscription_expires_at: '2026-12-06T18:00:00Z' };
+    expect(await RewardedProService.previewFeedCard(pro, info)).toBeNull();
+    cfg = { ...BASE_CFG, enabled: false };
+    expect(await RewardedProService.previewFeedCard(typical, info)).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('paywall option: signed out → unavailable + skip; free → available, skip from config', async () => {
     expect(await RewardedProService.paywallOption(null, ctx)).toEqual({
       rewardedOption: { offer: 'pro_pass', hours: 24, available: false, cta: 'Watch a video — Pro free for 24 hours', reason: 'disabled' },
