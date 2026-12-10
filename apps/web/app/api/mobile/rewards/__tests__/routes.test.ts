@@ -59,7 +59,7 @@ beforeEach(() => {
       shieldMaxPerWeek: 0,
       requireSsv: true,
       skipAllowed: false,
-      winnerProDays: 7,
+      winnerProDays: 7, feedOffer: 'auto',
     }),
     profile: async (id) => ({ id, created_at: new Date().toISOString(), timezone: 'America/New_York', subscription_tier: 'free' }),
     fitzyMetered: async () => true,

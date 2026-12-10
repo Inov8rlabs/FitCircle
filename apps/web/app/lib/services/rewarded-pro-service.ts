@@ -19,7 +19,7 @@ import { randomUUID } from 'crypto';
 
 import { trackServerEventInBackground } from '../analytics/amplitude-server';
 import { AnalyticsEvents } from '../analytics/events.generated';
-import { loadRewardedConfig } from '../rewards/config';
+import { loadAdTargeting, loadRewardedConfig } from '../rewards/config';
 import {
   daysSince,
   decideOffer,
@@ -49,6 +49,7 @@ import {
   type CreateClaimResponse,
   type FitzyRewardedDetail,
   type RewardClaimRow,
+  type AdTargeting,
   type RewardedCardProps,
   type RewardedConfig,
   type RewardedOffer,
@@ -92,6 +93,8 @@ export interface RewardDeps {
   now(): Date;
   uuid(): string;
   config(userId: string | null, ctx: RewardRequestContext): Promise<RewardedConfig>;
+  /** Contextual ad request signals (remote config), never throws. */
+  adTargeting(userId: string | null, ctx: RewardRequestContext): Promise<AdTargeting>;
   profile(userId: string): Promise<RewardProfile | null>;
   fitzyMetered(): Promise<boolean>;
   /** Free shield bank room (max − available), null when unknown. */
@@ -112,6 +115,7 @@ export const defaultRewardDeps: RewardDeps = {
   now: () => new Date(),
   uuid: () => randomUUID(),
   config: (userId, ctx) => loadRewardedConfig({ userId, platform: ctx.platform ?? null, appVersion: ctx.appVersion ?? null }),
+  adTargeting: (userId, ctx) => loadAdTargeting({ userId, platform: ctx.platform ?? null, appVersion: ctx.appVersion ?? null }),
   async profile(userId) {
     const { data, error } = await createAdminSupabase().from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle();
     if (error) throw new Error(`profile read failed: ${error.message}`);
@@ -234,7 +238,8 @@ export class RewardedProService {
   }
 
   private static decisions(s: LoadedState): OfferDecision[] {
-    return REWARDED_OFFERS.map((o) => decideOffer(o, s.cfg, s.facts));
+    // Not a paywall: rewarded_feed_offer = pro_pass lifts the pass signup window here.
+    return REWARDED_OFFERS.map((o) => decideOffer(o, s.cfg, s.facts, null));
   }
 
   // ------------------------------------------------------------------ GET /rewards
@@ -244,13 +249,15 @@ export class RewardedProService {
     const decisions = this.decisions(s);
     // Shield offer only listed when it can ever be offered.
     const listed = decisions.filter((d) => d.offer !== 'streak_shield' || s.cfg.shieldMaxPerWeek > 0);
-    const pass = decisions.find((d) => d.offer === 'pro_pass')!;
+    // The skip rule is the onboarding paywall's: its pass keeps the signup window.
+    const pass = decideOffer('pro_pass', s.cfg, s.facts, 'onboarding_paywall');
     return {
       enabled: s.cfg.enabled && s.facts.storeAvailable,
       adUnit: REWARDED_AD_UNIT,
       proPass: proPassOf(s.profile, this.deps.now()),
       offers: listed.map((d) => offerView(d, s.cfg)),
       paywall: { skipAllowed: skipAllowed(s.cfg, pass.available) },
+      adTargeting: await this.deps.adTargeting(userId, ctx),
     };
   }
 
@@ -264,7 +271,7 @@ export class RewardedProService {
       return { rewardedOption: rewardedOption(d, cfg), skipAllowed: true };
     }
     const s = await this.load(userId, ctx, { wantShield: false });
-    const pass = decideOffer('pro_pass', s.cfg, s.facts);
+    const pass = decideOffer('pro_pass', s.cfg, s.facts, 'paywall');
     return { rewardedOption: rewardedOption(pass, s.cfg), skipAllowed: skipAllowed(s.cfg, pass.available) };
   }
 
@@ -329,7 +336,7 @@ export class RewardedProService {
         shieldRoom: null,
         storeAvailable: true,
       };
-      return feedCardProps(REWARDED_OFFERS.map((o) => decideOffer(o, cfg, facts)), cfg, null);
+      return feedCardProps(REWARDED_OFFERS.map((o) => decideOffer(o, cfg, facts, 'feed_card')), cfg, null);
     } catch (err: any) {
       console.warn('[rewards] previewFeedCard failed:', err?.message ?? err);
       return null;
@@ -347,7 +354,7 @@ export class RewardedProService {
     const offer = body.offer;
     const d = this.deps;
     const s = await this.load(userId, ctx);
-    const decision = decideOffer(offer, s.cfg, s.facts);
+    const decision = decideOffer(offer, s.cfg, s.facts, normalizePlacement(body.placement));
     if (!decision.available) throw new RewardUnavailableError(decision.reason ?? 'disabled');
 
     const now = d.now();
@@ -758,6 +765,12 @@ export class RewardedProService {
         const dedupeKey = `${type}:${p.id}:${endsAt}`;
         if (await ProLifecyclePushService.alreadySent(p.id, type, dedupeKey)) {
           bump('already_sent');
+          continue;
+        }
+        // "Tap to keep Pro" only when the Keep Pro chip can really extend the pass.
+        const s = await this.load(p.id, {}, { wantShield: false });
+        if (!decideOffer('pro_pass', s.cfg, s.facts, 'pro_pass_chip').available) {
+          bump('no_extension');
           continue;
         }
         const left = Math.max(1, Math.round((endMs - now.getTime()) / HOUR));

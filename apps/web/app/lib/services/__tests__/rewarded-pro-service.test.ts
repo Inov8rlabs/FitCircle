@@ -32,7 +32,7 @@ const BASE_CFG: RewardedConfig = {
   shieldMaxPerWeek: 1,
   requireSsv: false,
   skipAllowed: false,
-  winnerProDays: 7,
+  winnerProDays: 7, feedOffer: 'auto',
 };
 
 let store: MemoryRewardClaimStore;
@@ -86,6 +86,7 @@ beforeEach(() => {
     now: () => new Date(clock),
     uuid: () => `7c9e6679-7425-40de-944b-${String(++seq).padStart(12, '0')}`,
     config: async () => ({ ...cfg }),
+    adTargeting: async () => ({ keywords: ['fitness', 'gym'], contentUrl: 'https://www.fitcircle.ai/', neighboringContentUrls: [] }),
     profile: async (id) => (profiles.has(id) ? { ...profiles.get(id)! } : null),
     fitzyMetered: async () => metered,
     shieldRoom: async () => shieldRoom,
@@ -134,6 +135,7 @@ describe('GET /rewards', () => {
         { offer: 'streak_shield', available: true, reward: { type: 'streak_shield', count: 1 }, title: 'A free streak shield', cta: 'Watch a video', remainingToday: 1 },
       ],
       paywall: { skipAllowed: false },
+      adTargeting: { keywords: ['fitness', 'gym'], contentUrl: 'https://www.fitcircle.ai/', neighboringContentUrls: [] },
     });
   });
 
@@ -352,7 +354,7 @@ describe('fitzy + shield rewards', () => {
 
 describe('surfaces', () => {
   it('feed card: free users only; Pro and a running pass get none (no reads for Pro)', async () => {
-    expect(await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA })).toMatchObject({ offer: 'pro_pass', cta: 'Watch video' });
+    expect(await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA })).toMatchObject({ offer: 'pro_pass', cta: 'Unlock Pro free', style: 'celebrate' });
     await claimAndComplete('pro_pass');
     expect(await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA })).toBeNull();
     const spy = vi.spyOn(store, 'list');
@@ -377,7 +379,7 @@ describe('surfaces', () => {
   it('admin preview card (no account, no claims): pass in the window, else Fitzy, else a shield; none for Pro or when off', async () => {
     const spy = vi.spyOn(store, 'list');
     const info = { platform: 'ios' as const, appVersion: '1.1.9', clientTimezone: LA };
-    expect(await RewardedProService.previewFeedCard({ created_at: '2026-12-03T10:00:00Z' }, info)).toMatchObject({ offer: 'pro_pass', title: 'Pro free for today', cta: 'Watch video' });
+    expect(await RewardedProService.previewFeedCard({ created_at: '2026-12-03T10:00:00Z' }, info)).toMatchObject({ offer: 'pro_pass', title: 'Get Pro free for today', cta: 'Unlock Pro free' });
     const typical = { created_at: '2026-10-06T18:00:00Z', subscription_tier: 'free' }; // 60 days in: window closed
     expect(await RewardedProService.previewFeedCard(typical, info)).toMatchObject({ offer: 'fitzy_messages', title: '10 more Fitzy messages' });
     metered = false;
@@ -387,6 +389,51 @@ describe('surfaces', () => {
     cfg = { ...BASE_CFG, enabled: false };
     expect(await RewardedProService.previewFeedCard(typical, info)).toBeNull();
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('pro pass card: celebratory props with real Pro perks; older clients still get title/body/cta', async () => {
+    const card = await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA });
+    expect(card).toEqual({
+      offer: 'pro_pass',
+      title: 'Get Pro free for today',
+      body: 'Watch one short video to unlock unlimited AI meal scans, weekly plans from Fitzy and no ads for 24 hours.',
+      cta: 'Unlock Pro free',
+      reward: { type: 'pro_pass', hours: 24 },
+      style: 'celebrate',
+      eyebrow: 'FREE PRO DAY',
+      perks: ['Unlimited AI meal scans', 'Weekly plans from Fitzy', 'No ads'],
+      note: 'One short video · no purchase needed',
+    });
+    cfg = { ...BASE_CFG, proPassHours: 12 };
+    expect(await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA })).toMatchObject({ title: 'Get Pro free for 12 hours', eyebrow: 'FREE PRO PASS' });
+    // Fitzy / shield cards stay plain.
+    profiles.set(U, freeProfile(U, { created_at: '2026-10-01T00:00:00Z' }));
+    const fitzy = await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA });
+    expect(fitzy?.offer).toBe('fitzy_messages');
+    expect(fitzy).not.toHaveProperty('style');
+  });
+
+  it('rewarded_feed_offer = pro_pass: every free user gets the pass outside paywalls; paywalls keep the signup window', async () => {
+    profiles.set(U, freeProfile(U, { created_at: '2026-09-01T00:00:00Z' })); // 90+ days in: window closed
+    expect((await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA }))?.offer).toBe('fitzy_messages');
+    await expect(RewardedProService.createClaim(U, { offer: 'pro_pass', placement: 'feed_card' }, ctx)).rejects.toMatchObject({ reason: 'window_closed' });
+
+    cfg = { ...BASE_CFG, feedOffer: 'pro_pass' };
+    expect(await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA })).toMatchObject({ offer: 'pro_pass', style: 'celebrate' });
+    expect((await RewardedProService.getRewards(U, ctx)).offers[0]).toMatchObject({ offer: 'pro_pass', available: true });
+    // Paywalls: still the signup window (no video option, onboarding skip rule unchanged).
+    expect((await RewardedProService.paywallOption(U, ctx)).rewardedOption).toMatchObject({ available: false, reason: 'window_closed' });
+    expect((await RewardedProService.getRewards(U, ctx)).paywall.skipAllowed).toBe(true);
+    await expect(RewardedProService.createClaim(U, { offer: 'pro_pass', placement: 'paywall' }, ctx)).rejects.toMatchObject({ reason: 'window_closed' });
+    await expect(RewardedProService.createClaim(U, { offer: 'pro_pass', placement: 'onboarding_paywall' }, ctx)).rejects.toMatchObject({ reason: 'window_closed' });
+    // The feed card claim goes through, and the daily cap still holds.
+    await claimAndComplete('pro_pass'); // placement feed_card
+    expect(profiles.get(U)!.subscription_tier).toBe('premium');
+    await expect(RewardedProService.createClaim(U, { offer: 'pro_pass', placement: 'pro_pass_chip' }, ctx)).rejects.toMatchObject({ reason: 'daily_cap' });
+    // Pro (the pass) hides the card.
+    expect(await RewardedProService.feedCard(profiles.get(U)! as any, { clientTimezone: LA })).toBeNull();
+    // Admin preview: the typical member (60 days in) now sees the pass.
+    expect(await RewardedProService.previewFeedCard({ created_at: '2026-10-06T18:00:00Z', subscription_tier: 'free' }, { platform: 'ios', appVersion: '1.1.9', clientTimezone: LA })).toMatchObject({ offer: 'pro_pass' });
   });
 
   it('paywall option: signed out → unavailable + skip; free → available, skip from config', async () => {

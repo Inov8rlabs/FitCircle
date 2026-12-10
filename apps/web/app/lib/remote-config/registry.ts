@@ -311,6 +311,14 @@ export const REMOTE_CONFIG_REGISTRY = {
     unit: 'days since signup',
     description: 'Pro passes are offered while days since signup < this (0 = never). After it, the feed card offers Fitzy messages (or a shield) instead.',
   },
+  rewarded_feed_offer: {
+    type: 'enum',
+    default: 'auto',
+    options: ['auto', 'pro_pass'],
+    unit: 'feed card offer',
+    description:
+      'What the Home feed video card offers. auto = a Pro pass inside the signup window (rewarded_pro_pass_window_days), else Fitzy messages or a shield. pro_pass = the Pro pass for every free user, outside paywalls (feed card, its Keep Pro chip and pass-ending push); paywalls keep the signup window. The daily cap still applies.',
+  },
   rewarded_pro_pass_max_per_day: {
     type: 'int',
     default: 1,
@@ -358,6 +366,24 @@ export const REMOTE_CONFIG_REGISTRY = {
     max: 1,
     unit: 'switch (0/1)',
     description: 'rewarded@1 clients only: 0 = hard onboarding paywall (free trial or a video, no "Later"); 1 = also show "Later". Always treated as 1 when rewarded ads are off or the video option is unavailable, so nobody is trapped.',
+  },
+  // Contextual signals sent with every AdMob request (rewarded + native) by clients that read
+  // GET /api/mobile/rewards adTargeting. Hints only: Google decides which ads serve.
+  ads_keywords: {
+    type: 'string_list',
+    default: ['fitness', 'workout', 'gym', 'sports', 'running', 'healthy eating', 'nutrition', 'mobile games'],
+    maxItems: 12,
+    itemPattern: "^[A-Za-z0-9][A-Za-z0-9 &'-]{1,39}$",
+    unit: 'keywords',
+    description: 'Keywords describing what users do in the app, sent with every ad request (AdRequest keywords) to nudge ads toward fitness, sports, gyms and games. Hints only.',
+  },
+  ads_content_urls: {
+    type: 'string_list',
+    default: ['https://www.fitcircle.ai/'],
+    maxItems: 4,
+    itemPattern: '^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~%/?=&-]*)?$',
+    unit: 'https URLs',
+    description: 'Public pages that describe the app content, for contextual ad targeting. The first is the request content URL; the rest are neighboring content URLs. Empty = none.',
   },
   winner_pro_days: {
     type: 'int',

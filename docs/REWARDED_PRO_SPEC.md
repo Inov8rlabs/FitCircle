@@ -8,7 +8,7 @@ Decision (owner): ship to 100% of users, no A/B arms. Every knob is remote confi
 | Surface | Who | What the user sees | Reward |
 |---|---|---|---|
 | Onboarding paywall | free, never subscribed, not in trial | Primary: **Start 7-day free trial**. Secondary: **Watch a video — Pro free for 24 hours**. "Later" only when `skipAllowed`. | `pro_pass` |
-| Home feed card `rewarded_offer@1` | free users (not Pro, not trial, no active pass) | "Watch a short video → Pro for today" (first 7 days) or a smaller reward after | `pro_pass` while `daysSinceSignup < rewarded_pro_pass_window_days`, else `fitzy_messages` (or `streak_shield`) |
+| Home feed card `rewarded_offer@1` | free users (not Pro, not trial, no active pass) | "Watch a short video → Pro for today" (first 7 days) or a smaller reward after | `pro_pass` while `daysSinceSignup < rewarded_pro_pass_window_days` (or for every free user when `rewarded_feed_offer = pro_pass`), else `fitzy_messages` (or `streak_shield`) |
 | Fitzy limit (UPGRADE_REQUIRED) | free users | "Watch a video → 10 more messages today" next to "Start free trial" | `fitzy_messages` |
 | Pro pass active | pass holders | Countdown chip ("Pro · 5h left") + "Keep Pro" button; push ~3 h before it ends | — |
 | Circle round winners | winner(s) of a finished round | "You won 7 days of Pro" in the wrap-up | `winner_pro_days` (no ad) |
@@ -26,6 +26,9 @@ Hard rules:
 | `rewarded_ads_enabled` | int | 1 | 0–1 | master switch; 0 = no offers anywhere, paywall shows "Later" |
 | `rewarded_pro_pass_hours` | int | 24 | 1–168 | length of a pass |
 | `rewarded_pro_pass_window_days` | int | 7 | 0–60 | pro passes offered while days since signup < this |
+| `rewarded_feed_offer` | enum | `auto` | `auto` / `pro_pass` | `pro_pass` = the window above applies only on paywalls (`onboarding_paywall`, `paywall`): the feed card, Keep Pro chip, `GET /rewards` offers and the pass-ending push offer the pass to every free user (daily cap still applies). Added 2026-12-10. |
+| `ads_keywords` | string_list | fitness, workout, gym, sports, running, healthy eating, nutrition, mobile games | ≤ 12 | sent as AdRequest keywords on every ad request (rewarded + native) by clients that read `adTargeting`. Hints only. |
+| `ads_content_urls` | string_list | `https://www.fitcircle.ai/` | ≤ 4 https | first = AdRequest content URL, rest = neighboring content URLs. Hints only. |
 | `rewarded_pro_pass_max_per_day` | int | 1 | 0–5 | pass claims per local day |
 | `rewarded_fitzy_messages` | int | 10 | 1–100 | messages per Fitzy unlock |
 | `rewarded_fitzy_max_per_day` | int | 2 | 0–10 | Fitzy unlocks per local day |
@@ -53,7 +56,8 @@ Clients send `X-Client-Features: …,rewarded@1` (append to the existing header)
     { "offer": "fitzy_messages", "available": false, "reward": { "type": "fitzy_messages", "count": 10 },
       "title": "10 more Fitzy messages", "cta": "Watch a video", "remainingToday": 0, "reason": "daily_cap" }
   ],
-  "paywall": { "skipAllowed": false } }
+  "paywall": { "skipAllowed": false },
+  "adTargeting": { "keywords": ["fitness", "gym"], "contentUrl": "https://www.fitcircle.ai/", "neighboringContentUrls": [] } }
 ```
 Offers are computed per user from §1 + their state. `available:false` reasons: `daily_cap`, `weekly_cap`, `window_closed`, `has_pro`, `disabled`.
 
@@ -86,9 +90,14 @@ Wherever the paywall content/config is served to clients (e.g. `/api/mobile/payw
 ## 4. Home feed card `rewarded_offer@1`
 Server inserts it (only for declaring clients, free users, `rewarded_ads_enabled=1`, an offer available) **right after `header`/`campaign`, before `hydration`**. `props`:
 ```json
-{ "offer": "pro_pass", "title": "Pro free for today", "body": "Watch a short video to unlock Fitzy plans, unlimited food AI and no ads for 24 hours.",
-  "cta": "Watch video", "reward": { "type": "pro_pass", "hours": 24 } }
+{ "offer": "pro_pass", "title": "Get Pro free for today",
+  "body": "Watch one short video to unlock unlimited AI meal scans, weekly plans from Fitzy and no ads for 24 hours.",
+  "cta": "Unlock Pro free", "reward": { "type": "pro_pass", "hours": 24 },
+  "style": "celebrate", "eyebrow": "FREE PRO DAY",
+  "perks": ["Unlimited AI meal scans", "Weekly plans from Fitzy", "No ads"],
+  "note": "One short video · no purchase needed" }
 ```
+`style`, `eyebrow`, `perks`, `note` (2026-12-10) are optional and additive: only the `pro_pass` card carries them. A client that knows `style: "celebrate"` draws the celebratory Pro pass card (eyebrow, title, perk rows, filled CTA, note); any other client (and the Fitzy / shield cards) draws `title` / `body` / `cta` as before. Perks are real Pro features only.
 `dismissible: true` (dismiss = hidden until the next local day, client-side). Client hides the card if no rewarded ad is loaded. Not shown while a pass is active (the countdown chip replaces it).
 
 ## 5. Data — migration `140_reward_claims.sql` (written, NOT applied until owner OK)

@@ -287,7 +287,7 @@ describe('POST preview (draft)', () => {
   });
 
   describe('rewarded_offer@1 (iOS + Android 1.1.9)', () => {
-    const CFG = { enabled: true, proPassHours: 24, proPassWindowDays: 7, proPassMaxPerDay: 1, fitzyMessages: 10, fitzyMaxPerDay: 2, shieldMaxPerWeek: 1, requireSsv: false, skipAllowed: false, winnerProDays: 7 };
+    const CFG = { enabled: true, proPassHours: 24, proPassWindowDays: 7, proPassMaxPerDay: 1, fitzyMessages: 10, fitzyMaxPerDay: 2, shieldMaxPerWeek: 1, requireSsv: false, skipAllowed: false, winnerProDays: 7, feedOffer: 'auto' as 'auto' | 'pro_pass' };
     beforeEach(() => RewardedProService.useDeps({ config: async () => ({ ...CFG }), fitzyMetered: async () => true }));
     afterEach(() => RewardedProService.useDeps(null));
 

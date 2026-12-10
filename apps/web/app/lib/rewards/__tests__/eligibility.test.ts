@@ -25,7 +25,7 @@ const CFG: RewardedConfig = {
   shieldMaxPerWeek: 1,
   requireSsv: false,
   skipAllowed: false,
-  winnerProDays: 7,
+  winnerProDays: 7, feedOffer: 'auto',
 };
 const FACTS: OfferFacts = {
   proSource: null,
@@ -41,6 +41,17 @@ const NOW = new Date('2026-12-05T12:00:00Z');
 describe('decideOffer', () => {
   it('pro_pass: available inside the signup window with the daily cap left', () => {
     expect(decideOffer('pro_pass', CFG, FACTS)).toEqual({ offer: 'pro_pass', available: true, remaining: 1 });
+  });
+
+  it('pro_pass: rewarded_feed_offer = pro_pass lifts the window outside paywalls only', () => {
+    const all = { ...CFG, feedOffer: 'pro_pass' as const };
+    const old = { ...FACTS, daysSinceSignup: 400 };
+    for (const p of [null, undefined, 'feed_card', 'pro_pass_chip', 'fitzy_limit']) expect(decideOffer('pro_pass', all, old, p)).toMatchObject({ available: true });
+    for (const p of ['paywall', 'onboarding_paywall']) expect(decideOffer('pro_pass', all, old, p)).toMatchObject({ available: false, reason: 'window_closed' });
+    expect(decideOffer('pro_pass', CFG, old, 'feed_card')).toMatchObject({ available: false, reason: 'window_closed' });
+    // Never for subscribers / granted Pro, and the daily cap holds.
+    expect(decideOffer('pro_pass', all, { ...old, proSource: 'store' }, 'feed_card').reason).toBe('has_pro');
+    expect(decideOffer('pro_pass', all, { ...old, usedToday: { pro_pass: 1 } }, 'feed_card').reason).toBe('daily_cap');
   });
 
   it('pro_pass: window closes at window_days (days since signup >= window)', () => {
@@ -137,10 +148,14 @@ describe('wire shapes', () => {
     const all = (f: OfferFacts) => (['pro_pass', 'fitzy_messages', 'streak_shield'] as const).map((o) => decideOffer(o, CFG, f));
     expect(feedCardProps(all(FACTS), CFG, null)).toEqual({
       offer: 'pro_pass',
-      title: 'Pro free for today',
-      body: 'Watch a short video to unlock Fitzy plans, unlimited food AI and no ads for 24 hours.',
-      cta: 'Watch video',
+      title: 'Get Pro free for today',
+      body: 'Watch one short video to unlock unlimited AI meal scans, weekly plans from Fitzy and no ads for 24 hours.',
+      cta: 'Unlock Pro free',
       reward: { type: 'pro_pass', hours: 24 },
+      style: 'celebrate',
+      eyebrow: 'FREE PRO DAY',
+      perks: ['Unlimited AI meal scans', 'Weekly plans from Fitzy', 'No ads'],
+      note: 'One short video · no purchase needed',
     });
     const late = { ...FACTS, daysSinceSignup: 30 };
     expect(feedCardProps(all(late), CFG, null)?.offer).toBe('fitzy_messages');

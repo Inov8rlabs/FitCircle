@@ -43,14 +43,26 @@ export function rewardFor(offer: RewardedOffer, cfg: RewardedConfig): RewardPayl
   return { type: 'streak_shield', count: 1 };
 }
 
-export function decideOffer(offer: RewardedOffer, cfg: RewardedConfig, f: OfferFacts): OfferDecision {
+/** Placements that sell the subscription: the Pro pass there always keeps the signup window. */
+export const PAYWALL_PLACEMENTS: readonly string[] = ['onboarding_paywall', 'paywall'];
+
+/**
+ * Whether the pro_pass signup window (rewarded_pro_pass_window_days) applies at `placement`.
+ * rewarded_feed_offer = pro_pass lifts it everywhere but the paywalls (feed card, Keep Pro chip,
+ * the GET /rewards offer list, pass-ending push). null placement = not a paywall.
+ */
+export function passWindowApplies(cfg: RewardedConfig, placement: string | null | undefined): boolean {
+  return cfg.feedOffer !== 'pro_pass' || (placement != null && PAYWALL_PLACEMENTS.includes(placement));
+}
+
+export function decideOffer(offer: RewardedOffer, cfg: RewardedConfig, f: OfferFacts, placement?: string | null): OfferDecision {
   const no = (reason: UnavailableReason, remaining = 0): OfferDecision => ({ offer, available: false, reason, remaining });
   if (!cfg.enabled || !f.storeAvailable) return no('disabled');
   if (offer === 'pro_pass') {
     // A running pass can be extended ("Keep Pro"); any other Pro can't take a pass.
     if (f.proSource === 'store' || f.proSource === 'granted') return no('has_pro');
     if (cfg.proPassMaxPerDay <= 0) return no('disabled');
-    if (f.daysSinceSignup !== null && f.daysSinceSignup >= cfg.proPassWindowDays) return no('window_closed');
+    if (passWindowApplies(cfg, placement) && f.daysSinceSignup !== null && f.daysSinceSignup >= cfg.proPassWindowDays) return no('window_closed');
     const remaining = Math.max(0, cfg.proPassMaxPerDay - (f.usedToday.pro_pass ?? 0));
     return remaining > 0 ? { offer, available: true, remaining } : no('daily_cap');
   }
@@ -81,6 +93,9 @@ export function offerTitle(offer: RewardedOffer, cfg: RewardedConfig): string {
 }
 
 export const WATCH_CTA = 'Watch a video';
+
+/** What a Pro pass unlocks, for the celebratory feed card. Real Pro features only. */
+export const PRO_PASS_PERKS: string[] = ['Unlimited AI meal scans', 'Weekly plans from Fitzy', 'No ads'];
 
 export function offerView(d: OfferDecision, cfg: RewardedConfig): OfferView {
   return {
@@ -124,8 +139,8 @@ export function fitzyRewardedDetail(d: OfferDecision, cfg: RewardedConfig): Fitz
 }
 
 /**
- * The home feed card (spec §4): a pass while the window is open, else a Fitzy unlock, else a
- * shield. Null when nothing is available (or the user is Pro / on a pass: the chip replaces it).
+ * The home feed card (spec §4): a pass when available (inside the signup window, or for every
+ * free user with rewarded_feed_offer = pro_pass), else a Fitzy unlock, else a shield. Null when nothing is available (or the user is Pro / on a pass: the chip replaces it).
  */
 export function feedCardProps(decisions: OfferDecision[], cfg: RewardedConfig, proSource: OfferFacts['proSource']): RewardedCardProps | null {
   if (!cfg.enabled || proSource !== null) return null;
@@ -133,12 +148,19 @@ export function feedCardProps(decisions: OfferDecision[], cfg: RewardedConfig, p
   if (!pick) return null;
   const reward = rewardFor(pick.offer, cfg);
   if (pick.offer === 'pro_pass') {
+    const day = cfg.proPassHours === 24;
     return {
       offer: 'pro_pass',
-      title: cfg.proPassHours === 24 ? 'Pro free for today' : `Pro free for ${hoursLabel(cfg.proPassHours)}`,
-      body: `Watch a short video to unlock Fitzy plans, unlimited food AI and no ads for ${hoursLabel(cfg.proPassHours)}.`,
-      cta: 'Watch video',
+      title: day ? 'Get Pro free for today' : `Get Pro free for ${hoursLabel(cfg.proPassHours)}`,
+      // Older clients draw only title / body / cta.
+      body: `Watch one short video to unlock unlimited AI meal scans, weekly plans from Fitzy and no ads for ${hoursLabel(cfg.proPassHours)}.`,
+      cta: 'Unlock Pro free',
       reward,
+      style: 'celebrate',
+      eyebrow: day ? 'FREE PRO DAY' : 'FREE PRO PASS',
+      // Real Pro features only (food_ai_unlimited, Fitzy weekly plan by tier, ads_removed).
+      perks: PRO_PASS_PERKS,
+      note: 'One short video · no purchase needed',
     };
   }
   if (pick.offer === 'fitzy_messages') {

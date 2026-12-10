@@ -71,6 +71,8 @@ export interface RewardedConfig {
   requireSsv: boolean;
   skipAllowed: boolean;
   winnerProDays: number;
+  /** rewarded_feed_offer: 'pro_pass' = the pass for every free user outside paywalls. */
+  feedOffer: 'auto' | 'pro_pass';
 }
 
 export interface ProPassView {
@@ -94,6 +96,7 @@ export interface RewardsResponse {
   proPass: ProPassView;
   offers: OfferView[];
   paywall: { skipAllowed: boolean };
+  adTargeting: AdTargeting;
 }
 
 export interface CreateClaimResponse {
@@ -134,6 +137,25 @@ export interface RewardedCardProps {
   body: string;
   cta: string;
   reward: RewardPayload;
+  /**
+   * Optional, additive (rewarded_offer@1): clients that know the style draw the celebratory
+   * Pro pass card; older clients ignore these and draw title / body / cta.
+   */
+  style?: 'celebrate';
+  /** Small uppercase label above the title, e.g. "FREE PRO DAY". */
+  eyebrow?: string;
+  /** What the reward unlocks, 2-3 short lines (only real Pro features). */
+  perks?: string[];
+  /** One line under the button, e.g. "One short video · no purchase needed". */
+  note?: string;
+}
+
+/** Contextual ad request signals (remote config ads_keywords / ads_content_urls). Hints only. */
+export interface AdTargeting {
+  keywords: string[];
+  /** AdRequest content URL; null = none. */
+  contentUrl: string | null;
+  neighboringContentUrls: string[];
 }
 
 /** 409 REWARD_UNAVAILABLE. */
