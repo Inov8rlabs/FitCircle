@@ -53,7 +53,7 @@ export type MealCaptureCancelStage = 'consent' | 'permission' | 'camera' | 'prev
 export type MealStepVariant = 'control' | 'example_describe';
 export type MealDraftResolution = 'confirmed' | 'discarded';
 export type RewardedOffer = 'pro_pass' | 'fitzy_messages' | 'streak_shield';
-export type RewardedPlacement = 'onboarding_paywall' | 'feed_card' | 'fitzy_limit' | 'paywall' | 'pro_pass_chip' | 'workout_plan';
+export type RewardedPlacement = 'onboarding_paywall' | 'feed_card' | 'fitzy_limit' | 'paywall' | 'pro_pass_chip' | 'workout_plan' | 'food_scan_limit';
 export type WorkoutPlanSource = 'template' | 'fitzy' | 'manual' | 'history';
 export type WorkoutSessionMode = 'plan' | 'freestyle' | 'repeat';
 export type WorkoutSwapReason = 'equipment' | 'busy' | 'pain' | 'preference' | 'fitzy';
@@ -153,7 +153,7 @@ export type FitzyUpgradeTappedFeature = 'weekly_plan' | 'memory' | 'history' | '
 export type FitzyTipSharedTier = 'free' | 'pro';
 export type FitzyMemoryEditedChange = 'remove' | 'clear';
 export type PromoTappedButton = 'primary' | 'secondary';
-export type FoodScanPaywallResolvedOutcome = 'purchased' | 'manual' | 'dismissed';
+export type FoodScanPaywallResolvedOutcome = 'purchased' | 'manual' | 'dismissed' | 'rewarded';
 export type ChatPhotoViewedKind = 'meal_card' | 'user_photo';
 export type StreakSaveOfferViewedPath = 'activate' | 'paywall';
 export type StreakSaveOfferViewedEntry = 'push' | 'dashboard_card' | 'streaks_screen';
@@ -798,7 +798,7 @@ export const AnalyticsEvents = {
   securitySummary: (p: { window_minutes: number; attack_status: SecurityAttackStatus; integrity_pass: number; integrity_block: number; integrity_fail_open: number; rate_limit_hits: number; login_failures: number; signups: number; signup_blocks: number; referral_rejections: number; ai_device_limit_hits: number; nonce_replays: number }): AnalyticsEventPayload => ({ name: 'Security Summary', properties: clean(p) }),
   /** 1.1.5: the free AI scan meter was shown on the scan entry (camera / library sheet or meal preview). Free users only. Counts are allowance counters, not health data. */
   foodScanMeterViewed: (p: { mode: ScanAllowanceMode; remaining?: number; is_last?: boolean }): AnalyticsEventPayload => ({ name: 'Food Scan Meter Viewed', properties: clean(p) }),
-  /** 1.1.5: how the food_scan_limit paywall (with the captured photo) ended. */
+  /** 1.1.5: how the food_scan_limit paywall (with the captured photo) ended. rewarded (1.2.0) = a rewarded video granted a Pro pass and the meal was analysed. */
   foodScanPaywallResolved: (p: { outcome: FoodScanPaywallResolvedOutcome; mode?: ScanAllowanceMode; had_saved_entry?: boolean }): AnalyticsEventPayload => ({ name: 'Food Scan Paywall Resolved', properties: clean(p) }),
   /** 1.1.5: the Share to circles card on the meal-logged success sheet was shown. */
   mealSharePromptViewed: (p: { circle_count: number; default_on_count?: number; already_shared?: boolean }): AnalyticsEventPayload => ({ name: 'Meal Share Prompt Viewed', properties: clean(p) }),

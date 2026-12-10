@@ -286,7 +286,8 @@
       "fitzy_limit",
       "paywall",
       "pro_pass_chip",
-      "workout_plan"
+      "workout_plan",
+      "food_scan_limit"
     ],
     "workout_plan_source": [
       "template",
@@ -6035,7 +6036,7 @@
         "ios",
         "android"
       ],
-      "description": "1.1.5: how the food_scan_limit paywall (with the captured photo) ended.",
+      "description": "1.1.5: how the food_scan_limit paywall (with the captured photo) ended. rewarded (1.2.0) = a rewarded video granted a Pro pass and the meal was analysed.",
       "properties": [
         {
           "name": "outcome",
@@ -6043,7 +6044,8 @@
           "values": [
             "purchased",
             "manual",
-            "dismissed"
+            "dismissed",
+            "rewarded"
           ],
           "required": true
         },
@@ -6392,7 +6394,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": true,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall) | food_scan_limit (out of AI meal scans)."
         },
         {
           "name": "available",
@@ -6423,7 +6425,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": true,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall) | food_scan_limit (out of AI meal scans)."
         },
         {
           "name": "claim_id",
@@ -6454,7 +6456,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": true,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall) | food_scan_limit (out of AI meal scans)."
         },
         {
           "name": "claim_id",
@@ -6486,7 +6488,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": false,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall) | food_scan_limit (out of AI meal scans)."
         },
         {
           "name": "claim_id",
@@ -6535,7 +6537,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": true,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall)."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall) | food_scan_limit (out of AI meal scans)."
         },
         {
           "name": "reason",

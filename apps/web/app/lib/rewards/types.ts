@@ -17,7 +17,7 @@ export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 export type UnavailableReason = 'daily_cap' | 'weekly_cap' | 'window_closed' | 'has_pro' | 'disabled';
 
 /** Placements the clients send (spec §3.2, §6.5). Unknown values are stored as null, never rejected. */
-export const KNOWN_PLACEMENTS = ['onboarding_paywall', 'feed_card', 'fitzy_limit', 'paywall', 'pro_pass_chip', 'workout_plan'] as const;
+export const KNOWN_PLACEMENTS = ['onboarding_paywall', 'feed_card', 'fitzy_limit', 'paywall', 'pro_pass_chip', 'workout_plan', 'food_scan_limit'] as const;
 
 /** The client capability (X-Client-Features) and the home-feed card type. */
 export const REWARDED_CLIENT_FEATURE = 'rewarded@1';
