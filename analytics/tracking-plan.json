@@ -1,7 +1,7 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 39,
-  "updated": "2026-12-11",
+  "version": 40,
+  "updated": "2026-12-13",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
     "propertyNames": "snake_case. Enum values are lowercase snake_case.",
@@ -2211,6 +2211,49 @@
           "enum": "workouts_access_state",
           "required": false,
           "description": "1.2.0: workouts_access.state, to split free explorers from Pro users."
+        }
+      ]
+    },
+    {
+      "name": "Exercise Demo Mode Changed",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "1.2.0: the user switched exercise demos between the looping video and the still image, by tapping a demo or in the Workouts setting. Measures how many people turn videos off.",
+      "properties": [
+        {
+          "name": "mode",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "video",
+            "still"
+          ],
+          "description": "What the user switched TO."
+        },
+        {
+          "name": "source",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "tap",
+            "setting"
+          ],
+          "description": "tap = tapped a demo (this view only); setting = the Workouts 'Exercise videos' preference (everywhere)."
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "session",
+            "exercise_detail",
+            "pro_card",
+            "workouts_settings"
+          ],
+          "description": "Where the switch happened."
         }
       ]
     },
