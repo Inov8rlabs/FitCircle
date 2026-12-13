@@ -160,6 +160,8 @@ export async function fetchVideoAudience(
     { ...base, event: OFFER_VIEWED_EVENT, metric: 'totals', groupBy: 'placement' },
     { ...base, event: AD_FAILED_EVENT, metric: 'totals', groupBy: 'reason' },
   ];
+  // Amplitude answers 400 for an event it has never received: no failures recorded yet, not an error.
+  const MAY_NOT_EXIST = new Set([queries.length - 1]);
   const results: Array<SegmentationResult | null> = queries.map(() => null);
   const errors: string[] = [];
 
@@ -172,6 +174,10 @@ export async function fetchVideoAudience(
     try {
       const res = await doFetch(segmentationUrl(queries[i]), { headers: { Authorization: auth, Accept: 'application/json' }, signal: AbortSignal.timeout(left) });
       if (!res.ok) {
+        if (res.status === 400 && MAY_NOT_EXIST.has(i)) {
+          results[i] = { total: 0, groups: new Map<string, number>() };
+          return;
+        }
         errors.push(res.status === 429 ? 'rate limited (HTTP 429)' : `HTTP ${res.status}`);
         return;
       }

@@ -286,6 +286,20 @@ describe('GET /api/admin/ads/revenue/video', () => {
     expect(body.data.totals.earnings).toBeCloseTo(0.36);
   });
 
+  it('a failure event Amplitude has never seen (HTTP 400) reads as no failures, not a warning', async () => {
+    clearVideoAudienceCache();
+    const ok = amplitude(AMP_OK);
+    AdVideoReportService.fetch = async (url, init) =>
+      JSON.parse(new URL(url).searchParams.get('e')!).event_type === 'Rewarded Ad Failed'
+        ? { ok: false, status: 400, json: async () => ({}) }
+        : ok(url, init);
+    const d = (await get('start=2026-11-01&end=2026-11-04')).body.data;
+    expect(d.amplitude.status).toBe('ok');
+    expect(d.amplitude.error).toBeNull();
+    expect(d.failures?.total).toBe(0);
+    expect(d.notes.some((n: string) => /Amplitude/.test(n) && /missing/.test(n))).toBe(false);
+  });
+
   it('Amplitude down or slow: time-boxed, degraded, never a 500', async () => {
     AdVideoReportService.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     const down = (await get('start=2026-11-01&end=2026-11-04')).body.data;
