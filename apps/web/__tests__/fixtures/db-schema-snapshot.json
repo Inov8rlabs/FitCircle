@@ -1778,6 +1778,14 @@
     },
     {
       "columns": [
+        "user_id"
+      ],
+      "name": "workout_access_state_user_id_fkey",
+      "ref": "profiles",
+      "table": "workout_access_state"
+    },
+    {
+      "columns": [
         "exercise_id"
       ],
       "name": "workout_exercises_exercise_id_fkey",
@@ -1807,6 +1815,14 @@
       "name": "workout_exercises_swapped_from_exercise_id_fkey",
       "ref": "exercises",
       "table": "workout_exercises"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "workout_gate_events_user_id_fkey",
+      "ref": "profiles",
+      "table": "workout_gate_events"
     },
     {
       "columns": [
@@ -4226,6 +4242,12 @@
       "created_at",
       "updated_at"
     ],
+    "workout_access_state": [
+      "user_id",
+      "ended_sheet_seen_at",
+      "created_at",
+      "updated_at"
+    ],
     "workout_exercises": [
       "id",
       "exercise_log_id",
@@ -4240,6 +4262,16 @@
       "swapped_from_exercise_id",
       "ended_reason",
       "updated_at"
+    ],
+    "workout_gate_events": [
+      "id",
+      "user_id",
+      "paywall_trigger",
+      "action",
+      "access_state",
+      "platform",
+      "app_version",
+      "created_at"
     ],
     "workout_plans": [
       "id",
