@@ -280,6 +280,12 @@ export const draftPreviewBodySchema = z
     promoLayouts: z.string().max(200).optional(),
     /** promo features (`features=`, e.g. promo_style@1; default: what that version declares). */
     features: z.string().max(200).optional(),
+    /**
+     * Synthetic users only: which `workouts_teaser@1` variant the persona shows (WORKOUTS_SPEC §10.5).
+     * Default intro (a free member who never trained); plan_saved = the same member after a trial
+     * ended with a saved plan. Ignored for real users (their own state decides).
+     */
+    workoutsTeaser: z.object({ variant: z.enum(['intro', 'plan_saved']) }).strict().optional(),
     draft: z
       .object({
         /** The full proposed ruleset (flat form). */

@@ -42,6 +42,9 @@ const PENDING_RELATIONS: string[] = [
   'ai_gateway_credits',
   // 135_ga4_conversion_sends.sql (docs/GA4_SERVER_CONVERSIONS.md) — written, not applied yet.
   'ga4_conversion_sends',
+  // 144_workouts_pro_gate.sql (docs/WORKOUTS_SPEC.md §10) — written, not applied yet.
+  'workout_access_state',
+  'workout_gate_events',
 ];
 
 /**

@@ -45,6 +45,7 @@ import type {
   WorkoutSetType,
 } from '@/lib/workouts/types';
 
+import { WorkoutAccessService } from './access-service';
 import { WorkoutLibraryService, engineCatalog, toEngineExercise, toExerciseRef, type GlobalCatalog } from './library-service';
 import { focusMuscles } from './plans-build';
 import { badRequest, check, notFound } from './plans-http';
@@ -567,7 +568,19 @@ export class WorkoutTodayService {
     return this.forContext(ctx, opts);
   }
 
+  /**
+   * Today for one user. 1.2.0 Pro gate (§10.4): without `workouts_training` the kind is still
+   * computed and `locked: true` + `paywall` (`workout_start`) are added — never for `in_progress`
+   * (a running session is always resumable). `locked` is omitted when the gate is open.
+   */
   static async forContext(ctx: TrainingContext, opts: TodayOptions = {}): Promise<TodayResponse> {
+    const [res, trainingAllowed] = await Promise.all([this.compute(ctx, opts), WorkoutAccessService.allowed(ctx.userId)]);
+    if (trainingAllowed) return res;
+    if (res.kind === 'in_progress') return { ...res, locked: false };
+    return { ...res, locked: true, paywall: await WorkoutAccessService.paywall(ctx.userId, 'workout_start') };
+  }
+
+  private static async compute(ctx: TrainingContext, opts: TodayOptions = {}): Promise<TodayResponse> {
     const userId = ctx.userId;
     const now = opts.now ?? new Date();
     const today = localDateOf(now.toISOString(), ctx.timezone);

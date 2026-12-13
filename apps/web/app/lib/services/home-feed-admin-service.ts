@@ -19,6 +19,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { type AdminCaller } from '@/lib/campaigns/admin-auth';
+import { normalizeTrialDays } from '@/lib/config/trial';
 import {
   CATALOG,
   DEFAULT_ORDER,
@@ -48,17 +49,21 @@ import {
   type FlatRule,
   type RuleChange,
 } from '@/lib/home-feed/admin/ruleset';
-import { activeCampaignsCache, buildFeedContext, defaultContextLoaders, readRequestInfo, type ContextLoaders, type FeedProfile, type FeedRequestInfo } from '@/lib/home-feed/context';
+import { activeCampaignsCache, buildFeedContext, defaultContextLoaders, proFromProfile, readRequestInfo, type ContextLoaders, type FeedProfile, type FeedRequestInfo } from '@/lib/home-feed/context';
 import { HomeFeedError } from '@/lib/home-feed/http';
-import type { WorkoutTodayCardProps } from '@/lib/workouts/types';
 import { DEFAULT_SAMPLE, personaLifecycle, type PersonaSample, type ProLifecycleState } from '@/lib/pro-lifecycle';
 import { completionView } from '@/lib/profile-completion/model';
 import { PROMO_CARD_TYPE, PROMO_CARD_VERSION, PROMO_STYLE_FEATURE, PROMO_STYLE_VERSION, parsePromoClient, type PromoClientSupport } from '@/lib/promos';
+import { RemoteConfigService } from '@/lib/remote-config/service';
 import { createAdminSupabase } from '@/lib/supabase-admin';
+import { workoutsTeaserProps } from '@/lib/workouts/teaser-card';
+import { rotationMedia } from '@/lib/workouts/teaser-card-loader';
+import type { WorkoutTodayCardProps } from '@/lib/workouts/types';
 
 import { HomeFeedService, type PromoRoundData, type RuleRow } from './home-feed-service';
 import { readPublishedConfig, type PublishedConfig } from './pro-lifecycle-service';
 import { liveProFeaturesCache, type PromoLoaders } from './promo-service';
+import { RewardedProService } from './rewarded-pro-service';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -129,7 +134,8 @@ export const REWARDED_FIRST_118_IOS_BUILD = 110;
  * HomeFeedCardType.PROFILE_COMPLETION); promo_style@1 from 1.1.2
  * (build ≥ PROMO_STYLE_FIRST_112_BUILD; no build = an early 1.1.2 build without it) and
  * every 1.1.3+; rewarded_offer@1 from 1.1.9 (iOS 1.1.8 build ≥ REWARDED_FIRST_118_IOS_BUILD);
- * workout_today@1 from 1.2.0.
+ * workout_today@1 and workouts_teaser@1 from 1.2.0 (the apps may declare the teaser in
+ * X-Client-Features instead; the server accepts either, WORKOUTS_SPEC §10.5).
  * Web: its own list.
  */
 export function defaultClientDeclaration(
@@ -146,7 +152,7 @@ export function defaultClientDeclaration(
     atLeast(version, [1, 1, 9]) || (platform === 'ios' && atLeast(version, [1, 1, 8]) && build != null && build >= REWARDED_FIRST_118_IOS_BUILD);
   if (rewarded) types.push('rewarded_offer');
   // Workouts (WORKOUTS_SPEC §3.12.8): every 1.2.0+ build of both apps declares workout_today@1.
-  if (atLeast(version, [1, 2, 0])) types.push('workout_today');
+  if (atLeast(version, [1, 2, 0])) types.push('workout_today', 'workouts_teaser');
   // Server-controlled promo button styles + card surface (docs/PROMO_BUTTON_STYLE_SPEC.md).
   const promoStyle = atLeast(version, [1, 1, 3]) || (atLeast(version, [1, 1, 2]) && build != null && build >= PROMO_STYLE_FIRST_112_BUILD[platform]);
   return {
@@ -263,6 +269,8 @@ export interface ServiceOpts {
   loaders?: ContextLoaders;
   promoLoaders?: PromoLoaders;
   now?: Date;
+  /** Synthetic users: the workouts_teaser variant to show (default intro). */
+  teaserVariant?: 'intro' | 'plan_saved';
 }
 
 // ---------------------------------------------------------------------------
@@ -364,6 +372,44 @@ export function personaLoaders(base: ContextLoaders = defaultContextLoaders): Co
       import('./rewarded-pro-service').then(({ RewardedProService }) => RewardedProService.previewFeedCard(profile as Parameters<typeof RewardedProService.previewFeedCard>[0], info, now)),
     // A member on a Full Body plan with today's day due (sample data; no DB read).
     workoutToday: async () => PERSONA_WORKOUT_TODAY,
+  };
+}
+
+/** The persona's saved plan for the `plan_saved` teaser (the same sample as PERSONA_WORKOUT_TODAY). */
+export const PERSONA_TEASER_PLAN = { has_plan: true, plan_name: 'Full Body 3x', next_day_name: 'Full Body A', week_number: 2 } as const;
+/** Sample engine target for the persona (its Back Squat working weight in PERSONA_WORKOUT_TODAY). */
+export const PERSONA_TEASER_TARGET = 'Back Squat target 60 kg';
+
+/**
+ * The persona's `workouts_teaser@1` props (WORKOUTS_SPEC §10.5): live trial days, live demo media
+ * rotation (EXERCISE_MEDIA_BASE_URL; null → the muscle map) and the live rewarded config; sample
+ * plan. intro = a free member who never had a trial; plan_saved = their trial ended with a saved
+ * plan. A persona with Pro (a lifecycle persona before its end) gets no card, like production; the
+ * remote config switch `workouts_teaser_enabled` applies; the live gate row does not (preview before launch).
+ */
+export function personaTeaserLoader(variant: 'intro' | 'plan_saved', rewardedSupported: boolean): NonNullable<ContextLoaders['workoutsTeaser']> {
+  return async (profile, info, now) => {
+    if (proFromProfile(profile) === true) return null;
+    const rc = { userId: null, platform: info.platform, appVersion: info.appVersion, now };
+    const [enabled, trialDays, slugs] = await Promise.all([
+      RemoteConfigService.enumValue('workouts_teaser_enabled', rc).catch(() => 'true'),
+      RemoteConfigService.value('trial_days', rc).then(normalizeTrialDays, () => normalizeTrialDays(undefined)),
+      RemoteConfigService.listValue('workouts_teaser_media_slugs', rc).catch(() => [] as string[]),
+    ]);
+    // The remote config kill switch applies (as in production); the workouts_training gate row does
+    // not, so the card can be previewed before the gate goes live.
+    if (enabled !== 'true') return null;
+    const localDate = now.toISOString().slice(0, 10);
+    const media = await rotationMedia(PERSONA_USER_ID, localDate, slugs).catch(() => null);
+    if (variant === 'intro') {
+      return workoutsTeaserProps({ state: 'free', trialEligible: true, trialDays, plan: { has_plan: false, plan_name: null, next_day_name: null, week_number: null }, media, target: null, rewardedPassAvailable: false });
+    }
+    let passAvailable = false;
+    if (rewardedSupported) {
+      const offer = await RewardedProService.previewFeedCard(profile as Parameters<typeof RewardedProService.previewFeedCard>[0], info, now);
+      passAvailable = offer?.offer === 'pro_pass';
+    }
+    return workoutsTeaserProps({ state: 'trial_ended', trialEligible: false, trialDays, plan: { ...PERSONA_TEASER_PLAN }, media, target: PERSONA_TEASER_TARGET, rewardedPassAvailable: passAvailable });
   };
 }
 
@@ -478,14 +524,27 @@ export class HomeFeedAdminService {
     const now = opts.now ?? new Date();
     const feedEnabled = isFeedEnabled(info.platform);
     const rulesEnabled = areRulesEnabled();
+    // Persona (a free member): with the 1.2.0 Pro gate a free member gets the Workouts teaser and no
+    // workout_today card (Today is locked for them). A client declaring only workout_today still sees it.
+    const teaser = support.has('workouts_teaser');
+    const loaders =
+      subject.kind === 'persona' && subject.loaders
+        ? {
+            ...subject.loaders,
+            workoutsTeaser: personaTeaserLoader(opts.teaserVariant ?? 'intro', support.has('rewarded_offer')),
+            ...(teaser ? { workoutToday: async () => null } : {}),
+          }
+        : subject.loaders;
     // Same context flags as HomeFeedService.getFeed, so the preview matches what the client would be served.
     const ctx = await buildFeedContext(subject.profile, info, {
-      loaders: subject.loaders,
+      loaders,
       now,
       wantChat: support.has('circle_chat'),
       wantProfileCompletion: support.has('profile_completion'),
       wantWorkoutToday: support.has('workout_today'),
       wantRewarded: support.has('rewarded_offer'),
+      wantWorkoutsTeaser: teaser,
+      rewardedSupported: support.has('rewarded_offer'),
     });
     if (!feedEnabled) {
       // Kill switch: production serves the static default (no context, no rules) — so does the preview.
@@ -543,7 +602,11 @@ export class HomeFeedAdminService {
     const support = parseClientCards(cards);
     const promoClient = parsePromoClient({ cardsSupportPromo: (support.get(PROMO_CARD_TYPE) ?? 0) >= PROMO_CARD_VERSION, actions, promoLayouts, features: [features] });
 
-    const { ctx, before, after, feedEnabled, rulesEnabled } = await this.composeBoth(subject, info, support, promoClient, current.flat, afterRules, { ...opts, now });
+    const { ctx, before, after, feedEnabled, rulesEnabled } = await this.composeBoth(subject, info, support, promoClient, current.flat, afterRules, {
+      ...opts,
+      now,
+      ...(input.workoutsTeaser ? { teaserVariant: input.workoutsTeaser.variant } : {}),
+    });
 
     const keys = [...new Set([...current.flat.map((r) => r.key), ...afterRules.map((r) => r.key)])].sort();
     const beforeByKey = new Map(current.flat.map((r) => [r.key, r]));

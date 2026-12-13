@@ -47,6 +47,9 @@ import {
   type RuleRow,
 } from './resolve';
 
+/** List keys Admin Tools must not edit (security allow-lists); changed only by a reviewed SQL update. */
+const ADMIN_READ_ONLY_LIST_KEYS: ReadonlySet<string> = new Set(['integrity_bypass_user_ids', 'integrity_reviewer_emails']);
+
 export class RemoteConfigError extends Error {
   constructor(
     public readonly status: number,
@@ -326,6 +329,7 @@ export class RemoteConfigService {
     return { rules: (rules.data ?? []) as RuleRow[], defaults: (defaults.data ?? []) as DefaultRow[] };
   }
 
+
   /** GET /api/admin/remote-config */
   static async listKeys() {
     const { rules, defaults } = await this.rawRows();
@@ -336,11 +340,15 @@ export class RemoteConfigService {
         return {
           key,
           type: def.type,
-          // Int keys keep min/max; enum keys list `options`; list keys give `maxItems`.
+          // Int keys keep min/max; enum keys list `options`; list keys give `maxItems` + `itemPattern`
+          // (the anchored RegExp source every item must match; Admin Tools validates edits with it).
           min: def.type === 'int' ? def.min : null,
           max: def.type === 'int' ? def.max : null,
           ...(def.type === 'enum' ? { options: [...def.options] } : {}),
-          ...(def.type === 'string_list' ? { maxItems: def.maxItems } : {}),
+          // Integrity allow-lists stay read-only in Admin Tools (no itemPattern → the editor shows them read-only).
+          ...(def.type === 'string_list'
+            ? { maxItems: def.maxItems, itemPattern: ADMIN_READ_ONLY_LIST_KEYS.has(key) ? null : def.itemPattern }
+            : {}),
           unit: def.unit,
           description: def.description,
           codeDefault: codeDefault(key),

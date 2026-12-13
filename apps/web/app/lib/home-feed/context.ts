@@ -16,7 +16,7 @@ import { ProfileCompletionService } from '@/lib/services/profile-completion-serv
 import { VitalsService } from '@/lib/services/vitals-service';
 import { isValidTimezone } from '@/lib/streaks/streak-calculator';
 import { createAdminSupabase } from '@/lib/supabase-admin';
-import type { WorkoutTodayCardProps } from '@/lib/workouts/types';
+import type { WorkoutTodayCardProps, WorkoutsTeaserCardProps } from '@/lib/workouts/types';
 
 import { swrCache } from './cache';
 import type { AppPlatform, ChatUnreadHint, FeedContext, ProfileCompletionFeedHint } from './types';
@@ -97,6 +97,8 @@ export interface ContextLoaders {
   rewardedOffer?(profile: FeedProfile, info: FeedRequestInfo, now: Date): Promise<RewardedCardProps | null>;
   /** workout_today card props, null = no card (only called for clients that declare workout_today@1). */
   workoutToday?(profile: FeedProfile, info: FeedRequestInfo, now: Date): Promise<WorkoutTodayCardProps | null>;
+  /** workouts_teaser card props, null = no card (only called for clients that declare workouts_teaser@1). */
+  workoutsTeaser?(profile: FeedProfile, info: FeedRequestInfo, now: Date, opts: { rewardedSupported: boolean }): Promise<WorkoutsTeaserCardProps | null>;
 }
 
 /** /chats inbox → the circle_chat card hint. Pure. */
@@ -160,6 +162,14 @@ export const defaultContextLoaders: ContextLoaders = {
   // Lazy: keeps the workouts services out of the feed's import graph.
   workoutToday: (profile, info, now) =>
     import('@/lib/workouts/home-card-loader').then(({ loadWorkoutTodayCard }) => loadWorkoutTodayCard(profile.id, info.clientTimezone, now)),
+  workoutsTeaser: (profile, info, now, opts) =>
+    import('@/lib/workouts/teaser-card-loader').then(({ loadWorkoutsTeaserCard }) =>
+      loadWorkoutsTeaserCard(
+        profile,
+        { platform: info.platform, appVersion: info.appVersion, clientTimezone: info.clientTimezone, rewardedSupported: opts.rewardedSupported },
+        now
+      )
+    ),
 };
 
 // ---------------------------------------------------------------------------
@@ -267,6 +277,9 @@ export async function buildFeedContext(
     wantProfileCompletion?: boolean;
     wantRewarded?: boolean;
     wantWorkoutToday?: boolean;
+    wantWorkoutsTeaser?: boolean;
+    /** The client renders the rewarded flow (teaser "Free Pro day"). */
+    rewardedSupported?: boolean;
   } = {}
 ): Promise<FeedContext> {
   const loaders = opts.loaders ?? defaultContextLoaders;
@@ -280,7 +293,8 @@ export async function buildFeedContext(
   const completionLoader = loaders.profileCompletion;
   const rewardedLoader = loaders.rewardedOffer;
   const workoutLoader = loaders.workoutToday;
-  const [campaign, referralProgramEnabled, subscriptionsEnabled, circleCount, checkedInToday, waterMl, chatUnread, profileCompletion, rewardedOffer, workoutToday] = await Promise.all([
+  const teaserLoader = loaders.workoutsTeaser;
+  const [campaign, referralProgramEnabled, subscriptionsEnabled, circleCount, checkedInToday, waterMl, chatUnread, profileCompletion, rewardedOffer, workoutToday, workoutsTeaser] = await Promise.all([
     softly(() => loaders.campaign(profile, timezone), t),
     softly(() => loaders.referralProgramEnabled(profile), t),
     softly(() => loaders.subscriptionsEnabled(profile), t),
@@ -291,6 +305,9 @@ export async function buildFeedContext(
     opts.wantProfileCompletion && completionLoader ? softly(() => completionLoader.call(loaders, profile, now), t) : Promise.resolve(null),
     opts.wantRewarded && rewardedLoader ? softly(() => rewardedLoader.call(loaders, profile, info, now), t) : Promise.resolve(null),
     opts.wantWorkoutToday && workoutLoader ? softly(() => workoutLoader.call(loaders, profile, info, now), t) : Promise.resolve(null),
+    opts.wantWorkoutsTeaser && teaserLoader
+      ? softly(() => teaserLoader.call(loaders, profile, info, now, { rewardedSupported: opts.rewardedSupported === true }), t)
+      : Promise.resolve(null),
   ]);
 
   const isPro = proFromProfile(profile);
@@ -319,5 +336,6 @@ export async function buildFeedContext(
     ...(opts.wantProfileCompletion ? { profileCompletion } : {}),
     ...(opts.wantRewarded ? { rewardedOffer } : {}),
     ...(opts.wantWorkoutToday ? { workoutToday } : {}),
+    ...(opts.wantWorkoutsTeaser ? { workoutsTeaser } : {}),
   };
 }

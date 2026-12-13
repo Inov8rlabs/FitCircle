@@ -16,8 +16,27 @@ export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 /** Why an offer is unavailable (spec §3.1). */
 export type UnavailableReason = 'daily_cap' | 'weekly_cap' | 'window_closed' | 'has_pro' | 'disabled';
 
-/** Placements the clients send (spec §3.2, §6.5). Unknown values are stored as null, never rejected. */
-export const KNOWN_PLACEMENTS = ['onboarding_paywall', 'feed_card', 'fitzy_limit', 'paywall', 'pro_pass_chip', 'workout_plan', 'food_scan_limit'] as const;
+/**
+ * Placements the clients send (spec §3.2, §6.5). Unknown values are stored as null, never rejected.
+ * Workouts 1.2.0 (WORKOUTS_SPEC §10): `workout_start` (the start-session paywall), `workout_plan_save`
+ * (the save-your-plan paywall), `workouts_teaser` (Home feed teaser card), `workouts_trial_ended`
+ * (plan_saved teaser "Free Pro day" + ended sheet): the 403 paywall's placement equals its trigger.
+ * None of them is a PAYWALL_PLACEMENT: the feed-offer rule (rewarded_feed_offer) applies to them.
+ * Must stay a subset of the tracking plan's `rewarded_placement` enum (RewardedPlacement).
+ */
+export const KNOWN_PLACEMENTS = [
+  'onboarding_paywall',
+  'feed_card',
+  'fitzy_limit',
+  'paywall',
+  'pro_pass_chip',
+  'workout_plan',
+  'food_scan_limit',
+  'workout_start',
+  'workout_plan_save',
+  'workouts_teaser',
+  'workouts_trial_ended',
+] as const;
 
 /** The client capability (X-Client-Features) and the home-feed card type. */
 export const REWARDED_CLIENT_FEATURE = 'rewarded@1';

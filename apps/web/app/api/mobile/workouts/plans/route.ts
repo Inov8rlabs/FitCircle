@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { isPlanFromLog, planCreateSchema, plansListQuerySchema, queryObject } from '@/lib/workouts/schemas';
+import { WorkoutAccessService } from '@/lib/workouts/services/access-service';
 import { parseBody, parseQuery, workoutRoute } from '@/lib/workouts/services/plans-http';
 import { WorkoutPlanService } from '@/lib/workouts/services/plans-service';
 import { TrainingProfileService, headerTimeZone } from '@/lib/workouts/services/profile-service';
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   return workoutRoute('POST /api/mobile/workouts/plans', request, async ({ userId }) => {
+    await WorkoutAccessService.requireTraining(userId, 'workout_plan_save', { action: 'plan_create', request });
     const input = await parseBody(request, planCreateSchema);
     const ctx = await TrainingProfileService.context(userId, headerTimeZone(request.headers));
     const plan = isPlanFromLog(input)

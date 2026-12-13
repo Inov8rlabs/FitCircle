@@ -74,8 +74,18 @@ export interface FinishResult {
   streak: AutoClaimResult | null;
 }
 
+/**
+ * 1.2.0 Pro gate (docs/WORKOUTS_SPEC.md §10.4): called ONLY before a NEW session row is created
+ * (start, or an offline whole-session finish with no row yet) with the client's `startedAt`.
+ * Throws 403 PREMIUM_REQUIRED (`workout_start`) unless allowed. Updating, logging, finishing and
+ * discarding an existing session never call it.
+ */
+export type SessionCreateGate = (startedAt: string) => Promise<void>;
+
 interface FinishContext {
   timezone: string;
+  /** See SessionCreateGate (omitted by the cron auto-close: it never creates rows). */
+  gate?: SessionCreateGate;
   /** Cron auto-close (§3.14): marks summary.auto_closed. */
   autoClosed?: boolean;
   /** Streak claim options (route: in-app celebration capability). */
@@ -122,7 +132,7 @@ export class WorkoutSessionService {
     userId: string,
     clientSessionId: string,
     input: SessionStartInput,
-    ctx: { timezone: string },
+    ctx: { timezone: string; gate?: SessionCreateGate },
     sb: SupabaseClient = createAdminSupabase()
   ): Promise<{ session: Session; created: boolean }> {
     let log = await findLogByClientId(sb, userId, clientSessionId);
@@ -133,6 +143,7 @@ export class WorkoutSessionService {
     let created = false;
 
     if (!log) {
+      if (ctx.gate) await ctx.gate(input.startedAt);
       const other = await findActiveLog(sb, userId, clientSessionId);
       if (other) {
         throw new WorkoutHttpError(409, 'ACTIVE_SESSION_EXISTS', 'Another workout is in progress', {}, { session: await this.sessionOf(sb, other) });
@@ -246,6 +257,8 @@ export class WorkoutSessionService {
     const link = await this.resolvePlanDay(sb, userId, input.planDayId ?? null);
     const exerciseDate = localDateOf(input.startedAt, ctx.timezone);
     if (!log) {
+      // A session that never reached the server: creating it is a start (gated unless started while Pro).
+      if (ctx.gate) await ctx.gate(input.startedAt);
       // Offline whole-session finish: a hidden placeholder (never trips the one-in-progress index).
       const insert = await sb
         .from('exercise_logs')

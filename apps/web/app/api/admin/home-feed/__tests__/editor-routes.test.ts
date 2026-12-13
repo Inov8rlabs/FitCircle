@@ -236,15 +236,69 @@ describe('POST preview (draft)', () => {
   });
 
   describe('workout_today@1 (1.2.0+)', () => {
-    it('1.2.0 declares the card on both platforms (1.1.9 does not) and the typical persona shows it', async () => {
+    it('1.2.0 declares the card on both platforms (1.1.9 does not); a client declaring only workout_today shows it for the typical persona', async () => {
       for (const platform of ['ios', 'android'] as const) {
         expect(defaultClientDeclaration(platform, '1.1.9').cards).not.toContain('workout_today');
         expect(defaultClientDeclaration(platform, '1.2.0').cards).toContain('workout_today@1');
-        const { body } = await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform, version: '1.2.0', persona: 'typical' }))));
+        const cards = defaultClientDeclaration(platform, '1.2.0').cards.replace(',workouts_teaser@1', '');
+        const { body } = await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform, version: '1.2.0', persona: 'typical', cards }))));
         const card = body.data.after.feed.cards.find((c: any) => c.type === 'workout_today');
         expect(card?.props).toMatchObject({ kind: 'workout', day_name: 'Full Body A' });
         expect(card.props.preview).toHaveLength(3);
       }
+    });
+  });
+
+  describe('workouts_teaser@1 (1.2.0+, WORKOUTS_SPEC §10.5)', () => {
+    it('1.2.0 declares it (1.1.9 does not); the typical persona (a free member) gets the intro teaser right under progress and no workout_today', async () => {
+      for (const platform of ['ios', 'android'] as const) {
+        expect(defaultClientDeclaration(platform, '1.1.9').cards).not.toContain('workouts_teaser');
+        expect(defaultClientDeclaration(platform, '1.2.0').cards).toContain('workouts_teaser@1');
+        const { body } = await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform, version: '1.2.0', persona: 'typical' }))));
+        const order = ids(body.data.after.feed);
+        const card = body.data.after.feed.cards.find((c: any) => c.type === 'workouts_teaser');
+        expect(card).toMatchObject({ variant: 'intro', dismissible: true });
+        expect(card.props).toMatchObject({
+          variant: 'intro',
+          eyebrow: 'NEW · WORKOUTS',
+          title: 'Guided workouts are here',
+          cta_label: 'Try it free for 7 days',
+          cta_action: 'paywall',
+          paywall_trigger: 'workouts_teaser',
+          secondary_label: 'Explore',
+          secondary_action: 'open_workouts',
+          media: null, // EXERCISE_MEDIA_BASE_URL unset in tests → the app draws the muscle map
+          trial_eligible: true,
+          trial_days: 7,
+        });
+        expect(order).not.toContain('workout_today');
+        if (order.includes('progress')) expect(order.indexOf('workouts_teaser')).toBe(order.indexOf('progress') + 1);
+      }
+    });
+
+    it('body workoutsTeaser.variant = plan_saved shows the saved-plan variant with the sample plan', async () => {
+      const { status, body } = await json(
+        await previewPost(req('/api/admin/home-feed/preview', tools({ platform: 'ios', version: '1.2.0', persona: 'typical', workoutsTeaser: { variant: 'plan_saved' } })))
+      );
+      expect(status).toBe(200);
+      const card = body.data.after.feed.cards.find((c: any) => c.type === 'workouts_teaser');
+      expect(card).toMatchObject({ variant: 'plan_saved' });
+      expect(card.props).toMatchObject({
+        variant: 'plan_saved',
+        eyebrow: 'YOUR PLAN IS SAVED',
+        title: 'Week 2 of Full Body 3x is ready',
+        body: 'Next up: Full Body A. Back Squat target 60 kg.',
+        cta_label: 'Keep training',
+        paywall_trigger: 'workouts_trial_ended',
+        access_state: 'trial_ended',
+        trial_eligible: false,
+      });
+      expect(['Free Pro day', null]).toContain(card.props.secondary_label);
+    });
+
+    it('rejects an unknown variant (strict body)', async () => {
+      const { status } = await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform: 'ios', version: '1.2.0', persona: 'typical', workoutsTeaser: { variant: 'nope' } }))));
+      expect(status).toBe(400);
     });
   });
 

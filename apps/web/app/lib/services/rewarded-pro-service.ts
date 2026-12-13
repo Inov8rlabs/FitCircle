@@ -275,6 +275,20 @@ export class RewardedProService {
     return { rewardedOption: rewardedOption(pass, s.cfg), skipAllowed: skipAllowed(s.cfg, pass.available) };
   }
 
+  /**
+   * Can this user watch for a Pro pass right now at `placement`? (Workouts teaser `plan_saved`
+   * "Free Pro day", WORKOUTS_SPEC §10.5.) Never throws: any failure → false (hide the option).
+   */
+  static async passAvailable(userId: string, ctx: RewardRequestContext, placement: string | null = null): Promise<boolean> {
+    try {
+      const s = await this.load(userId, ctx, { wantShield: false });
+      return decideOffer('pro_pass', s.cfg, s.facts, placement).available;
+    } catch (err: any) {
+      console.warn('[rewards] passAvailable failed:', err?.message ?? err);
+      return false;
+    }
+  }
+
   /** Fitzy UPGRADE_REQUIRED `details.rewarded` (spec §3.6), null when unavailable. Never throws. */
   static async fitzyDetail(userId: string, ctx: RewardRequestContext): Promise<FitzyRewardedDetail | null> {
     try {

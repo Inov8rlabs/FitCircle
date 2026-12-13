@@ -7,6 +7,7 @@
 import { z } from 'zod';
 
 import type { FitzyAllowance, FoodScanAllowance } from '../usage/allowance';
+import type { WorkoutsAccess } from '../workouts/types';
 
 // ============================================================================
 // Sources & feature keys
@@ -47,15 +48,17 @@ export const PRO_FEATURE_KEYS = [
 export type ProFeatureKey = (typeof PRO_FEATURE_KEYS)[number];
 
 /**
- * Workouts Pro gates (docs/WORKOUTS_SPEC.md §10.1), seeded `premium` by migration 142. Kept in
- * sync with `WORKOUT_FEATURE_KEYS` in lib/workouts/types.ts (asserted by the workouts
- * integration test); listed here so GET /api/mobile/entitlements always carries them (§3.12.7).
+ * Workouts Pro gates (docs/WORKOUTS_SPEC.md §10.1), seeded `premium` by migration 142
+ * (`workouts_training`, the 1.2.0 start/save gate: migration 144). Kept in sync with
+ * `WORKOUT_FEATURE_KEYS` in lib/workouts/types.ts (asserted by the workouts integration test);
+ * listed here so GET /api/mobile/entitlements always carries them (§3.12.7).
  */
 export const WORKOUT_PRO_FEATURE_KEYS = [
   'workouts_ai_plans',
   'workouts_unlimited_plans',
   'workouts_progression',
   'workouts_analytics',
+  'workouts_training',
 ] as const;
 
 export const ALL_FEATURE_KEYS = [...BODY_COMP_FEATURE_KEYS, ...PRO_FEATURE_KEYS, ...WORKOUT_PRO_FEATURE_KEYS] as const;
@@ -138,6 +141,11 @@ export interface EntitlementsResponse {
   clientConfig?: { mealSharePrompt: boolean; streakSaveOffer: boolean };
   /** Rewarded Pro pass (docs/REWARDED_PRO_SPEC.md §3.5): the countdown chip. Always present; {active:false} otherwise. */
   proPass?: { active: boolean; expiresAt?: string };
+  /**
+   * Workouts 1.2.0 Pro gate (docs/WORKOUTS_SPEC.md §10.4). snake_case like every Workouts payload
+   * (names fixed by WORKOUTS_PRO_GATE_CONTRACT §2). Omitted only when the lookup failed.
+   */
+  workouts_access?: WorkoutsAccess;
 }
 
 // ============================================================================

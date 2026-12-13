@@ -109,6 +109,23 @@ function localMinutes(now: Date, timezone: string): number {
   return (get('hour') % 24) * 60 + get('minute');
 }
 
+/**
+ * Workouts 1.2.0 (docs/WORKOUTS_SPEC.md §10.6): the saved workout plan's name, so the reminder can
+ * say what the trial keeps — only while the `workouts_training` gate is live (with an open gate the
+ * plan is not at stake). Never throws; null = say nothing about workouts.
+ */
+async function savedPlanName(userId: string, now: Date, tz: string): Promise<string | null> {
+  try {
+    const { WorkoutAccessService } = await import('../workouts/services/access-service');
+    if (!(await WorkoutAccessService.gateLive())) return null;
+    const { localDateOf } = await import('../workouts/engine');
+    const plan = await WorkoutAccessService.planSnapshot(userId, localDateOf(now.toISOString(), tz));
+    return plan.has_plan ? plan.plan_name : null;
+  } catch {
+    return null;
+  }
+}
+
 export class TrialReminderService {
   static async run(opts: { now?: Date; userId?: string } = {}): Promise<TrialReminderRunSummary> {
     const now = opts.now ?? new Date();
@@ -159,10 +176,12 @@ export class TrialReminderService {
     if (!decision.send) return decision.skip;
 
     const phrase = endsPhrase(new Date(c.trial_ends_at), now, tz); // 'tomorrow' | 'on Friday' in the user's zone
+    const planName = await savedPlanName(c.id, now, tz);
     const res = await NotificationOrchestrator.send(c.id, 'trial_ending_reminder', {
       dedupeKey: trialReminderDedupeKey(c.id, c.trial_ends_at),
       trialEndsAt: c.trial_ends_at,
       endsPhrase: phrase,
+      ...(planName ? { planName } : {}),
     });
     // The orchestrator loaded the audience (incl. mock attribution) for this user.
     const testReason = UserAudienceService.cachedTestReason(c.id) ?? testAccountReason({ email: c.email, isAdmin: c.is_admin, metadata: c.metadata });

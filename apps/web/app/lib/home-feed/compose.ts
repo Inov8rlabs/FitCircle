@@ -28,6 +28,8 @@ export interface ComposeInput {
   promos?: readonly Candidate[];
   /** Legacy card types replaced by promos for this client (suppressed). */
   replacedTypes?: ReadonlySet<CardType>;
+  /** Card types a promo outranks (type → reason, e.g. workouts_teaser → superseded_by_lifecycle; suppressed). */
+  supersededTypes?: ReadonlyMap<CardType, string>;
   /** The client declared promo@1 → promo guardrails G7–G9 apply. */
   promoV1?: boolean;
   /** Admin preview: also report the ranker's order before guardrails (trace.ranked). */
@@ -38,6 +40,8 @@ export interface ComposeTrace {
   ranker: string;
   appliedRules: string[];
   suppressed: string[];
+  /** Why each suppressed card is out (id → hint reason, `replaced`, `superseded_by_<type>`). */
+  suppressedReasons: Record<string, string>;
   guardrailAdjustments: string[];
   /** Promo engine outcomes (key → selected / skip reason), when promos ran. */
   promos?: Array<{ key: string; outcome: string; creativeId?: string }>;
@@ -63,7 +67,7 @@ export function toFeedCard(c: ScoredCard): FeedCard {
 export function composeFeed(input: ComposeInput): ComposeResult {
   const { support, ctx } = input;
   const now = input.now ?? new Date();
-  const candidates = buildCandidates(ctx, support, ctx === null ? {} : { replaced: input.replacedTypes, promos: input.promos });
+  const candidates = buildCandidates(ctx, support, ctx === null ? {} : { replaced: input.replacedTypes, superseded: input.supersededTypes, promos: input.promos });
   const ranker: Ranker = ctx === null ? new DefaultRanker() : input.ranker ?? new RulesRanker(input.rules ?? [], { includeDisabled: input.includeDisabledRules });
 
   const ranked = ranker.rank({ candidates, ctx, support });
@@ -93,6 +97,7 @@ export function composeFeed(input: ComposeInput): ComposeResult {
       ranker: ranker.name,
       appliedRules: ranked.appliedRules,
       suppressed: candidates.suppressed.map((c) => c.id),
+      suppressedReasons: candidates.reasons ?? {},
       guardrailAdjustments: guarded.adjustments,
       droppedUnsupported,
       ...(input.traceRanked ? { ranked: renderable.map((c) => c.id) } : {}),

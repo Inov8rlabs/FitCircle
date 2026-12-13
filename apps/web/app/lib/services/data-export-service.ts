@@ -159,6 +159,9 @@ export const EXPORT_TABLES: readonly ExportTableSpec[] = [
   }),
   t('fitzy_training_proposals', 'user_id', { order: 'created_at', optional: true }),
   t('workout_weekly_recaps', 'user_id', { order: 'week_of', optional: true }),
+  // Migration 144 (Workouts Pro gate): the trial-ended sheet acknowledgement and the gate 403s; optional until applied.
+  t('workout_access_state', 'user_id', { order: 'user_id', optional: true }),
+  t('workout_gate_events', 'user_id', { order: 'created_at', optional: true }),
   t('progress_entries'),
 
   // --- Streaks, goals, achievements ----------------------------------------

@@ -6,6 +6,9 @@
  * door) at most once per 7 days after a dismissal. Kill switches: `HOME_FEED_WORKOUT_CARD=false`
  * and `WORKOUTS_ENABLED=false`. Numbers in `target_text` are the prescription's own (engine or
  * plan rows, display-rounded by the engine), never invented.
+ *
+ * 1.2.0 Pro gate (§10.4): a `locked` Today (no `workouts_training`) shows no card, except a live
+ * `in_progress` session (resume is never gated); non-Pro users get `workouts_teaser@1` instead.
  */
 import { HOME_FEED_WORKOUT_CARD_ENV, type Prescription, type TodayResponse, type WorkoutTodayCardProps } from '@/lib/workouts/types';
 
@@ -39,6 +42,7 @@ function formatWeight(w: number): string {
 /** Today → card props, or null when the card must not show. */
 export function workoutTodayCardProps(today: TodayResponse, opts: { noPlanSnoozed: boolean }): WorkoutTodayCardProps | null {
   if (!CARD_KINDS.has(today.kind)) return null;
+  if (today.locked === true && today.kind !== 'in_progress') return null;
   if (today.kind === 'no_plan' && opts.noPlanSnoozed) return null;
   const kind = today.kind as WorkoutTodayCardProps['kind'];
   if (kind === 'in_progress') {

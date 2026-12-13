@@ -103,6 +103,17 @@ export const CATALOG: Readonly<Record<string, CatalogEntry>> = Object.freeze({
    * Kill switch HOME_FEED_WORKOUT_CARD=false.
    */
   workout_today: entry('workout_today', 'utility', true),
+  /**
+   * Workouts teaser (docs/WORKOUTS_SPEC.md §10.5, 1.2.0 Pro gate). Only for clients that declare
+   * workouts_teaser@1 (cards= or X-Client-Features), non-Pro users (workouts_access.state free /
+   * trial_ended / pass_ended / lapsed) while the workouts_training gate is closed; variants
+   * `intro` | `plan_saved` (card.variant + props.variant). Dismiss = hidden for
+   * workouts_teaser_cooldown_days (7). Kill switch: remote config workouts_teaser_enabled.
+   * Placed right under `progress` via EXTRA_CARDS. Utility kind like rewarded_offer: a product
+   * door, kept out of the promo density caps (G2/G3/G7/G8) so it is not silently dropped
+   * behind pro_upsell / referral / campaign.
+   */
+  workouts_teaser: entry('workouts_teaser', 'utility', true),
 });
 
 /**
@@ -114,6 +125,7 @@ export const EXTRA_CARDS: ReadonlyArray<{ type: CardType; after: CardType }> = [
   { type: 'profile_completion', after: 'vitals' },
   { type: 'rewarded_offer', after: 'campaign' },
   { type: 'workout_today', after: 'campaign' },
+  { type: 'workouts_teaser', after: 'progress' },
 ];
 
 /**

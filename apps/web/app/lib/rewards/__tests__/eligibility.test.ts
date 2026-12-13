@@ -1,4 +1,7 @@
 /** Rewarded offer eligibility, copy and profile Pro state (docs/REWARDED_PRO_SPEC.md §1, §3, §4). Pure. */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -10,10 +13,11 @@ import {
   offerView,
   rewardedOption,
   skipAllowed,
+  PAYWALL_PLACEMENTS,
   type OfferFacts,
 } from '../eligibility';
 import { effectiveTier, hasStoreOrTrial, proPassOf, proSourceOf, rewardProExpired } from '../pro-state';
-import type { RewardedConfig } from '../types';
+import { KNOWN_PLACEMENTS, normalizePlacement, type RewardedConfig } from '../types';
 
 const CFG: RewardedConfig = {
   enabled: true,
@@ -221,5 +225,17 @@ describe('pro-state', () => {
     expect(proSourceOf(comp, NOW)).toBe('granted');
     expect(effectiveTier({ subscription_tier: 'free' }, NOW)).toBe('free');
     expect(effectiveTier(null, NOW)).toBe('free');
+  });
+});
+
+describe('placements (tracking plan rewarded_placement)', () => {
+  it('every known placement is in the tracking plan enum, incl. the Workouts 1.2.0 paywall triggers', () => {
+    const plan = JSON.parse(readFileSync(join(__dirname, '../../../../../../analytics/tracking-plan.json'), 'utf8')) as { enums: Record<string, string[]> };
+    const tracked = new Set(plan.enums.rewarded_placement);
+    for (const p of KNOWN_PLACEMENTS) expect(tracked.has(p)).toBe(true);
+    for (const p of ['workout_start', 'workout_plan_save', 'workouts_teaser', 'workouts_trial_ended']) expect(KNOWN_PLACEMENTS).toContain(p);
+    expect(normalizePlacement(' Workout_Plan_Save ')).toBe('workout_plan_save');
+    // Not paywall placements: the feed-offer rule applies (REWARDED_PRO_SPEC §3.2).
+    expect(PAYWALL_PLACEMENTS).not.toContain('workout_plan_save');
   });
 });

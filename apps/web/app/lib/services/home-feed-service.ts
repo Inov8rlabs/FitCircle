@@ -10,6 +10,8 @@ import { z } from 'zod';
 import {
   CATALOG,
   DEFAULT_ORDER,
+  LIFECYCLE_SUPERSEDED_CARD_TYPES,
+  TEASER_SUPERSEDED_PROMO_KEYS,
   areRulesEnabled,
   composeFeed,
   isFeedEnabled,
@@ -255,6 +257,8 @@ export class HomeFeedService {
       now?: Date;
       record?: boolean;
       timing?: FeedTiming;
+      /** The client renders the rewarded flow (rewarded@1 in X-Client-Features). Default: it declares rewarded_offer. */
+      rewardedSupported?: boolean;
     } = {}
   ): Promise<HomeFeedResponse> {
     const now = opts.now ?? new Date();
@@ -273,6 +277,8 @@ export class HomeFeedService {
         wantProfileCompletion: support.has('profile_completion'),
         wantRewarded: support.has('rewarded_offer'),
         wantWorkoutToday: support.has('workout_today'),
+        wantWorkoutsTeaser: support.has('workouts_teaser'),
+        rewardedSupported: opts.rewardedSupported ?? support.has('rewarded_offer'),
       }),
       areRulesEnabled() ? softly(() => this.loadRules(), RULES_LOAD_TIMEOUT_MS) : Promise.resolve([] as FeedRule[]),
       promoRound,
@@ -337,7 +343,10 @@ export class HomeFeedService {
     ctx: FeedContext,
     client: PromoClientSupport,
     data: PromoRoundData | null
-  ): { compose: { promos?: ReturnType<typeof selectPromos>['candidates']; replacedTypes?: Set<string>; promoV1: boolean }; trace: PromoTraceEntry[] | null } {
+  ): {
+    compose: { promos?: ReturnType<typeof selectPromos>['candidates']; replacedTypes?: Set<string>; supersededTypes?: Map<string, string>; promoV1: boolean };
+    trace: PromoTraceEntry[] | null;
+  } {
     const cfg = promosConfig();
     const promoV1 = client.promoCard;
     if (!cfg.enabled || !client.promoCard || !data) return { compose: { promoV1 }, trace: null };
@@ -364,6 +373,15 @@ export class HomeFeedService {
     });
     let { candidates } = selected;
     const { trace } = selected;
+    // One upsell at a time, by priority (WORKOUTS_SPEC §10.5, owner 2026-12-11): Pro lifecycle card >
+    // workouts_teaser > fitzy_recommendations > pro_value / pro_upsell. rewarded_offer is never superseded.
+    const lifecycleShown = candidates.some((c) => LIFECYCLE_PROMO_KEY_SET.has(c.promoKey));
+    // The Workouts teaser (unless a lifecycle card outranks it) beats the evergreen promo upsells; applied
+    // before the Fitzy-vs-pro_value exclusion so the trace names the card that actually won.
+    if (ctx.workoutsTeaser && !lifecycleShown) {
+      candidates = candidates.filter((c) => !TEASER_SUPERSEDED_PROMO_KEYS.has(c.promoKey));
+      for (const t of trace) if (TEASER_SUPERSEDED_PROMO_KEYS.has(t.key) && t.outcome === 'selected') t.outcome = 'superseded_by_workouts_teaser';
+    }
     // One paywall card at a time (TRIAL_FIRST_SPEC §3): the personalized Fitzy teaser beats pro_value.
     for (const { winner, loser } of PROMO_EXCLUSIONS) {
       if (!candidates.some((c) => c.promoKey === winner)) continue;
@@ -372,13 +390,15 @@ export class HomeFeedService {
     }
     // pro_value replaces the legacy pro_upsell card for promo@1 clients (while pro_value is live).
     const replacedTypes = new Set<string>(isPromoLive('pro_value', cfg) ? ['pro_upsell'] : []);
-    // A Pro lifecycle card is THE paywall card while it shows: the evergreen upsells step aside.
-    if (candidates.some((c) => LIFECYCLE_PROMO_KEY_SET.has(c.promoKey))) {
+    const supersededTypes = new Map<string, string>();
+    // A Pro lifecycle card is THE paywall card while it shows: the evergreen upsells and the Workouts teaser step aside.
+    if (lifecycleShown) {
       candidates = candidates.filter((c) => !SUPERSEDED_PROMO_KEYS.has(c.promoKey));
       for (const t of trace) if (SUPERSEDED_PROMO_KEYS.has(t.key) && t.outcome === 'selected') t.outcome = 'superseded_by_pro_lifecycle';
       for (const type of SUPERSEDED_CARD_TYPES) replacedTypes.add(type);
+      for (const type of LIFECYCLE_SUPERSEDED_CARD_TYPES) supersededTypes.set(type, 'superseded_by_lifecycle');
     }
-    return { compose: { promos: candidates, replacedTypes, promoV1 }, trace };
+    return { compose: { promos: candidates, replacedTypes, supersededTypes, promoV1 }, trace };
   }
 
   static async recordDecision(userId: string, info: FeedRequestInfo, ctx: FeedContext | null, result: ComposeResult, timing: FeedTiming = {}): Promise<void> {
@@ -512,6 +532,8 @@ export class HomeFeedService {
       wantChat: support.has('circle_chat'),
       wantProfileCompletion: support.has('profile_completion'),
       wantWorkoutToday: support.has('workout_today'),
+      wantWorkoutsTeaser: support.has('workouts_teaser'),
+      rewardedSupported: support.has('rewarded_offer'),
     });
     const rules = areRulesEnabled() ? await this.loadRules({ includeDisabled, fresh: true }) : [];
     // promo@1 preview: pass cards=…,promo@1&actions=…&promoLayouts=… like a client would.

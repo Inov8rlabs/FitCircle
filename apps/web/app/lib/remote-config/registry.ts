@@ -401,6 +401,31 @@ export const REMOTE_CONFIG_REGISTRY = {
     unit: 'saved plans',
     description: 'Saved (non-archived) workout plans a free user may keep (docs/WORKOUTS_SPEC.md §10.1). Pro (workouts_unlimited_plans) is unlimited.',
   },
+  workouts_teaser_enabled: {
+    type: 'enum',
+    default: 'true',
+    options: ['true', 'false'],
+    unit: 'boolean',
+    description:
+      'Kill switch of the Home feed Workouts teaser card (workouts_teaser@1, docs/WORKOUTS_SPEC.md §10.5). false = the card is never served; the Workouts Pro gate itself is unaffected.',
+  },
+  workouts_teaser_cooldown_days: {
+    type: 'int',
+    default: 7,
+    min: 0,
+    max: 60,
+    unit: 'days',
+    description: 'Days the Workouts teaser card stays hidden after the user dismisses it (0 = it comes back on the next feed load).',
+  },
+  workouts_teaser_media_slugs: {
+    type: 'string_list',
+    default: ['goblet-squat', 'barbell-front-squat', 'dumbbell-bench-press', 'romanian-deadlift'],
+    maxItems: 10,
+    itemPattern: '^[a-z0-9][a-z0-9-]{1,79}$',
+    unit: 'exercise slugs',
+    description:
+      'Library exercises whose licensed demo the Workouts teaser (intro) rotates through, one per user per day. Slugs without media are skipped; no media at all (or media env unset) = the app shows the muscle map.',
+  },
 } as const satisfies Record<string, RemoteConfigKeyDef>;
 
 /**

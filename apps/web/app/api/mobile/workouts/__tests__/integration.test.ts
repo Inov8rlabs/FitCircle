@@ -99,17 +99,19 @@ describe('endpoint inventory (§3)', () => {
     expect(byPath.get('/api/cron/workouts/sessions')).toBe('12 * * * *');
     expect(byPath.get('/api/cron/workouts/reminders')).toBe('*/15 * * * *');
     expect(byPath.get('/api/cron/workouts/weekly')).toBe('40 * * * *');
+    expect(byPath.get('/api/cron/workouts/trial-ended')).toBe('22 * * * *');
   });
 });
 
 describe('Pro gates (§10.1, §3.12.7)', () => {
-  it('GET /entitlements always lists the four workout keys', () => {
+  it('GET /entitlements always lists every workout key', () => {
     expect([...WORKOUT_PRO_FEATURE_KEYS]).toEqual([...WORKOUT_FEATURE_KEYS]);
     for (const key of WORKOUT_FEATURE_KEYS) expect(ALL_FEATURE_KEYS).toContain(key);
   });
 
-  it('migration 142 seeds every workout key as premium', () => {
-    const sql = readFileSync(join(ROOT, '..', '..', '..', '..', 'supabase', 'migrations', '142_workouts.sql'), 'utf8');
+  it('migrations 142 + 144 seed every workout key as premium', () => {
+    const dir = join(ROOT, '..', '..', '..', '..', 'supabase', 'migrations');
+    const sql = ['142_workouts.sql', '144_workouts_pro_gate.sql'].map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
     for (const key of WORKOUT_FEATURE_KEYS) expect(sql).toContain(`('${key}', 'premium')`);
   });
 });

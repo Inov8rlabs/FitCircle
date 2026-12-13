@@ -15,6 +15,7 @@ import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
 import { reportRouteError } from '@/lib/api/route-errors';
+import { DEFAULT_TRIAL_DAYS, normalizeTrialDays } from '@/lib/config/trial';
 import { zodDetails } from '@/lib/workouts/schemas';
 import {
   SCHEMA_PENDING_DETAIL,
@@ -22,8 +23,13 @@ import {
   WORKOUT_PAYWALL_BULLETS,
   WORKOUT_PAYWALL_CTA,
   WORKOUT_PAYWALL_HEADLINES,
+  WORKOUT_TRAINING_CTA_SUBSCRIBE,
+  WORKOUT_TRAINING_PAYWALL_BULLETS,
+  WORKOUT_TRAINING_TRIGGERS,
+  workoutTrainingTrialCta,
   type WorkoutPaywall,
   type WorkoutPaywallTrigger,
+  type WorkoutTrainingTrigger,
 } from '@/lib/workouts/types';
 
 // ============================================================================
@@ -48,8 +54,29 @@ export const notFound = (message = 'Not found', code = 'NOT_FOUND') => new Worko
 export const badRequest = (message: string, details: Record<string, unknown> = {}) =>
   new WorkoutHttpError(400, 'VALIDATION_ERROR', message, details);
 
-/** §10.3 paywall payload. */
-export function workoutPaywall(trigger: WorkoutPaywallTrigger): WorkoutPaywall {
+export const isTrainingTrigger = (t: WorkoutPaywallTrigger): t is WorkoutTrainingTrigger =>
+  (WORKOUT_TRAINING_TRIGGERS as readonly string[]).includes(t);
+
+/**
+ * §10.3 paywall payload. The pre-1.2.0 triggers keep their copy (old clients). `workout_start` /
+ * `workout_plan_save` (§10.4) get the training bullets and a trial-aware cta: "Start {trial_days}-day
+ * free trial" when `trialEligible`, else "Subscribe" (`trialDays` = remote config `trial_days`, resolved
+ * by the caller; never hard-coded), plus additive `trial_eligible` / `trial_days`. Without `trial`
+ * the training triggers fall back to the non-trial cta (never promise a trial we can't vouch for).
+ */
+export function workoutPaywall(trigger: WorkoutPaywallTrigger, trial?: { trialEligible: boolean; trialDays: number }): WorkoutPaywall {
+  if (isTrainingTrigger(trigger)) {
+    const eligible = trial?.trialEligible === true;
+    const days = normalizeTrialDays(trial?.trialDays ?? DEFAULT_TRIAL_DAYS);
+    return {
+      trigger,
+      headline: WORKOUT_PAYWALL_HEADLINES[trigger],
+      bullets: [...WORKOUT_TRAINING_PAYWALL_BULLETS],
+      cta: eligible ? workoutTrainingTrialCta(days) : WORKOUT_TRAINING_CTA_SUBSCRIBE,
+      trial_eligible: eligible,
+      trial_days: days,
+    };
+  }
   return {
     trigger,
     headline: WORKOUT_PAYWALL_HEADLINES[trigger],

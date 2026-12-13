@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let db: FakeSupabase;
 const requireMobileAuth = vi.fn();
-const pro = { workouts_unlimited_plans: false, workouts_progression: false, workouts_analytics: false };
+const pro = { workouts_unlimited_plans: false, workouts_progression: false, workouts_analytics: false, workouts_training: true };
 
 vi.mock('@/lib/supabase-admin', () => ({ createAdminSupabase: () => db }));
 vi.mock('@/lib/middleware/mobile-auth', () => ({ requireMobileAuth: (...a: unknown[]) => requireMobileAuth(...a) }));
@@ -53,6 +53,7 @@ beforeEach(() => {
   requireMobileAuth.mockResolvedValue({ id: USER });
   pro.workouts_progression = false;
   pro.workouts_analytics = false;
+  pro.workouts_training = true;
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -277,5 +278,34 @@ describe('POST /today/skip and /today/swap', () => {
 
   it('skip without an active plan → 404', async () => {
     expect((await skipToday(req('/today/skip', 'POST'))).status).toBe(404);
+  });
+});
+
+describe('1.2.0 Pro gate (§10.4): Today for a member without workouts_training', () => {
+  it('workout → locked + the trial-aware workout_start paywall; the plan is still shown', async () => {
+    const plan = await startTemplate();
+    pro.workouts_training = false;
+    Object.assign(db.getRows('profiles')[0], { subscription_tier: 'free', subscription_platform: null, trial_started_at: null });
+    const { status, body } = await today();
+    expect(status).toBe(200);
+    expect(body.data).toMatchObject({ kind: 'workout', locked: true, plan: { id: plan.id }, day: { name: 'Full Body A' } });
+    expect(body.data.paywall).toMatchObject({ trigger: 'workout_start', headline: 'Start training with Pro', cta: 'Start 3-day free trial', trial_eligible: true, trial_days: 3 });
+  });
+
+  it('in_progress is never locked (a session started while Pro can be finished)', async () => {
+    const plan = await startTemplate();
+    seedSession(db, { logId: uuidFor('live2'), date: '2026-12-07', exerciseSlug: 'barbell-back-squat', sets: [], status: 'in_progress', planId: plan.id, planDayId: plan.days[0].id });
+    pro.workouts_training = false;
+    const { body } = await today();
+    expect(body.data).toMatchObject({ kind: 'in_progress', locked: false });
+    expect(body.data).not.toHaveProperty('paywall');
+  });
+
+  it('gate open (Pro / trial / pass / no gate row): no locked field, no paywall (old shape)', async () => {
+    await startTemplate();
+    const { body } = await today();
+    expect(body.data.kind).toBe('workout');
+    expect(body.data).not.toHaveProperty('locked');
+    expect(body.data).not.toHaveProperty('paywall');
   });
 });

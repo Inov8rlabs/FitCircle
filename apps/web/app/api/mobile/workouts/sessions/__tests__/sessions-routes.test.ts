@@ -96,7 +96,8 @@ describe('session routes', () => {
     start.mockResolvedValue({ session: { id: 'log-1' }, created: true });
     const res = await startRoute(req({ mode: 'plan', startedAt: '2026-12-07T18:00:00Z', timezone: 'Europe/Berlin' }, 'PUT'), params);
     expect(res.status).toBe(201);
-    expect(start.mock.calls[0][3]).toEqual({ timezone: 'Europe/Berlin' });
+    expect(start.mock.calls[0][3]).toMatchObject({ timezone: 'Europe/Berlin' });
+    expect(typeof start.mock.calls[0][3].gate).toBe('function'); // the workouts_training gate for NEW rows (§10.4)
     const body = await res.json();
     expect(body).toMatchObject({ success: true, data: { session: { id: 'log-1' } }, error: null });
     expect(typeof body.meta.requestTime).toBe('number');

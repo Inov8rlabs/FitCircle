@@ -8,6 +8,7 @@ import { DEFERRED_REASON, isDeferrable, planDeferral } from '../notifications/qu
 import { localClockIn, resolveNotificationTimezone } from '../notifications/user-timezone';
 import { createAdminSupabase } from '../supabase-admin';
 import { stripEmoji } from '../text/strip-emoji';
+import { TRIAL_ENDED_TITLE, trialEndedBodyCopy } from '../workouts/trial-ended-copy';
 
 import { ChatInboxService } from './chat-inbox-service';
 import {
@@ -224,7 +225,10 @@ export type NotificationType =
   | 'first_meal_nudge'
   // Workouts (docs/WORKOUTS_SPEC.md §11.7; WorkoutReminderService). Only to devices declaring workouts@1.
   | 'workout_reminder'
-  | 'workout_recap';
+  | 'workout_recap'
+  // Workouts 1.2.0 Pro gate (docs/WORKOUTS_SPEC.md §10.6; WorkoutTrialEndedPushService): the day after a
+  // trial / Pro pass ends, users with a saved plan. Only to devices declaring workouts@1.
+  | 'workouts_trial_ended';
 
 interface NotificationContent {
   title: string;
@@ -349,6 +353,8 @@ export const TYPE_SCREEN_MAP: Record<NotificationType, NotificationScreen> = {
   // The Exercise tab is the Workouts tab (§11.1); data.deepLink carries workouts/today | workouts/recap.
   workout_reminder: 'exercise_log',
   workout_recap: 'exercise_log',
+  // data.deepLink = fitcircle://workouts (the Workouts tab, locked state + "Keep training").
+  workouts_trial_ended: 'exercise_log',
 };
 
 /** Coach pushes: Android "Coach" channel (FCM falls back to the default channel on older builds). */
@@ -379,6 +385,7 @@ const ROUTE_OVERRIDE_TYPES: Partial<Record<NotificationType, ReadonlySet<string>
 export const REQUIRED_CLIENT_FEATURE: Partial<Record<NotificationType, string>> = {
   workout_reminder: 'workouts@1',
   workout_recap: 'workouts@1',
+  workouts_trial_ended: 'workouts@1',
 };
 
 /** Extra string data keys forwarded for these types (all values stringified; absent keys omitted). */
@@ -388,6 +395,7 @@ const STREAK_PUSH_DATA_KEYS: Partial<Record<NotificationType, readonly string[]>
   milestone_achieved: ['milestone'],
   workout_reminder: ['planDayId', 'localDate'],
   workout_recap: ['week'],
+  workouts_trial_ended: ['endedAt', 'accessState'],
 };
 
 export function screenFor(type: NotificationType, data: NotificationData): NotificationScreen {
@@ -542,6 +550,12 @@ export const NOTIFICATION_TEMPLATES: Record<
         ? `${String(data.dayName || 'Your workout')} is ready. About ${data.minutes} minutes.`
         : `${String(data.dayName || 'Your workout')} is ready.`,
     category: 'momentum',
+  }),
+  // WORKOUTS_PRO_GATE_CONTRACT §2 copy. No emoji, no numbers.
+  workouts_trial_ended: (data) => ({
+    title: TRIAL_ENDED_TITLE,
+    body: trialEndedBodyCopy(typeof data.nextDayName === 'string' ? stripEmoji(data.nextDayName) : null),
+    category: 'journey',
   }),
   workout_recap: (data) => ({
     title: 'Your training week is in',
@@ -790,9 +804,13 @@ export const NOTIFICATION_TEMPLATES: Record<
   trial_ending_reminder: (data) => {
     const raw = typeof data.endsPhrase === 'string' ? data.endsPhrase.trim() : '';
     const when = /^(today|tomorrow|on [A-Z][a-z]+( \d{1,2})?)$/.test(raw) ? raw : 'tomorrow';
+    // Workouts 1.2.0 (WORKOUTS_SPEC §10.6): name the saved plan when there is one (data.planName).
+    const plan = typeof data.planName === 'string' ? stripEmoji(data.planName).trim().slice(0, 60) : '';
     return {
       title: `Your trial ends ${when}`,
-      body: `Your FitCircle Pro trial ends ${when}. Keep it, or cancel anytime in Settings → Subscriptions.`,
+      body: plan
+        ? `Your FitCircle Pro trial ends ${when}. Keep it to keep training with your ${plan} plan, or cancel anytime in Settings → Subscriptions.`
+        : `Your FitCircle Pro trial ends ${when}. Keep it, or cancel anytime in Settings → Subscriptions.`,
       category: 'journey',
     };
   },

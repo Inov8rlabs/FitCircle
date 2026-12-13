@@ -114,6 +114,15 @@ export class EntitlementService {
     // Free-tier limits from remote config (TRIAL_FIRST_SPEC §5–§6): only resolved for free users
     // with the gate live; the food allowance adds one count query.
     const live = (k: string) => features[k]?.requiredTier === 'premium';
+    // Workouts 1.2.0 Pro gate (docs/WORKOUTS_SPEC.md §10.4): `workouts_access` block. Lazy import
+    // (the workouts access service depends on this one); fail-soft → the block is omitted.
+    const workoutsLocked = features.workouts_training?.allowed === false;
+    const workoutsAccess = import('../workouts/services/access-service')
+      .then(({ WorkoutAccessService }) => WorkoutAccessService.block(userId, { locked: workoutsLocked, now, timezone: requestTz }))
+      .catch((e: unknown) => {
+        console.error('[EntitlementService] workouts_access failed:', e instanceof Error ? e.message : String(e));
+        return null;
+      });
     const [fitzyFree, foodAi, foodScans, fitzyAllowance, clientConfig] = await Promise.all([
       tier === 'free' && live('fitzy_unlimited')
         ? Promise.all([
@@ -144,7 +153,9 @@ export class EntitlementService {
 
     const subscriptionsEnabled = flag.enabled === true;
     const trial = trialState(tier, profile?.subscription_status, profile?.subscription_expires_at, trialGate.trialEndsAt);
+    const workouts = await workoutsAccess;
     return {
+      ...(workouts ? { workouts_access: workouts } : {}),
       tier,
       features,
       limits: {

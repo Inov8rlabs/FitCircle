@@ -590,6 +590,12 @@ SELECT
 FROM pmf_metrics;
 ```
 
+## Feature scorecards
+
+### Workouts (1.2.0)
+
+`GET /api/admin/workouts/metrics?period=7|28|90` (Admin Tools → PMF → Workouts panel) — the Workouts product-fit scorecard: reach (teaser), gate (blocked starts / plan saves), trial activation (target ≥ 40%), habit (week-2 activity, target ≥ 30%), plan adherence (target ≥ 60%), conversion (trial → paid trained vs not; re-subscribe after an ended trial / pass with a plan) and content (sessions fully covered by licensed demos). DB facts only, the same test-account exclusion as `GET /api/admin/pmf`, `n` beside every rate, `n < 20` flagged low-sample, targets set by the owner 2026-12-11, shown for comparison not pass/fail. Definitions: docs/WORKOUTS_SPEC.md §10.8.
+
 ## Conclusion
 
 This PMF metrics framework provides FitCircle with a comprehensive, data-driven approach to measuring and achieving product-market fit. By focusing on these metrics and maintaining discipline around our targets, we can systematically progress from initial launch to Series A readiness while building a sustainable, high-growth business.

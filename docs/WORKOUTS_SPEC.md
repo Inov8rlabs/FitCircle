@@ -721,6 +721,8 @@ Validation: 1–7 days; 1–12 exercises per day (manual builder; Fitzy plans ar
 
 ### 3.6 Today [P1] (prescriptions [P2], recovery [P3])
 
+1.2.0 Pro gate: for a caller without `workouts_training` the response adds `locked: true` + `paywall` (§10.4); swap / skip are gated.
+
 **`GET /api/mobile/workouts/today?minutes=30`** (`minutes` optional = shorten preview, one of 20/30/45/60/75/90) → 200
 ```json
 { "date": "2026-12-07",
@@ -1592,38 +1594,170 @@ For legacy rows `name`, `primary_muscle`, `secondary_muscles`, `equipment`, `mov
 
 ---
 
-## 10. Free vs Pro [P1–P2]
+## 10. Free vs Pro [P1–P2; 1.2.0 Pro gate]
 
-### 10.1 Feature keys (seeded `premium` by 142; flip to `free` in `feature_gates` to open a feature without a release)
+Owner decisions 2026-12-11 (contract `docs/WORKOUTS_PRO_GATE_CONTRACT.md` in the FitCircle workspace; approved 8-artboard design). From 1.2.0, **training** (starting a session, saving / activating / editing a plan) is Pro; exploring (library, demos, templates, history) stays free. Contract names below are fixed for the apps: add fields, never rename.
 
-| key | gates |
-|---|---|
-| `workouts_ai_plans` | `POST /fitzy/plan`, `/fitzy/plan/{id}/revise`, `/fitzy/proposals`, explain **with a question**, Pro post-session note (free gets the template note, not a 403) |
-| `workouts_unlimited_plans` | more than **3** non-archived plans (free limit from remote config `workouts_free_plan_limit`, default 3; TRIAL_FIRST_SPEC §6 mechanism) |
-| `workouts_progression` | engine load targets in Today/session (`load.mode = engine`), deload weeks, weekly proposals, `engine` block in progress, explain `decision` |
-| `workouts_analytics` | e1RM charts (`progress.e1rm_series`), muscle volume (`/volume`, recap `volume` + `e1rm_trends`), recovery (`/recovery`, Today `recovery`) |
+### 10.1 Feature keys (flip any to `free` in `feature_gates` to open it without a release)
 
-### 10.2 Matrix
+| key | seeded by | gates |
+|---|---|---|
+| `workouts_training` | **144** (`premium`) | starting a NEW session and every plan write: §10.4. Missing row = open (EntitlementService fails open), so the gate goes live only when 144 is applied |
+| `workouts_ai_plans` | 142 | `POST /fitzy/plan`, `/fitzy/plan/{id}/revise`, `/fitzy/proposals`, explain **with a question**, Pro post-session note (free gets the template note, not a 403) |
+| `workouts_unlimited_plans` | 142 | more than **3** non-archived plans (remote config `workouts_free_plan_limit`). Unreachable for free users while `workouts_training` is live; kept for old clients and for when the gate is opened again |
+| `workouts_progression` | 142 | engine load targets in Today/session (`load.mode = engine`), deload weeks, weekly proposals, `engine` block in progress, explain `decision` |
+| `workouts_analytics` | 142 | e1RM charts (`progress.e1rm_series`), muscle volume (`/volume`, recap `volume` + `e1rm_trends`), recovery (`/recovery`, Today `recovery`) |
 
-| Capability | Free | Pro | Phase |
-|---|---|---|---|
-| Logging (legacy + live session), rest timer, Live Activity / ongoing notification, plate calculator, warm-ups (from last time) | ✓ | ✓ | P1 |
-| Exercise library, how-to content, muscle map, media | ✓ | ✓ | P0 |
-| All 8 templates, manual builder, "save last workout as a routine" | ✓ (≤ 3 saved plans) | unlimited | P1 |
-| Today card, shorten, swap day, not today, reminders | ✓ | ✓ | P1 |
-| Session summary, PR list + timeline, share to circle, Health write | ✓ | ✓ | P1 |
-| Best-set + volume charts per exercise | ✓ | ✓ | P1 |
-| Auto-progression targets, deload logic | — (last time shown; "Auto targets" crown) | ✓ | P2 |
-| Weekly recap | basic (sessions, PRs, template note) | full (volume heat strip, e1RM trends, proposals, Fitzy note) | P2 |
-| Fitzy-generated plans + chat edits + explain Q&A | — | ✓ | P2 |
-| e1RM charts, muscle volume, recovery | — | ✓ | P2 / P3 |
-| Watch / Wear session mirror | ✓ | ✓ | P3 |
+### 10.2 Matrix (1.2.0; replaces the 1.1.x matrix)
 
-**Rewarded Pro pass** (existing `rewarded_pass`, REWARDED_PRO_SPEC): during a pass the user is `premium` (`effectiveTier`), so every gate above opens. Extra rule for `workouts_ai_plans`: when `proSourceOf(profile) = 'rewarded'`, at most **one** `POST /fitzy/plan` per pass (count proposals with `source = fitzy_plan` created since `subscription_expires_at − 24h`; revisions of that proposal are allowed, ≤ 5). A second attempt → `403 PREMIUM_REQUIRED` with `details.reason = "rewarded_plan_used"`. After the pass ends the accepted plan stays (it counts toward the free limit but is never deleted); prescriptions revert to `last_time`. Clients may offer the rewarded option on the `workout_plan_ai` paywall (`placement = "workout_plan"`, add to `KNOWN_PLACEMENTS`).
+| Capability | Free | Pro (trial, subscription, 24 h video pass) |
+|---|---|---|
+| Browse library, exercise detail, demos, muscle map, how-to | ✓ | ✓ |
+| Preview templates and plan days (read-only) | ✓ | ✓ |
+| View own history, session detail, PRs, existing plans (read-only) | ✓ | ✓ |
+| Health-synced workouts, legacy "Log a past workout" editor, streak / challenge credit | ✓ | ✓ |
+| Start a session (plan day, freestyle, repeat, "train anyway", shortened start) | — | ✓ |
+| Create / instantiate / activate / edit / duplicate a plan (template, manual, from history), swap "always", accept a proposal | — | ✓ |
+| Today actions that mutate (swap, skip) | — | ✓ |
+| Fitzy plans, progression, analytics (already Pro) | — | ✓ |
+| Finish / log sets / edit / discard a session that was started while Pro | ✓ | ✓ |
+| Delete a plan | ✓ | ✓ |
+
+**Rewarded Pro pass** (existing `rewarded_pass`, REWARDED_PRO_SPEC): during a pass the user is `premium` (`effectiveTier`), so every gate above opens, `workouts_training` included. Extra rule for `workouts_ai_plans`: when `proSourceOf(profile) = 'rewarded'`, at most **one** `POST /fitzy/plan` per pass (count proposals with `source = fitzy_plan` created since `subscription_expires_at − 24h`; revisions of that proposal are allowed, ≤ 5). A second attempt → `403 PREMIUM_REQUIRED` with `details.reason = "rewarded_plan_used"`. After the pass ends the accepted plan stays (never deleted; read-only for a free user); prescriptions revert to `last_time`.
 
 ### 10.3 Paywall payload
 
-`error.paywall` (and `locked` responses' `paywall` field when present): `{ "trigger": "workout_plan_ai" | "workout_plan_limit" | "workout_progression" | "workout_analytics" | "workout_recovery", "headline", "bullets": [3], "cta": "Unlock Fitzy Pro" }`. Copy: `workout_plan_ai` "Get a plan built for you" · `workout_plan_limit` "Save as many plans as you like" · `workout_progression` "Let FitCircle set your next weights" · `workout_analytics` "See every muscle's weekly work" · `workout_recovery` "Know what's ready to train". Bullets (all triggers): "Fitzy builds plans around your equipment and schedule", "Automatic weight targets and deload weeks", "Weekly coaching and muscle volume insights". Clients open the existing paywall (PaywallV2) with `source` = trigger.
+`error.paywall` (and Today's `paywall` when `locked`): `{ "trigger", "headline", "bullets": [3], "cta" }`, plus (training triggers only, additive) `"trial_eligible": bool, "trial_days": int`. Clients open the existing paywall (PaywallV2) with `source` = trigger.
+
+| trigger | headline | bullets | cta |
+|---|---|---|---|
+| `workout_start` (1.2.0) | Start training with Pro | "Guided sessions with form demos and rest timer", "Plans that fit your equipment and days", "Next weights set for you after every session" | "Start {trial_days}-day free trial" when `trial_eligible`, else "Subscribe" |
+| `workout_plan_save` (1.2.0) | Save your plan with Pro | same | same |
+| `workout_plan_ai` | Get a plan built for you | "Fitzy builds plans around your equipment and schedule", "Automatic weight targets and deload weeks", "Weekly coaching and muscle volume insights" | Unlock Fitzy Pro |
+| `workout_plan_limit` | Save as many plans as you like | same as above | Unlock Fitzy Pro |
+| `workout_progression` | Let FitCircle set your next weights | same | Unlock Fitzy Pro |
+| `workout_analytics` | See every muscle's weekly work | same | Unlock Fitzy Pro |
+| `workout_recovery` | Know what's ready to train | same | Unlock Fitzy Pro |
+
+`trial_days` is remote config `trial_days` for the request (`TrialConfig.days`, X-App-Platform) — never a hard-coded 7. `trial_eligible` = `trialEligibleFromProfile` (never trialed, no prior store subscription; unknown → false, so a trial is never promised by mistake). The pre-1.2.0 triggers are unchanged for old clients. The home-feed teaser opens the paywall with its own triggers `workouts_teaser` / `workouts_trial_ended` (client-side `source`; no server payload).
+
+### 10.4 The training gate, access state and Today
+
+**One gate:** `WorkoutAccessService.requireTraining(userId, trigger, { action, startedAt?, request })` (`lib/workouts/services/access-service.ts`). Allowed when `features.workouts_training` is allowed for the caller (Pro / trial / pass, or the gate open). Otherwise `403 PREMIUM_REQUIRED`:
+
+```json
+{ "success": false, "data": null, "meta": null,
+  "error": { "code": "PREMIUM_REQUIRED", "message": "Saving a plan is part of FitCircle Pro",
+    "details": { "feature": "workouts_training", "access_state": "trial_ended" },
+    "paywall": { "trigger": "workout_plan_save", "headline": "Save your plan with Pro",
+      "bullets": ["Guided sessions with form demos and rest timer", "Plans that fit your equipment and days", "Next weights set for you after every session"],
+      "cta": "Subscribe", "trial_eligible": false, "trial_days": 7 },
+    "timestamp": "…" } }
+```
+
+| Route | trigger | action (gate counter) |
+|---|---|---|
+| `PUT /sessions/{clientSessionId}` creating a NEW row (any mode: plan day, freestyle, repeat, train anyway, shortened) | `workout_start` | `session_start` |
+| `POST /sessions/{clientSessionId}/finish` with no row yet (offline whole-session upload) | `workout_start` | `session_finish_offline` |
+| `POST /plans` (manual, `fromExerciseLogId`) | `workout_plan_save` | `plan_create` |
+| `PUT /plans/{id}` (edit, duplicate-as-edit, delete a day) | `workout_plan_save` | `plan_edit` |
+| `POST /plans/{id}/activate`, `POST /plans/{id}/reorder` | `workout_plan_save` | `plan_activate`, `plan_reorder` |
+| `PATCH /plans/{id}/exercises/{planExerciseId}` (targets, swap "always") | `workout_plan_save` | `plan_exercise_edit` |
+| `POST /templates/{key}/instantiate` | `workout_plan_save` | `template_instantiate` |
+| `POST /today/swap`, `POST /today/skip` | `workout_plan_save` | `today_swap`, `today_skip` |
+| `POST /proposals/{id}/accept` | `workout_plan_save` | `proposal_accept` |
+
+Never gated: every read, `DELETE /plans/{id}`, `POST /proposals/{id}/decline`, the training profile, and everything on an EXISTING session (header replay of `PUT /sessions/{id}`, `PUT …/exercises`, `…/note`, `…/health-link`, `…/finish`, `…/abandon`, `…/share`). **Started while Pro:** a NEW row is still created for a non-Pro caller when the client's `startedAt` ≤ `ended_at` + 15 min (and not in the future) — an offline start or outbox replay after the trial / pass ended (`startedWhilePro`). *Known limit:* this window trusts the client clock — `startedAt` is whatever the app sends, so a modified client could backdate a start to create a session after Pro ended (the session then lands on that past date). Accepted for 1.2.0 (owner decision 2026-12-11); a maximum age would also reject long offline replays. The gate runs before the row insert, so a blocked start leaves nothing behind. Each 403 inserts one `workout_gate_events` row after the response (migration 144; never fails the request).
+
+**Access state** (`lib/workouts/access.ts`, pure; existing data only — no new columns). First match wins:
+
+| state | when | extra fields |
+|---|---|---|
+| `pass` | Pro now (`effectiveTier` premium) via the 24 h video pass (`subscription_product_id = rewarded_pass`, `proSourceOf` = rewarded) | `pass_ends_at` = `subscription_expires_at` |
+| `trial` | Pro now, store / web subscription with `subscription_status = 'trialing'` | `trial_days_left` = ceil(days to `trial_ends_at`) |
+| `pro` | Pro now, anything else: paid App Store / Play / Stripe subscription, complimentary / referral grant, circle-round winner days, legacy premium | — |
+| `trial_ended` | not Pro; the latest ended period is a store trial that ended unpaid (`trial_started_at` set, no paid renewal) | `ended_at` = `trial_ends_at` (or the period end when cancelled / refunded early) |
+| `lapsed` | not Pro; the latest ended period is a paid subscription (`trial_converted_at` set, or a store platform without a trial, or the period ran > 2 days past `trial_ends_at`), or an ended referral / complimentary grant (`complimentary_grants` expiry / revocation) or winner days (`reward_claims` `winner_pro`) | `ended_at` = `subscription_expires_at` / grant end |
+| `pass_ended` | not Pro; the latest ended period is a video pass (`reward_claims` `pro_pass` `reward->>expiresAt`; the downgrade clears the profile pin) | `ended_at` = the pass end |
+| `free` | none of the above (never had a trial, pass, subscription or grant) | — |
+
+An ended video pass is free immediately (REWARDED_PRO_SPEC §3.5), before the hourly sweep.
+
+**GET /api/mobile/entitlements** adds `features.workouts_training` (from `feature_gates`) and the block (fail-soft: omitted on error):
+
+```json
+"workouts_access": { "state": "trial_ended", "trial_eligible": false, "trial_days": 7,
+  "ended_at": "2026-12-10T18:00:00.000Z", "has_plan": true, "plan_name": "Full Body 3x",
+  "next_day_name": "Full Body A", "ended_sheet_seen": false, "locked": true }
+```
+
+`trial_days_left` only for `trial`, `pass_ends_at` only for `pass`, `ended_at` only for the ended states. `has_plan` / `plan_name` / `next_day_name`: the active plan, else the most recently updated non-archived one; next day = rotation day at `rotation_index` (fixed: today's or the next scheduled weekday). `locked` (additive) = `!features.workouts_training.allowed`. `ended_sheet_seen` is false only while the gate is locked, the state is ended, and the user has not acknowledged an end at or after `ended_at` (a later end re-arms it); otherwise true.
+
+**POST /api/mobile/workouts/access/ended-sheet-seen** → `{ "ended_sheet_seen": true, "seen_at" }`. Idempotent upsert into `workout_access_state` (migration 144). Never gated.
+
+**GET /today** for a caller without `workouts_training`: the kind is computed as before, plus `locked: true` and `paywall` (`workout_start`, trial-aware) so the client draws the locked card without a 403. `in_progress` is never locked (`locked: false`, no paywall). With the gate open both fields are absent (the pre-1.2.0 shape). The `workout_today@1` home card is not built from a locked Today (the teaser speaks instead), except `in_progress`.
+
+**Migration 144** (`144_workouts_pro_gate.sql`, apply ALONE with owner approval, never `db push --include-all`): the `workouts_training` gate row, `workout_access_state` (sheet acknowledgement) and `workout_gate_events` (gate counter for §10.8); service-role only (RLS on, no policies). Until it is applied the gate is open, the teaser is never served, the sheet reads "seen", and the scorecard shows the gate as not measured.
+
+### 10.5 Home feed card `workouts_teaser@1` (HOME_FEED_SPEC §3)
+
+Capability: `workouts_teaser@1` in `cards=` **or** in `X-Client-Features` (the server accepts either; old clients never get it). Catalog kind `utility` (a product door like `rewarded_offer`; the promo density guardrails G2/G3/G7/G8 do not count or drop it), dismissible, default position right after `progress` (EXTRA_CARDS; admin-editable). The served card carries `variant`.
+
+Shown when all hold: `WORKOUTS_ENABLED`; remote config `workouts_teaser_enabled` = `true` (default); the `workouts_training` gate row is live (an open gate = nothing to sell); `workouts_access.state` ∈ {free, trial_ended, pass_ended, lapsed}; no `dismiss` in `home_feed_events` within remote config `workouts_teaser_cooldown_days` (default 7, 0–60). Pro / trial / pass never get it (no reads). Loader: `lib/workouts/teaser-card-loader.ts` (two parallel rounds, inside the feed's 250 ms context budget; any failure = no card).
+
+**One upsell at a time** (owner decisions 2026-12-11), priority Pro lifecycle promo card > teaser > `promo:fitzy_recommendations` / `promo:pro_value` / `pro_upsell` (HOME_FEED_SPEC §8 Supersedes). While the teaser is in the feed the legacy `pro_upsell` card is suppressed with reason `superseded_by_workouts_teaser` (`CARD_SUPERSEDES` in `lib/home-feed/candidates.ts`; decided before rules, so a rule `show pro_upsell` still restores it, and a rule hiding the teaser does not bring it back by itself), and for promo@1 clients `promo:pro_value` and `promo:fitzy_recommendations` are dropped (promo trace outcome `superseded_by_workouts_teaser`; `TEASER_SUPERSEDED_PROMO_KEYS`). While a Pro lifecycle card (`pro_expiring` / `pro_expired` / `trial_expiring`) is in the feed, the teaser itself steps aside (reason `superseded_by_lifecycle`; a rule `show workouts_teaser` restores it). `rewarded_offer` (the user's own unlock) is never superseded. The teaser stays kind `utility`, so the promo caps never drop it.
+
+Variant: `plan_saved` when `has_plan` and the state is trial_ended / pass_ended / lapsed; else `intro`.
+
+| prop | intro | plan_saved |
+|---|---|---|
+| `eyebrow` | NEW · WORKOUTS | YOUR PLAN IS SAVED |
+| `title` | Guided workouts are here | Week {week_number} of {plan_name} is ready (no week / name → "Your plan is ready") |
+| `body` | Form demos, a plan for your equipment, and weights that go up as you do. | Next up: {next_day_name}. + " {Exercise} target {w} {unit}." when the engine has a calibrated working weight for a main load exercise of that day (`exercise_progress`); no next day → "Pick up where you left off." |
+| `cta_label` / `cta_action` | "Try it free for {trial_days} days" (not trial-eligible → "Unlock workouts") / `paywall` | "Keep training" / `paywall` |
+| `paywall_trigger` | `workouts_teaser` | `workouts_trial_ended` |
+| `secondary_label` / `secondary_action` | "Explore" / `open_workouts` | "Free Pro day" / `rewarded_pass` only when a Pro pass can be watched now (`RewardedProService.passAvailable`, placement `workouts_trial_ended`) and the client declares rewarded (`rewarded_offer@1` or `rewarded@1`); else both null |
+| `media` | see below | see below |
+
+Also on every card: `trial_eligible`, `trial_days`, and (additive) `access_state`, `plan_name`, `next_day_name`, `week_number`. **Numbers are only real data** (trial days from remote config, the plan's week number, an engine weight); unknown → the sentence is left out.
+
+`media`: `{ animation_url, still_url, width, height, exercise_name, exercise_slug } | null` through `resolveMedia` (§1.4; `EXERCISE_MEDIA_BASE_URL` unset → null → the app draws the muscle map). plan_saved prefers the next day's first exercise with licensed media; otherwise a demo from remote config `workouts_teaser_media_slugs` (≤ 10 global exercise slugs), rotated per user per local day, first with media wins. Width / height are the animation's when there is one, else the still's.
+
+### 10.6 Push `workouts_trial_ended` and the trial-ending reminder
+
+`WorkoutTrialEndedPushService` (cron `/api/cron/workouts/trial-ended`, hourly at :22). Env kill switch `WORKOUTS_TRIAL_ENDED_PUSH_ENABLED` (default OFF; turn on with the 1.2.0 release). One push the local day after a trial or video pass ended (from 10:00 local, that day only), only when the user has a saved plan, only while the gate is live; state must be `trial_ended` or `pass_ended` (paid subscriptions that lapse are not targeted). Title "Your plan is saved", body "Pick up {next_day_name} where you left off." (no next day → "Pick up where you left off."), deep link `fitcircle://workouts`, screen `exercise_log`, category `journey` (journey toggle), counts toward and respects the daily cap and quiet hours, only devices that declared `workouts@1`. Once per end: dedupe key `workouts_trial_ended:{ended_at}` + a `notification_log` backstop on `data.endedAt`. Goes through `NotificationOrchestrator` (Push Sent tracking, opens via POST /notifications/opened).
+
+`trial_ending_reminder` (TrialReminderService): while the gate is live and the user has a saved plan, `data.planName` is sent and the body becomes "Your FitCircle Pro trial ends {when}. Keep it to keep training with your {plan_name} plan, or cancel anytime in Settings → Subscriptions." (unchanged otherwise).
+
+### 10.7 Rewarded placements
+
+`KNOWN_PLACEMENTS` keeps `workout_plan` (the `workout_plan_ai` paywall) and gains `workout_start`, `workout_plan_save`, `workouts_teaser`, `workouts_trial_ended` — all in the tracking plan's `rewarded_placement` enum (v39), so the paywall's "Watch a video for a free Pro day" always uses placement = trigger; the teaser's Free Pro day uses `workouts_trial_ended`. `PAYWALL_PLACEMENTS` is unchanged (the signup-window rule of REWARDED_PRO_SPEC applies to them as before).
+
+### 10.8 Product-fit scorecard
+
+`GET /api/admin/workouts/metrics?period=7|28|90` (admin; same gate as `/api/admin/pmf`) → `WorkoutsScorecard` (`lib/workouts/metrics/scorecard.ts` pure builder, `services/metrics-service.ts` loader). DB facts only (never Amplitude); robot / review / demo / internal / test-device accounts removed with the PMF rules (`PmfService.loadPeople`) and counted by reason. Every rate carries its `n` (and `nLabel`); `n < 20` → `lowSample`; owner-proposed thresholds ride as `target` (never pass / fail). A source that is not there yet (e.g. `workout_gate_events` before 144) → `notMeasured` with a reason, never zero. Guided session = an `exercise_logs` row with `client_session_id`, `status = completed`, not deleted.
+
+| section | metric (id) | definition |
+|---|---|---|
+| Reach | `teaser_viewers`, `teaser_tap_rate`, `teaser_dismiss_rate` | distinct users with a teaser impression; tap (card or CTA) ÷ viewers; dismiss ÷ viewers — split by variant (from the served `home_feed_decisions`) |
+| Reach | `training_profiles_completed`; `workouts_tab_visitors` | finished Workouts setup in the window; tab visits are client-only → not measured |
+| Gate | `gate_blocked_sessions`, `gate_blocked_plan_saves`, `gate_blocked_users` | `workout_gate_events` 403s by trigger; distinct users, by access state |
+| Trial activation | `trial_activation_rate` (target ≥ 40%), `trial_median_sessions` | trials (`profiles.trial_started_at`) and passes (`reward_claims` `pro_pass`) that started in the window: % with ≥ 1 guided session during it; median sessions (zeros included) |
+| Habit | `habit_two_in_first_week`, `habit_week2_active` (target ≥ 30%), `habit_median_sessions_per_active_week` | first-session cohorts matured 7 / 14 days: ≥ 2 sessions in days 1–7; ≥ 1 in days 8–14; median sessions per active user-week |
+| Adherence | `plan_adherence_28d` (target ≥ 60%) | completed plan sessions ÷ scheduled plan days over the last 28 days, active plans, capped per plan (fixed: weekdays; rotation: days per week pro rata) |
+| Conversion | `trial_to_paid_with_session`, `trial_to_paid_without_session`, `resubscribe_with_plan` | store trials ended in the window, trained vs not: % converted at the end (`trial_converted_at` ≤ end + 2 days, or the period ran past it); unpaid trials / passes ended with a plan created before the end: % holding a store / web subscription started after it |
+| Content | `sessions_full_media` | guided sessions in the window where every exercise had licensed media ÷ sessions with ≥ 1 exercise |
+
+Admin Tools renders it as the Workouts panel of `/apps/fitcircle/pmf` (proxy `workouts/metrics`).
+
+### 10.9 Switches
+
+| switch | where | default |
+|---|---|---|
+| `feature_gates.workouts_training` | DB (migration 144) | `premium`; set `free` to reopen training for everyone |
+| `workouts_teaser_enabled` / `workouts_teaser_cooldown_days` / `workouts_teaser_media_slugs` | remote config (Admin Tools → Remote config) | `true` / 7 / four global slugs |
+| `WORKOUTS_TRIAL_ENDED_PUSH_ENABLED` | Vercel env | off |
+| `WORKOUTS_ENABLED`, `HOME_FEED_WORKOUT_CARD` | Vercel env | unchanged |
 
 ---
 
@@ -1732,6 +1866,8 @@ Watch UI: one "Workout" page (first page while active): exercise name, set label
 
 ## 12. Analytics [P1–P2]
 
+1.2.0 Pro gate (tracking plan v39): `Workouts Locked Action Tapped`, `Workouts Trial Ended Sheet Viewed / Resolved`, `Workout Template Previewed`, `Exercise Info Viewed` surfaces + `media_kind`, `rewarded_placement` += `workout_start` / `workouts_teaser` / `workouts_trial_ended`, user properties `workouts_access_state`, `workout_sessions_band`, `first_workout_session_date`; the teaser uses the Home Feed Card events with `card_type = workouts_teaser` + `variant`; paywall / purchase `source` = the paywall trigger; the `workouts_trial_ended` push goes through Push Sent. The server-side product-fit scorecard (§10.8) reads the DB, not these events.
+
 Add to `analytics/tracking-plan.json` (conventions: Title Case "Object Past-tense", snake_case properties, no health values → bands), run `node analytics/codegen.mjs` with `IOS_REPO=../FitCircle-iOS-workouts ANDROID_REPO=../Fitcircle-Android-workouts` (the worktrees are not the default sibling names), and call the generated facades only. Register in Amplitude afterwards (owner).
 
 New enums: `workout_plan_source` [template, fitzy, manual, history] · `workout_session_mode` [plan, freestyle, repeat] · `workout_swap_reason` [equipment, busy, pain, preference, fitzy] · `workout_proposal_kind` (= proposal_kind) · `workout_proposal_source` (= proposal_source) · `workout_entry_surface` [today_card, home_card, plan, history, notification, watch, resume_banner] · `sets_band` [lt_10, 10_20, 20_plus]. `log_source` gains `live_session`.
@@ -1779,6 +1915,7 @@ Paywall: reuse `Paywall Viewed` / `Paywall Plan Selected` / `Paywall Dismissed` 
 2. **P1** — BE: profile, templates, plans, today, sessions, PRs, history, share, reminders cron, legacy reader filters. Apps: Workouts tab, F1–F5, F7 basic, Live Activity / ongoing notification, Health write, outbox. Ships with progression **hidden** (free behaviour for all) if P2 is not ready — `load.mode = last_time`.
 3. **P2** — engine prescriptions, weekly cron + recap + proposals, Fitzy plan/edit/note/explain, analytics gates, evals green.
 4. **P3** — recovery, Watch/Wear mirror, iPhone HKWorkoutSession HR.
+5. **1.2.0 Pro gate** (§10.4–§10.9) — deploy the backend first (everything stays open: no `workouts_training` row), ship the 1.2.0 apps, then apply 144 ALONE (owner) to close the gate and start the teaser, set `WORKOUTS_TRIAL_ENDED_PUSH_ENABLED=true`, refresh the DB contract snapshot. Reopen without a release: `feature_gates.workouts_training = free`.
 
 Apps without `workouts@1` keep working throughout (§3.12). Backend deploys only after 142 is applied (`/workouts/*` returns `503 FEATURE_DISABLED` with `details.code = SCHEMA_PENDING` otherwise; legacy readers fall back via `withWorkoutSessionColumns`).
 
@@ -1790,6 +1927,8 @@ Apps without `workouts@1` keep working throughout (§3.12). Backend deploys only
 2. Content review by certified trainers: `content_reviewed` stays false until done; content still shows.
 3. Free saved-plan limit (default 3, remote config) and whether recap proposals ever reach free users.
 4. Whether the circle "workout_done" auto-post should show the day name by default (v1: no; only on explicit share).
+5. (1.2.0) Proposed scorecard targets — trial activation 40%, week-2 retention 30%, plan adherence 60% — shown as targets until confirmed.
+6. (1.2.0) Whether `workouts_teaser` should count toward the promo density guardrails (today: utility kind, so a campaign + `pro_upsell` never drop it) and whether `pro_upsell` should step aside while the teaser shows.
 
 ---
 
@@ -1844,3 +1983,4 @@ Append entries as: date · track · section · what changed · why · who must r
 - 2026-12-08 · Android fix pass · §11.8, §11.9, §11.3, §11.7 · (1) **Health Connect overlap:** the import skips records FitCircle wrote (`clientRecordId` prefix `fitcircle-session-` or our `dataOrigin`) only on the server-import path; the watch snapshot (`WearSnapshotSource`) now keeps them so FitCircle workouts count toward the watch's exercise minutes / last workout. A strength session another app (e.g. Samsung Health on a Galaxy Watch) recorded during the same time as a FitCircle live session is still imported as a second, synced workout — accepted double count for v1 (the server import is unchanged by this spec; an overlap rule would belong in the bulk-sync endpoint for both platforms). (2) **Wear OS mirror:** the watch Workout page (first page while a session runs; Done, lime rest ring with Skip / +30 s, haptic at rest end) is wired end to end through `PhoneWearSync` (`workoutSession` + `ackWorkout` in `WearContext`, `WearAction.Workout*` routed to `WorkoutWearBridge`). The Wear OS **Ongoing Activity** is not implemented yet (needs `androidx.wear:wear-ongoing` and a watch-side foreground service); the page only shows while the watch app is open. (3) **Rest alerts:** the service and the alarm defer to the visible session screen (they never claim or expire a rest the screen will alert for); the screen's 1 s clock runs only while it is resumed. The service also auto-closes a session idle > 4 h (§11.3) and stops on sign-out. (4) **Workout pushes:** Android reads `data.deepLink` (allowlisted to `workouts`, `workouts/today`, `workouts/recap[?week=YYYY-MM-DD]`) and `data.week`; for `workout_reminder` / `workout_recap` the legacy `screen: exercise_log` no longer wins over the type mapping. (5) **Notification primer:** the Android first-meal push primer lists example rows Mealtime, Rest complete and Training day. Who must react: iOS (keep the AI-consent copy word for word with Android `AiConsentCopy`, which now discloses the training profile, injuries/limitations, discomfort flags and logged sets/weights for workout plan generation).
 - 2026-12-08 · backend review fix pass · §1.3, §2.2, §3.7, §3.11, §3.13, §8.4, §8.6, §8.8, §9, §10.2, §11.6 · (1) **Finish is single-winner** (§3.7): before step 2 the request claims the row with a conditional update (`status` → `completed`, `summary = { pending: true, finishing_at, shortened_to_minutes }`; `neq('status','completed')`, or for a late finish after an auto-close `eq('status','completed')` + the read `last_activity_at`). Only the winner runs 2–9 (side effects once); a loser — or a retry that sees a claim younger than 2 min — waits ≤ 4 s for the stored summary and replays it (`replayed: true`), else **`503 FINISH_IN_PROGRESS`** (5xx so outboxes retry with backoff). A winner that throws before writing the summary releases the claim. The cron path (`autoCloseStale → finish`) uses the same claim. Additive error code; clients need no change (5xx is already retried). (2) **Engine at finish uses Today's fields:** when the performed exercise is not the plan row's (Today's §5.5 substitute, or a swap that kept `planExerciseId`), `adaptPlanFields(plan row, original, performed)` gives the rule / rep range for the engine and the `rep_scheme` key, so the state written is the one Today reads (an assisted substitute progresses as `assisted`, a bodyweight one as `reps`). (3) **Ids:** every uuid input is lowercased by the schemas; snapshot pruning compares case-insensitively; `deletedExerciseIds` are narrowed to the session's own rows before any delete (sets of other logs are never touched). (4) **Global catalog = no owner:** a row is global only when `is_custom = false AND created_by IS NULL` (library cache, harder-variation lookup, `exerciseVisibleTo`; a user-owned row normalises to custom). Migration 142 now: turns user-owned rows posing as global back into private customs before the slug index, replaces 079's `exercises_insert_own_custom` / `exercises_update_own` / `exercises_delete_own` so users may only write private custom rows (`is_custom = true AND is_public = false`), and limits `authenticated` INSERT / UPDATE on `exercises` to the legacy custom-exercise columns (taxonomy, content, media, flags are service-role only). 143's `DO UPDATE` also sets `created_by = NULL, is_custom = false, is_public = true` (and the library name / tracking type / `is_deleted = false` for a squatted row). Pre-apply checks in the 142 header gained the `created_by is not null` query. (5) **Grants (supersedes the 2026-12-07 grants entry):** `authenticated` gets SELECT only on all eight new tables (owner SELECT policies; the four `*_owner_all` policies are replaced by `*_owner_select`); `service_role` gets SELECT / INSERT / UPDATE / DELETE (no TRUNCATE / REFERENCES / TRIGGER). Every write goes through the API, which enforces plan limits, Pro gates, validation and server-owned fields. `authenticated` keeps UPDATE on every pre-142 `exercise_logs` column only (`plan_id`, `plan_day_id` and the other session columns are server-written). (6) **142 locking:** `SET lock_timeout = '5s'` at the top; the three `exercise_logs` CHECKs are added `NOT VALID` and then validated. (7) **Plan / day names are owner-scoped** (history, session detail): another user's plan id resolves to no name. (8) **V02 tightened:** Fitzy plans and edits (swap.to / add.exercise) may only use `catalogCandidates` — the list the model is shown (core, not mobility / conditioning, passing V02–V05/V12); any other global slug is `V02_UNKNOWN_EXERCISE` (plans, dropped by auto-repair) / `V14_REFS` (edits); accept re-checks Fitzy-sourced (`fitzy_plan` / `fitzy_chat`) ops against the same set (`ValidateOptions.globalIds`). (9) **V08 on swaps:** a main swapped to a non-compound exercise is demoted to an accessory (hypertrophy range of the new exercise, double progression, accessory rest) instead of keeping a strength prescription. (10) **V13 widened:** the spec regex missed `50% of max` (`%\b`), kilos / kilograms, `NxM`, RPE / RIR and `90s`; `NUMBER_WITH_UNIT` now covers them. Plan / day names, the rationale (auto-repair drops sentences with any digit) and the edit reply reject **any** digit (the prompts already ask for none). (11) **Safety:** `MEDICAL_MENTION` also matches herniated disc, aches / aching / sore, sciatica, tendon / tendinitis, bursitis, dizzy / faint, stroke, postpartum / gave birth, disc, strain / pulled, numb / tingling and "bad back / knee / …". Explain with a pain / medical question never calls the model: fixed answer "Stop the exercise if it hurts. If it keeps bothering you, check with a doctor or physical therapist before you do it again." + the exercise's Safety section (`source: catalog`, free, before the Pro / consent gates). (12) **PAR-Q (§2.2):** `heart_condition`, `chest_pain` and `dizziness` also derive `hypertension_valsalva` (the spec names only `bp_medication`); every reader (`buildContext`, `userContextOf`) uses stored limitations ∪ PAR-Q-derived ones, and a limitations-only PUT re-merges them, so the chips can no longer drop pregnancy / Valsalva while the PAR-Q still says yes (re-answer the PAR-Q to clear them). (13) **AI consent:** the gate is unchanged (`ConsentService` server decision = `hasAiConsentEvidence`), but limitations and pain flags reach the model only when the basis is a granted `ai_processing` record; with legacy chat evidence only, those two lines are left out of the training context (exercises are still filtered by them server-side). (14) **Rate limits:** `workout_plan` 10 / day / user (POST `/fitzy/plan` and `/fitzy/plan/{id}/revise`) and `workout_plan_edit` 30 / day / user (POST `/fitzy/proposals`) → `429 RATE_LIMITED`. (15) **Accept claims first:** `pending → accepted` (guarded) before any work; on `PLAN_CHANGED` / `PLAN_INVALID` → `failed`, on any other error (plan limit, transient) back to `pending`. Two concurrent accepts can no longer both create a plan. (16) **Library data (§9):** breathing cues that tell the user to hold their breath now require `hypertension_valsalva` (seed rule); barbell-bench-press, barbell-floor-press and push-press breathing rewritten to "avoid holding your breath on hard reps"; barbell / Smith Olympic lifts get a contraindication floor (lower_back, wrist, pregnancy, hypertension_valsalva; + shoulder for snatch / jerk / press) applied after overrides; single-leg RDL variants get lower_back; supine bridges, single-leg hip thrust, dead bug, captain's-chair and hanging knee raises get pregnancy (captain's chair also lower_back); single-arm push-up is advanced with shoulder. All still `content_reviewed: false`. A general "harder variation ≥ source level" check was not added (several deliberate pairs, e.g. floor press → bench press, would fail). (17) `workout_plan` is in `KNOWN_PLACEMENTS` and the tracking plan's `rewarded_placement` enum (web facade regenerated; iOS / Android regenerate their facades and pass `workout_plan` from the `workout_plan_ai` paywall). (18) Legacy `ExerciseTrackingType` gains `assisted`; assisted exercises add no volume in the legacy rollups / exercise history and in the session rollups (summary already excluded them). (19) Canonical muscle-map art now exists: `design/muscle-map/build.mjs` generates `muscle-map-front.svg` / `muscle-map-back.svg` (one `<path id="<muscle_group>">` per group, 100 × 220, original art = the shipped iOS geometry; `--check` for CI). Android should port these paths (its interim geometry differs). (20) **Deferred (Phase 3, plan Part B):** new challenge metrics (sessions / week, plan adherence %, total volume), Duo / circle plan sharing and the partner-PR nudge, circle program of the month (Campaigns), voice logging and the training-aware Fitzy push are not built; each needs its own spec section before work starts. · Who must react: iOS / Android — regenerate analytics facades (`rewarded_placement` gained `workout_plan`), treat `503 FINISH_IN_PROGRESS` like any 5xx (already the case), Android ports the canonical muscle-map paths; owner — apply 142 (now with the RLS / grant changes) then 143, each alone.
 - 2026-12-08 · iOS review fix pass · §11.3, §11.5, §11.6, §11.8 · (1) **Health write excludes paused time**: the HKWorkout spans `start … start + activeDurationSeconds` (capped at `ended_at`) instead of `start … end`, so Health durations match FitCircle's active time. (2) **Health double counting (§11.8 paired-Watch case)**: before saving, iOS looks for a strength HKWorkout (traditional / functional) from another source covering ≥ 50 % of the session (needs workout read access) and links that one via health-link instead of writing a duplicate; the HealthKit import skips strength workouts from other apps that overlap ≥ 50 % of a FitCircle live session finished on this phone in the last 14 days (per-user local interval ledger) or still running on this phone (counted from its start to the import time). A server-side overlap de-dupe in bulk sync would also cover sessions from other devices (not built). (3) Health links go through the session sync engine's per-user persisted queue (dropped after 7 days); sessions that end without a summary (auto-closed, finish queued offline) are written to Health by the engine when the server accepts the finish, only if the user already allowed it. (4) New client deep link `fitcircle://workouts/live/{clientSessionId}` (Live Activity tap, rest-complete notification `deepLink`) reopens the running session. (5) Live Activity rest countdown uses accent-green (as the in-app rest bar); the Watch ring keeps lime per §11.9. While resting the activity's `staleDate` is the rest end, so the Lock Screen drops a finished rest while the app is suspended. (6) Sign-out keeps unsynced sessions on disk under their owner (as Android, entry 2026-12-07 item 9) and the log-out alert says how many have not synced; Live Activity / Watch page end at sign-out. (7) The AI consent copy now names workout data (training profile, sets/weights, pain flags, areas to avoid incl. limits derived from screening answers) and the workout purposes; the consent `policyVersion` was **not** bumped on iOS alone. · Who must react: Android (same consent copy word for word; RepDB `manifest.json` re-copy with `ourSlug` regenerated against the 959-slug seed); backend owner (consent policy version bump if stored grants must be re-asked; optional server-side overlap de-dupe); vendor-media owner (regenerate `../vendor-media/repdb-preview/app/manifest.json` the same way, or the next `copy-repdb-preview.sh` reverts the fix).
+- 2026-12-11 · backend Pro gate (1.2.0) · §10 (rewritten), §3.6, §3.12.8, §14 · WORKOUTS_PRO_GATE_CONTRACT §2 / §2b folded into §10.4–§10.9; names unchanged, additive fields only. Choices: (1) Session start is `PUT /sessions/{clientSessionId}` (the contract's "POST /sessions") — gated only when it creates a row; an offline whole-session `finish` with no row is gated the same way; a NEW row for a non-Pro caller is allowed when `startedAt` ≤ `ended_at` + 15 min (`startedWhilePro`). (2) `workouts_access` adds `locked` (= `!features.workouts_training.allowed`); `ended_sheet_seen` is true whenever the gate is open or nothing ended. (3) `lapsed` also covers an ended referral / complimentary grant or winner days (no paid store subscription), so `free` strictly means "never had Pro". (4) Teaser: catalog kind `utility` (the promo caps would drop it next to a campaign + `pro_upsell`); capability accepted in `cards` or `X-Client-Features`; shown only while the gate row is live; media adds `exercise_name` / `exercise_slug`; props add `access_state`, `plan_name`, `next_day_name`, `week_number`; the card carries `variant`. (5) `workout_today@1` is not built from a locked Today (the teaser replaces it), except `in_progress`. (6) Today: `locked` / `paywall` only when the gate applies to the caller (absent otherwise; `in_progress` → `locked: false`). (7) Gate counter + sheet state need migration 144 (`workout_gate_events`, `workout_access_state`) — written, NOT applied; both are in account deletion + data export (optional). (8) Push `workouts_trial_ended` targets `trial_ended` / `pass_ended` only (not `lapsed`), sends from 10:00 local on the day after the end, cron hourly :22. (9) Admin remote-config GET now includes `itemPattern` for list keys (Admin Tools validates list edits with it); `integrity_bypass_user_ids` / `integrity_reviewer_emails` return `itemPattern: null` and stay read-only in Admin Tools. (10) Owner follow-ups 2026-12-11: one upsell at a time, priority lifecycle card > teaser > `fitzy_recommendations` / `pro_value` / `pro_upsell`, `rewarded_offer` untouched (§10.5); `workout_plan_save` added to the `rewarded_placement` enum + `KNOWN_PLACEMENTS` so placement = trigger always (§10.7); the started-while-Pro window trusting the client clock is an accepted known limit (§10.4); the apps use the feed's existing dismiss affordance for the teaser. Who must react: iOS / Android may read the additive fields; the owner applies 144 and confirms the targets.

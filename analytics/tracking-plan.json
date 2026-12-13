@@ -1,7 +1,7 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 38,
-  "updated": "2026-12-07",
+  "version": 39,
+  "updated": "2026-12-11",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
     "propertyNames": "snake_case. Enum values are lowercase snake_case.",
@@ -287,7 +287,11 @@
       "paywall",
       "pro_pass_chip",
       "workout_plan",
-      "food_scan_limit"
+      "food_scan_limit",
+      "workout_start",
+      "workouts_teaser",
+      "workouts_trial_ended",
+      "workout_plan_save"
     ],
     "workout_plan_source": [
       "template",
@@ -333,12 +337,42 @@
       "notification",
       "watch",
       "resume_banner",
-      "fitzy"
+      "fitzy",
+      "exercise_detail",
+      "library"
     ],
     "sets_band": [
       "lt_10",
       "10_20",
       "20_plus"
+    ],
+    "workout_gate_trigger": [
+      "workout_start",
+      "workout_plan_save",
+      "workout_plan_ai",
+      "workout_progression",
+      "workout_analytics"
+    ],
+    "workout_gate_surface": [
+      "workouts_tab",
+      "today_card",
+      "exercise_detail",
+      "library",
+      "template_preview",
+      "plan",
+      "history",
+      "home_feed",
+      "trial_ended_sheet",
+      "fitzy"
+    ],
+    "workouts_access_state": [
+      "pro",
+      "trial",
+      "pass",
+      "free",
+      "trial_ended",
+      "pass_ended",
+      "lapsed"
     ]
   },
   "globalProperties": [
@@ -459,6 +493,30 @@
       "name": "active_plan_source",
       "type": "string",
       "description": "Source of the active workout plan: template | fitzy | manual | history (workout_plan_source); absent when no plan is active (WORKOUTS_SPEC §12)."
+    },
+    {
+      "name": "workouts_access_state",
+      "type": "enum",
+      "enum": "workouts_access_state",
+      "description": "1.2.0: workouts_access.state from entitlements (pro | trial | pass | free | trial_ended | pass_ended | lapsed). Set when entitlements load."
+    },
+    {
+      "name": "workout_sessions_band",
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2_3",
+        "4_9",
+        "10_plus"
+      ],
+      "description": "1.2.0: completed guided workout sessions (all time), banded. Set after each completed session and on session restore."
+    },
+    {
+      "name": "first_workout_session_date",
+      "type": "string",
+      "setOnce": true,
+      "description": "1.2.0: UTC date (YYYY-MM-DD) of the first completed guided workout session; cohorting."
     }
   ],
   "events": [
@@ -2117,7 +2175,7 @@
         "ios",
         "android"
       ],
-      "description": "The exercise info sheet / library detail (F4a) was opened.",
+      "description": "The exercise info sheet / library detail (F4a) was opened. 1.2.0: also exercise_detail (full-screen detail from the library), template_preview and plan_preview; media_kind says what the user saw.",
       "properties": [
         {
           "name": "has_media",
@@ -2130,8 +2188,29 @@
           "required": true,
           "values": [
             "session",
-            "library"
+            "library",
+            "exercise_detail",
+            "template_preview",
+            "plan_preview"
           ]
+        },
+        {
+          "name": "media_kind",
+          "type": "enum",
+          "values": [
+            "animation",
+            "still",
+            "muscle_map"
+          ],
+          "required": false,
+          "description": "1.2.0: what was shown in the hero (animation = licensed looping demo)."
+        },
+        {
+          "name": "access_state",
+          "type": "enum",
+          "enum": "workouts_access_state",
+          "required": false,
+          "description": "1.2.0: workouts_access.state, to split free explorers from Pro users."
         }
       ]
     },
@@ -3100,7 +3179,7 @@
           "name": "source",
           "type": "string",
           "required": true,
-          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy (a locked Fitzy Pro feature or the Fitzy Pro card), fitzy_send (trial-first: a free user tried to SEND a Fitzy message, from the pre-send gate or the server's UPGRADE_REQUIRED; TRIAL_FIRST_SPEC §1), fitzy_recommendations (home feed fitzy_recommendations teaser; TRIAL_FIRST_SPEC §3), food_ai (the free lifetime AI food analysis allowance is used up; TRIAL_FIRST_SPEC §5). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). Never camelCase."
+          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy (a locked Fitzy Pro feature or the Fitzy Pro card), fitzy_send (trial-first: a free user tried to SEND a Fitzy message, from the pre-send gate or the server's UPGRADE_REQUIRED; TRIAL_FIRST_SPEC §1), fitzy_recommendations (home feed fitzy_recommendations teaser; TRIAL_FIRST_SPEC §3), food_ai (the free lifetime AI food analysis allowance is used up; TRIAL_FIRST_SPEC §5). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). workout_start, workout_plan_save (1.2.0 Workouts Pro gate: a locked start or plan save; WORKOUTS_PRO_GATE_CONTRACT §1), workouts_teaser (home feed workouts_teaser card), workouts_trial_ended (the one-time trial-ended sheet), workouts_trial_strip (Keep Pro on the Workouts trial strip; no video option). Never camelCase."
         },
         {
           "name": "is_hard",
@@ -3195,7 +3274,7 @@
           "name": "source",
           "type": "string",
           "required": true,
-          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy, fitzy_send, fitzy_recommendations, food_ai (trial-first sources; see Paywall Viewed.source). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). Never camelCase."
+          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy, fitzy_send, fitzy_recommendations, food_ai (trial-first sources; see Paywall Viewed.source). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). workout_start, workout_plan_save (1.2.0 Workouts Pro gate: a locked start or plan save; WORKOUTS_PRO_GATE_CONTRACT §1), workouts_teaser (home feed workouts_teaser card), workouts_trial_ended (the one-time trial-ended sheet), workouts_trial_strip (Keep Pro on the Workouts trial strip; no video option). Never camelCase."
         },
         {
           "name": "plan",
@@ -3256,7 +3335,7 @@
           "name": "source",
           "type": "string",
           "required": true,
-          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy, fitzy_send, fitzy_recommendations, food_ai (trial-first sources; see Paywall Viewed.source). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). Never camelCase."
+          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy, fitzy_send, fitzy_recommendations, food_ai (trial-first sources; see Paywall Viewed.source). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). workout_start, workout_plan_save (1.2.0 Workouts Pro gate: a locked start or plan save; WORKOUTS_PRO_GATE_CONTRACT §1), workouts_teaser (home feed workouts_teaser card), workouts_trial_ended (the one-time trial-ended sheet), workouts_trial_strip (Keep Pro on the Workouts trial strip; no video option). Never camelCase."
         },
         {
           "name": "is_hard",
@@ -6394,7 +6473,7 @@
           "type": "enum",
           "enum": "rewarded_placement",
           "required": true,
-          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall) | food_scan_limit (out of AI meal scans)."
+          "description": "Where the rewarded offer was shown: onboarding_paywall | feed_card | fitzy_limit | paywall | pro_pass_chip | workout_plan (the workout_plan_ai paywall) | food_scan_limit (out of AI meal scans). | workout_start (Start a workout paywall) | workouts_teaser (Home feed Workouts teaser) | workouts_trial_ended (trial-ended sheet or card) | workout_plan_save (Save your plan paywall)."
         },
         {
           "name": "available",
@@ -6587,6 +6666,128 @@
           "type": "int",
           "required": false,
           "description": "Total pro passes the user has claimed so far, when known."
+        }
+      ]
+    },
+    {
+      "name": "Workouts Locked Action Tapped",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "1.2.0: a non-Pro user tapped a Pro-only Workouts action (start a session, save or activate a plan, Fitzy plan, progression, analytics) and the paywall opened. Fires before Paywall Viewed. WORKOUTS_PRO_GATE_CONTRACT §2.",
+      "properties": [
+        {
+          "name": "trigger",
+          "type": "enum",
+          "enum": "workout_gate_trigger",
+          "required": true,
+          "description": "Paywall trigger the action maps to."
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "enum": "workout_gate_surface",
+          "required": true,
+          "description": "Where the locked action was tapped."
+        },
+        {
+          "name": "access_state",
+          "type": "enum",
+          "enum": "workouts_access_state",
+          "required": false,
+          "description": "workouts_access.state from entitlements when tapped."
+        },
+        {
+          "name": "from_server",
+          "type": "bool",
+          "required": false,
+          "description": "true = the server returned 403 PREMIUM_REQUIRED (the client pre-check did not catch it)."
+        }
+      ]
+    },
+    {
+      "name": "Workouts Trial Ended Sheet Viewed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "1.2.0: the one-time 'Your trial has ended' sheet appeared on the Workouts tab after a trial, video pass or subscription ended.",
+      "properties": [
+        {
+          "name": "access_state",
+          "type": "enum",
+          "enum": "workouts_access_state",
+          "required": true
+        },
+        {
+          "name": "has_plan",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Workouts Trial Ended Sheet Resolved",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "1.2.0: how the one-time trial-ended sheet was closed.",
+      "properties": [
+        {
+          "name": "action",
+          "type": "enum",
+          "values": [
+            "subscribe",
+            "rewarded",
+            "dismiss"
+          ],
+          "required": true
+        },
+        {
+          "name": "access_state",
+          "type": "enum",
+          "enum": "workouts_access_state",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Workout Template Previewed",
+      "category": "activity",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "1.2.0: a template or plan preview opened (read-only for free users). The free 'explore' step of the Workouts funnel.",
+      "properties": [
+        {
+          "name": "template_key",
+          "type": "string",
+          "required": true,
+          "description": "Template key, or 'fitzy' / 'current_plan' for non-template previews."
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "values": [
+            "plans_list",
+            "home_feed",
+            "workouts_tab",
+            "onboarding",
+            "fitzy"
+          ],
+          "required": true
+        },
+        {
+          "name": "access_state",
+          "type": "enum",
+          "enum": "workouts_access_state",
+          "required": false
         }
       ]
     }

@@ -92,11 +92,13 @@ describe('GET list', () => {
       expect.objectContaining({ key: 'integrity_enforce_android', type: 'enum', options: ['block', 'log', 'off'], min: null, max: null, codeDefault: 'block', default: null, rules: [] }),
       expect.objectContaining({ key: 'integrity_device_error_fail_open', type: 'enum', options: ['true', 'false'], codeDefault: 'true', default: null, rules: [] }),
       expect.objectContaining({ key: 'integrity_internal_error_policy', type: 'enum', options: ['block', 'fail_open'], codeDefault: 'block', default: null, rules: [] }),
-      expect.objectContaining({ key: 'integrity_bypass_user_ids', type: 'string_list', maxItems: 200, min: null, max: null, codeDefault: [], default: null, rules: [] }),
+      // Security allow-lists: no itemPattern, so Admin Tools shows them read-only.
+      expect.objectContaining({ key: 'integrity_bypass_user_ids', type: 'string_list', maxItems: 200, itemPattern: null, min: null, max: null, codeDefault: [], default: null, rules: [] }),
       expect.objectContaining({
         key: 'integrity_reviewer_emails',
         type: 'string_list',
         maxItems: 200,
+        itemPattern: null,
         codeDefault: ['fitcircle.user@gmail.com', '@cloudtestlabaccounts.com'],
         default: null,
         rules: [],
@@ -126,14 +128,29 @@ describe('GET list', () => {
       expect.objectContaining({ key: 'rewarded_ads_enabled', type: 'int', min: 0, max: 1, codeDefault: 1, default: null, rules: [] }),
       expect.objectContaining({ key: 'rewarded_pro_pass_hours', type: 'int', min: 1, max: 168, codeDefault: 24, default: null, rules: [] }),
       expect.objectContaining({ key: 'rewarded_pro_pass_window_days', type: 'int', min: 0, max: 60, codeDefault: 7, default: null, rules: [] }),
+      expect.objectContaining({ key: 'rewarded_feed_offer', type: 'enum', options: ['auto', 'pro_pass'], codeDefault: 'auto', default: null, rules: [] }),
       expect.objectContaining({ key: 'rewarded_pro_pass_max_per_day', type: 'int', min: 0, max: 5, codeDefault: 1, default: null, rules: [] }),
       expect.objectContaining({ key: 'rewarded_fitzy_messages', type: 'int', min: 1, max: 100, codeDefault: 10, default: null, rules: [] }),
       expect.objectContaining({ key: 'rewarded_fitzy_max_per_day', type: 'int', min: 0, max: 10, codeDefault: 2, default: null, rules: [] }),
       expect.objectContaining({ key: 'rewarded_shield_max_per_week', type: 'int', min: 0, max: 7, codeDefault: 1, default: null, rules: [] }),
       expect.objectContaining({ key: 'rewarded_require_ssv', type: 'int', min: 0, max: 1, codeDefault: 0, default: null, rules: [] }),
       expect.objectContaining({ key: 'onboarding_paywall_skip_allowed', type: 'int', min: 0, max: 1, codeDefault: 0, default: null, rules: [] }),
+      expect.objectContaining({ key: 'ads_keywords', type: 'string_list', default: null, rules: [] }),
+      expect.objectContaining({ key: 'ads_content_urls', type: 'string_list', codeDefault: ['https://www.fitcircle.ai/'], default: null, rules: [] }),
       expect.objectContaining({ key: 'winner_pro_days', type: 'int', min: 0, max: 31, codeDefault: 7, default: null, rules: [] }),
       expect.objectContaining({ key: 'workouts_free_plan_limit', type: 'int', min: 1, max: 50, codeDefault: 3, default: null, rules: [] }),
+      // Workouts 1.2.0 teaser card (docs/WORKOUTS_SPEC.md §10.5).
+      expect.objectContaining({ key: 'workouts_teaser_enabled', type: 'enum', options: ['true', 'false'], codeDefault: 'true', default: null, rules: [] }),
+      expect.objectContaining({ key: 'workouts_teaser_cooldown_days', type: 'int', min: 0, max: 60, codeDefault: 7, default: null, rules: [] }),
+      expect.objectContaining({
+        key: 'workouts_teaser_media_slugs',
+        type: 'string_list',
+        maxItems: 10,
+        itemPattern: '^[a-z0-9][a-z0-9-]{1,79}$',
+        codeDefault: ['goblet-squat', 'barbell-front-squat', 'dumbbell-bench-press', 'romanian-deadlift'],
+        default: null,
+        rules: [],
+      }),
     ]);
   });
 });
@@ -283,14 +300,20 @@ describe('preview + estimate', () => {
       rewarded_ads_enabled: { value: 1, source: 'code' },
       rewarded_pro_pass_hours: { value: 24, source: 'code' },
       rewarded_pro_pass_window_days: { value: 7, source: 'code' },
+      rewarded_feed_offer: { value: 'auto', source: 'code' },
       rewarded_pro_pass_max_per_day: { value: 1, source: 'code' },
       rewarded_fitzy_messages: { value: 10, source: 'code' },
       rewarded_fitzy_max_per_day: { value: 2, source: 'code' },
       rewarded_shield_max_per_week: { value: 1, source: 'code' },
       rewarded_require_ssv: { value: 0, source: 'code' },
       onboarding_paywall_skip_allowed: { value: 0, source: 'code' },
+      ads_keywords: { value: ['fitness', 'workout', 'gym', 'sports', 'running', 'healthy eating', 'nutrition', 'mobile games'], source: 'code' },
+      ads_content_urls: { value: ['https://www.fitcircle.ai/'], source: 'code' },
       winner_pro_days: { value: 7, source: 'code' },
       workouts_free_plan_limit: { value: 3, source: 'code' },
+      workouts_teaser_enabled: { value: 'true', source: 'code' },
+      workouts_teaser_cooldown_days: { value: 7, source: 'code' },
+      workouts_teaser_media_slugs: { value: ['goblet-squat', 'barbell-front-squat', 'dumbbell-bench-press', 'romanian-deadlift'], source: 'code' },
     });
     expect(body.data.context).toMatchObject({ platform: 'ios', country: 'US', channel: 'apple_ads', signupAt: '2026-11-01T00:00:00Z' });
     expect((await PREVIEW(req('/api/admin/remote-config/preview', { method: 'POST', body: { userId: 'x' } }))).status).toBe(400);

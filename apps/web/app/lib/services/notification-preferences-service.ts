@@ -62,6 +62,9 @@ const TYPE_CATEGORY_MAP: Record<string, NotificationCategory> = {
   // Workouts (docs/WORKOUTS_SPEC.md §11.7): the reminders toggle lives in the training profile; momentum mutes too.
   workout_reminder: 'momentum',
   workout_recap: 'momentum',
+  // Workouts 1.2.0 (docs/WORKOUTS_SPEC.md §10.6): "your plan is saved" the day after a trial / pass
+  // ends. A journey nudge, not transactional: the journey toggle, cap and quiet hours apply.
+  workouts_trial_ended: 'journey',
   shield_earned: 'celebration',
 
   // State - Circle (S5/S6/S12)

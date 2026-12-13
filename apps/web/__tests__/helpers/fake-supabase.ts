@@ -137,13 +137,19 @@ class FakeQuery {
     return this;
   }
 
-  /** PostgREST `.or('a.not.is.null,b.is.null,c.eq.x')` — only these forms. */
+  /** PostgREST `.or('a.not.is.null,b.is.null,c.eq.x,d.gte.2026-01-01T00:00:00.000Z')` — only these forms (gt/gte/lt/lte compare as text). */
   or(expr: string) {
     const terms = expr.split(',').map(t => {
-      const m = /^([a-z_][a-z0-9_]*)\.(not\.)?(is|eq)\.(.*)$/.exec(t.trim());
+      const m = /^([a-z_][a-z0-9_]*)\.(not\.)?(is|eq|gte|gt|lte|lt)\.(.*)$/.exec(t.trim());
       if (!m) throw new Error(`FakeSupabase: unsupported or(${t})`);
       const [, col, not, op, raw] = m;
-      const hit = (r: Row) => (op === 'is' && raw === 'null' ? r[col] == null : String(r[col]) === raw);
+      const cmp = (r: Row) => {
+        const v = r[col];
+        if (v == null) return false;
+        const a = String(v);
+        return op === 'gte' ? a >= raw : op === 'gt' ? a > raw : op === 'lte' ? a <= raw : a < raw;
+      };
+      const hit = (r: Row) => (op === 'is' && raw === 'null' ? r[col] == null : op === 'is' || op === 'eq' ? String(r[col]) === raw : cmp(r));
       return (r: Row) => (not ? !hit(r) : hit(r));
     });
     this.filters.push(r => terms.some(t => t(r)));
@@ -160,8 +166,10 @@ class FakeQuery {
     return this;
   }
 
+  /** `col` may be a JSON path (`reward->>expiresAt`): compared as text, like PostgREST's `->>`. */
   gte(column: string, value: any) {
-    this.filters.push(r => r[column] >= value);
+    const read = column.includes('->') ? (r: Row) => readPath(r, column) ?? undefined : (r: Row) => r[column];
+    this.filters.push(r => read(r) >= value);
     return this;
   }
 
@@ -171,7 +179,8 @@ class FakeQuery {
   }
 
   lte(column: string, value: any) {
-    this.filters.push(r => r[column] <= value);
+    const read = column.includes('->') ? (r: Row) => readPath(r, column) ?? undefined : (r: Row) => r[column];
+    this.filters.push(r => read(r) <= value);
     return this;
   }
 

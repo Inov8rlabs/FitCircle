@@ -37,6 +37,21 @@ export function parseClientCards(raw: string | null | undefined): ClientCardSupp
   return support;
 }
 
+/**
+ * Cards a client may declare through X-Client-Features instead of (or as well as) `cards=`
+ * (WORKOUTS_PRO_GATE_CONTRACT §2: `workouts_teaser@1`). Only these types are read from the header.
+ */
+export const FEATURE_DECLARED_CARDS: ReadonlySet<CardType> = new Set(['workouts_teaser']);
+
+/** `support` plus the FEATURE_DECLARED_CARDS found in X-Client-Features (same `type@version` tokens). New map. */
+export function withFeatureDeclaredCards(support: ClientCardSupport, featuresHeader: string | null | undefined): ClientCardSupport {
+  const out: ClientCardSupport = new Map(support);
+  for (const [type, version] of parseClientCards(featuresHeader)) {
+    if (FEATURE_DECLARED_CARDS.has(type)) out.set(type, Math.max(out.get(type) ?? 0, version));
+  }
+  return out;
+}
+
 /** Can the client render `type` at server version `version`? (type match + version ≤ client version) */
 export function clientSupports(support: ClientCardSupport, type: CardType, version: number): boolean {
   const max = support.get(type);
@@ -48,12 +63,30 @@ export interface CandidateSet {
   eligible: Candidate[];
   /** Client-renderable catalog cards dropped by a hint (a rule `show` can restore them). */
   suppressed: Candidate[];
+  /** Why each suppressed card is out (card id → hint reason / `replaced` / `superseded_by_<type>`). */
+  reasons?: Record<string, string>;
 }
+
+/**
+ * One upsell at a time (WORKOUTS_SPEC §10.5, owner 2026-12-11), by priority: Pro lifecycle promo card >
+ * workouts_teaser > promo:fitzy_recommendations / promo:pro_value / pro_upsell. A card that steps aside
+ * is suppressed like a promo-replaced legacy type (reason `superseded_by_<winner>`), so a rule `show`
+ * can still restore it. rewarded_offer (the user's own unlock, not an upsell) is never superseded.
+ *
+ * CARD_SUPERSEDES: while the winner is in the feed (eligible), the losers step aside. The promo@1
+ * losers (TEASER_SUPERSEDED_PROMO_KEYS) and the lifecycle step (LIFECYCLE_SUPERSEDED_CARD_TYPES,
+ * reason `superseded_by_lifecycle`) are applied in HomeFeedService.selectPromosFor.
+ */
+export const CARD_SUPERSEDES: ReadonlyArray<{ winner: CardType; losers: readonly CardType[] }> = [{ winner: 'workouts_teaser', losers: ['pro_upsell'] }];
+/** Promo keys (promo@1) that step aside while workouts_teaser is in the feed (and no lifecycle card outranks it). */
+export const TEASER_SUPERSEDED_PROMO_KEYS: ReadonlySet<string> = new Set(['pro_value', 'fitzy_recommendations']);
+/** Catalog cards that step aside while a Pro lifecycle promo card is in the feed (reason `superseded_by_lifecycle`). */
+export const LIFECYCLE_SUPERSEDED_CARD_TYPES: readonly CardType[] = ['workouts_teaser'];
 
 /** Why a card is hinted ineligible, or null when it is eligible. */
 export function ineligibleReason(type: CardType, ctx: FeedContext | null): string | null {
   // Needs its props (the questions left): without context there is nothing to render.
-  if (!ctx) return type === 'profile_completion' || type === 'rewarded_offer' || type === 'workout_today' ? 'no_context' : null;
+  if (!ctx) return type === 'profile_completion' || type === 'rewarded_offer' || type === 'workout_today' || type === 'workouts_teaser' ? 'no_context' : null;
   switch (type) {
     case 'campaign':
       return ctx.campaign?.present === false ? 'no_campaign' : null;
@@ -78,6 +111,9 @@ export function ineligibleReason(type: CardType, ctx: FeedContext | null): strin
     case 'workout_today':
       // Props come from the workouts Today; none = nothing due / snoozed door / switched off / unknown.
       return ctx.workoutToday ? null : 'no_workout_today';
+    case 'workouts_teaser':
+      // Props from the access state; none = Pro / trial / pass / gate open / dismissed / switched off / unknown.
+      return ctx.workoutsTeaser ? null : 'no_workouts_teaser';
     case 'circle_chat':
       if (ctx.hasCircle === false) return 'no_circle';
       return ctx.chatUnread && ctx.chatUnread.total_unread === 0 ? 'no_unread_chat' : null;
@@ -114,6 +150,10 @@ function candidateFor(type: CardType, ctx: FeedContext | null): Candidate {
   if (type === 'workout_today' && ctx?.workoutToday) {
     return { id: cardId(type), type, version, props: { ...ctx.workoutToday }, dismissible: true };
   }
+  if (type === 'workouts_teaser' && ctx?.workoutsTeaser) {
+    // variant on the card too: Home Feed Card events and decisions carry it (intro | plan_saved).
+    return { id: cardId(type), type, version, variant: ctx.workoutsTeaser.variant, props: { ...ctx.workoutsTeaser }, dismissible: true };
+  }
   if (type === 'rewarded_offer' && ctx?.rewardedOffer) {
     // Dismiss = hidden until the next local day (client-side).
     return { id: cardId(type), type, version, props: { ...ctx.rewardedOffer }, dismissible: true };
@@ -131,24 +171,38 @@ export function buildCandidates(
   opts: {
     /** Legacy types a promo replaces for this client (e.g. pro_upsell → pro_value): suppressed, a rule `show` can restore. */
     replaced?: ReadonlySet<CardType>;
+    /** Types a promo outranks (type → reason, e.g. workouts_teaser → superseded_by_lifecycle): suppressed, a rule `show` can restore. */
+    superseded?: ReadonlyMap<CardType, string>;
     /** Extra eligible cards from the promo engine (already client-checked). */
     promos?: readonly Candidate[];
   } = {}
 ): CandidateSet {
-  const eligible: Candidate[] = [];
-  const suppressed: Candidate[] = [];
+  const all: Candidate[] = [];
   for (const type of DEFAULT_ORDER) {
-    if (!clientSupports(support, type, CATALOG[type].version)) continue;
-    const candidate = candidateFor(type, ctx);
-    (ineligibleReason(type, ctx) || opts.replaced?.has(type) ? suppressed : eligible).push(candidate);
+    if (clientSupports(support, type, CATALOG[type].version)) all.push(candidateFor(type, ctx));
   }
   for (const extra of EXTRA_CARDS) {
     if (!clientSupports(support, extra.type, CATALOG[extra.type].version)) continue;
-    const candidate = { ...candidateFor(extra.type, ctx), baseScore: baseScore(extra.after) - SLOT_POINTS / 2 };
-    (ineligibleReason(extra.type, ctx) || opts.replaced?.has(extra.type) ? suppressed : eligible).push(candidate);
+    all.push({ ...candidateFor(extra.type, ctx), baseScore: baseScore(extra.after) - SLOT_POINTS / 2 });
   }
+  const reasons: Record<string, string> = {};
+  for (const c of all) {
+    const reason = ineligibleReason(c.type, ctx) ?? (opts.replaced?.has(c.type) ? 'replaced' : null) ?? (ctx ? (opts.superseded?.get(c.type) ?? null) : null);
+    if (reason) reasons[c.id] = reason;
+  }
+  // Only with a context: without one (kill switch) every client-supported card stays eligible. A winner that
+  // is itself out (e.g. the teaser under a lifecycle card) supersedes nothing.
+  if (ctx) {
+    for (const { winner, losers } of CARD_SUPERSEDES) {
+      if (!all.some((c) => c.type === winner && !reasons[c.id])) continue;
+      for (const c of all) if (losers.includes(c.type) && !reasons[c.id]) reasons[c.id] = `superseded_by_${winner}`;
+    }
+  }
+  const eligible: Candidate[] = [];
+  const suppressed: Candidate[] = [];
+  for (const c of all) (reasons[c.id] ? suppressed : eligible).push(c);
   for (const p of opts.promos ?? []) {
     if (clientSupports(support, p.type, p.version)) eligible.push(p);
   }
-  return { eligible, suppressed };
+  return { eligible, suppressed, reasons };
 }

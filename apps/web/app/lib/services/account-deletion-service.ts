@@ -148,6 +148,9 @@ const USER_DATA_TABLES: ReadonlyArray<readonly [table: string, column: string]> 
   ['training_profiles', 'user_id'],
   ['fitzy_training_proposals', 'user_id'],
   ['workout_weekly_recaps', 'user_id'],
+  // Migration 144 (Workouts Pro gate). Both cascade with the profile too.
+  ['workout_access_state', 'user_id'],
+  ['workout_gate_events', 'user_id'],
   // Payments are kept until the profile delete for financial record keeping;
   // payments.user_id is ON DELETE CASCADE, so they go with the profile.
 ];

@@ -13,7 +13,7 @@ export type AppPlatform = 'ios' | 'android' | 'web';
 
 import type { CompletionView } from '../profile-completion/model';
 import type { RewardedCardProps } from '../rewards/types';
-import type { WorkoutTodayCardProps } from '../workouts/types';
+import type { WorkoutTodayCardProps, WorkoutsTeaserCardProps } from '../workouts/types';
 
 /** A card type string. Known v1 types live in catalog.ts; rules may name future types. */
 export type CardType = string;
@@ -123,6 +123,8 @@ export interface FeedContext {
   rewardedOffer?: RewardedCardProps | null;
   /** workout_today card props (WORKOUTS_SPEC §3.12.8); only loaded for workout_today@1 clients. null = no card / unknown. */
   workoutToday?: WorkoutTodayCardProps | null;
+  /** workouts_teaser card props (WORKOUTS_SPEC §10.5); only loaded for workouts_teaser@1 clients. null = no card / unknown. */
+  workoutsTeaser?: WorkoutsTeaserCardProps | null;
 }
 
 /** The profile_completion card's inputs (docs/PROFILE_COMPLETION_CARD_SPEC.md). */

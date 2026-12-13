@@ -23,14 +23,28 @@ export const WORKOUTS_CLIENT_FEATURE = 'workouts@1';
 /** Home feed card type (§3.12.8), only when the client declares it in `cards`. */
 export const WORKOUT_TODAY_CARD = 'workout_today@1';
 
-/** Pro feature keys (§10.1), seeded `premium` by migration 142. */
+/**
+ * Pro feature keys (§10.1): the first four seeded `premium` by migration 142; `workouts_training`
+ * (start a session, save / activate / edit a plan; 1.2.0 Pro gate, §10) seeded by migration 144.
+ * A missing row is open (EntitlementService fails open), so the gate goes live with 144.
+ */
 export const WORKOUT_FEATURE_KEYS = [
   'workouts_ai_plans',
   'workouts_unlimited_plans',
   'workouts_progression',
   'workouts_analytics',
+  'workouts_training',
 ] as const;
 export type WorkoutFeatureKey = (typeof WORKOUT_FEATURE_KEYS)[number];
+
+/** Start a session / save a plan (§10.1, 1.2.0 Pro gate). */
+export const WORKOUTS_TRAINING_FEATURE = 'workouts_training' satisfies WorkoutFeatureKey;
+
+/** Home feed teaser card type (§10.5, HOME_FEED_SPEC §3), for clients that declare `workouts_teaser@1`. */
+export const WORKOUTS_TEASER_CARD = 'workouts_teaser@1';
+
+/** Env kill switch of the `workouts_trial_ended` push (default OFF until the 1.2.0 release). */
+export const WORKOUTS_TRIAL_ENDED_PUSH_ENV = 'WORKOUTS_TRIAL_ENDED_PUSH_ENABLED';
 
 /** Free saved-plan limit default (remote config `workouts_free_plan_limit`, §10.1). */
 export const WORKOUTS_FREE_PLAN_LIMIT_DEFAULT = 3;
@@ -289,8 +303,8 @@ export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 export const TEMPLATE_EQUIPMENT_FITS = ['gym', 'home', 'none'] as const;
 export type TemplateEquipmentFit = (typeof TEMPLATE_EQUIPMENT_FITS)[number];
 
-/** Push types (§3.12.10, §11.7). */
-export const WORKOUT_PUSH_TYPES = ['workout_reminder', 'workout_recap'] as const;
+/** Push types (§3.12.10, §11.7, §10.6). */
+export const WORKOUT_PUSH_TYPES = ['workout_reminder', 'workout_recap', 'workouts_trial_ended'] as const;
 export type WorkoutPushType = (typeof WORKOUT_PUSH_TYPES)[number];
 
 /** Fitzy chat Action.type values, emitted only to `workouts@1` clients (§3.12.9). */
@@ -409,8 +423,19 @@ export const WORKOUT_PAYWALL_TRIGGERS = [
   'workout_progression',
   'workout_analytics',
   'workout_recovery',
+  // 1.2.0 Pro gate (§10): feature `workouts_training`.
+  'workout_start',
+  'workout_plan_save',
 ] as const;
 export type WorkoutPaywallTrigger = (typeof WORKOUT_PAYWALL_TRIGGERS)[number];
+
+/** The `workouts_training` triggers: trial-aware copy (cta from `trial_eligible` + remote config `trial_days`). */
+export const WORKOUT_TRAINING_TRIGGERS = ['workout_start', 'workout_plan_save'] as const satisfies readonly WorkoutPaywallTrigger[];
+export type WorkoutTrainingTrigger = (typeof WORKOUT_TRAINING_TRIGGERS)[number];
+
+/** Paywall triggers of the Home feed teaser card (client paywall `source`, never a 403). */
+export const WORKOUTS_TEASER_TRIGGERS = ['workouts_teaser', 'workouts_trial_ended'] as const;
+export type WorkoutsTeaserTrigger = (typeof WORKOUTS_TEASER_TRIGGERS)[number];
 
 export interface WorkoutPaywall {
   trigger: WorkoutPaywallTrigger;
@@ -418,6 +443,10 @@ export interface WorkoutPaywall {
   /** Exactly 3. */
   bullets: string[];
   cta: string;
+  /** Additive, `workout_start` / `workout_plan_save` only: what the cta promises. */
+  trial_eligible?: boolean;
+  /** Additive, `workout_start` / `workout_plan_save` only: remote config `trial_days`. */
+  trial_days?: number;
 }
 
 export const WORKOUT_PAYWALL_HEADLINES: Record<WorkoutPaywallTrigger, string> = {
@@ -426,13 +455,92 @@ export const WORKOUT_PAYWALL_HEADLINES: Record<WorkoutPaywallTrigger, string> = 
   workout_progression: 'Let FitCircle set your next weights',
   workout_analytics: "See every muscle's weekly work",
   workout_recovery: "Know what's ready to train",
+  workout_start: 'Start training with Pro',
+  workout_plan_save: 'Save your plan with Pro',
 };
+/** Bullets of the pre-1.2.0 triggers (unchanged for old clients). */
 export const WORKOUT_PAYWALL_BULLETS: readonly string[] = [
   'Fitzy builds plans around your equipment and schedule',
   'Automatic weight targets and deload weeks',
   'Weekly coaching and muscle volume insights',
 ];
+/** Bullets of `workout_start` / `workout_plan_save` (WORKOUTS_PRO_GATE_CONTRACT §2). */
+export const WORKOUT_TRAINING_PAYWALL_BULLETS: readonly string[] = [
+  'Guided sessions with form demos and rest timer',
+  'Plans that fit your equipment and days',
+  'Next weights set for you after every session',
+];
 export const WORKOUT_PAYWALL_CTA = 'Unlock Fitzy Pro';
+/** `workout_start` / `workout_plan_save` cta when not trial-eligible. */
+export const WORKOUT_TRAINING_CTA_SUBSCRIBE = 'Subscribe';
+/** "Start 7-day free trial" — the days come from remote config `trial_days`, never hard-coded. */
+export const workoutTrainingTrialCta = (trialDays: number): string => `Start ${trialDays}-day free trial`;
+
+// ============================================================================
+// Access (1.2.0 Pro gate, §10.4): the `workouts_access` entitlements block
+// ============================================================================
+
+export const WORKOUTS_ACCESS_STATES = ['pro', 'trial', 'pass', 'free', 'trial_ended', 'pass_ended', 'lapsed'] as const;
+export type WorkoutsAccessState = (typeof WORKOUTS_ACCESS_STATES)[number];
+/** States that see the Home feed teaser / the locked Workouts surfaces. */
+export const WORKOUTS_LOCKED_STATES: readonly WorkoutsAccessState[] = ['free', 'trial_ended', 'pass_ended', 'lapsed'];
+/** States whose Pro access ended (one-time sheet, plan_saved teaser, trial-ended push). */
+export const WORKOUTS_ENDED_STATES: readonly WorkoutsAccessState[] = ['trial_ended', 'pass_ended', 'lapsed'];
+
+/**
+ * `GET /api/mobile/entitlements` → `workouts_access` (snake_case like the rest of Workouts; the
+ * names are fixed by WORKOUTS_PRO_GATE_CONTRACT §2 — add fields, never rename).
+ */
+export interface WorkoutsAccess {
+  state: WorkoutsAccessState;
+  trial_eligible: boolean;
+  trial_days: number;
+  /** Only when state = trial. */
+  trial_days_left?: number;
+  /** Only when state = pass. */
+  pass_ends_at?: string;
+  /** trial_ended | pass_ended | lapsed (null only when the end time is unknown). */
+  ended_at?: string | null;
+  has_plan: boolean;
+  plan_name: string | null;
+  next_day_name: string | null;
+  /** Server-tracked one-time "trial ended" sheet; true when there is nothing to announce. */
+  ended_sheet_seen: boolean;
+  /** Additive: `workouts_training` is closed for this user (= !features.workouts_training.allowed). */
+  locked: boolean;
+}
+
+/** Home feed `workouts_teaser@1` props (§10.5). */
+export interface WorkoutsTeaserCardProps {
+  variant: 'intro' | 'plan_saved';
+  eyebrow: string;
+  title: string;
+  body: string;
+  cta_label: string;
+  cta_action: 'paywall';
+  paywall_trigger: WorkoutsTeaserTrigger;
+  secondary_label: 'Explore' | 'Free Pro day' | null;
+  secondary_action: 'open_workouts' | 'rewarded_pass' | null;
+  /** A licensed demo picked by the server; null → the client draws the muscle map. */
+  media: WorkoutsTeaserMedia | null;
+  trial_eligible: boolean;
+  trial_days: number;
+  /** Additive. */
+  access_state: WorkoutsAccessState;
+  plan_name: string | null;
+  next_day_name: string | null;
+  week_number: number | null;
+}
+
+export interface WorkoutsTeaserMedia {
+  animation_url: string | null;
+  still_url: string | null;
+  width: number | null;
+  height: number | null;
+  /** Additive: accessibility label / analytics. */
+  exercise_name: string;
+  exercise_slug: string;
+}
 /** Rewarded paywall placement (§10.2); in `KNOWN_PLACEMENTS` (lib/rewards/types.ts) and the tracking plan. */
 export const WORKOUT_PLAN_PLACEMENT = 'workout_plan';
 
@@ -1186,6 +1294,14 @@ export interface TodayResponse {
   actions: { can_shorten: boolean; can_swap: boolean; can_skip: boolean };
   /** Only when kind = done. */
   done_session_id?: string;
+  /**
+   * 1.2.0 Pro gate (§10): true when the caller lacks `workouts_training` — the kind is still
+   * computed; the client renders the locked card and opens `paywall` instead of starting.
+   * Never true for `in_progress` (a running session can always be resumed and finished).
+   */
+  locked?: boolean;
+  /** Present when `locked` (trigger `workout_start`). */
+  paywall?: WorkoutPaywall;
 }
 
 // ============================================================================

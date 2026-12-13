@@ -61,6 +61,20 @@ describe('TrialReminderService.run', () => {
     expect((await TrialReminderService.run({ now: new Date(NOW.getTime() + 3_600_000) })).candidates).toBe(0);
   });
 
+  it('Workouts 1.2.0: names the saved plan while the workouts_training gate is live (§10.6)', async () => {
+    db.seed('feature_gates', [{ feature_key: 'workouts_training', required_tier: 'premium' }]);
+    db.seed('workout_plans', [{ id: 'p1', user_id: U1, name: 'Full Body 3x', status: 'active', schedule_mode: 'rotation', rotation_index: 0, started_on: '2026-10-26', updated_at: '2026-10-29T00:00:00Z' }]);
+    db.seed('plan_days', [{ id: 'd1', plan_id: 'p1', name: 'Full Body A', position: 0, weekday: null }]);
+    await TrialReminderService.run({ now: NOW });
+    expect(NotificationOrchestrator.send).toHaveBeenCalledWith(U1, 'trial_ending_reminder', expect.objectContaining({ planName: 'Full Body 3x' }));
+    // Gate open (row free / missing): the plan is not at stake, so the reminder does not mention it.
+    db.getRows('feature_gates')[0].required_tier = 'free';
+    db.getRows('profiles')[0].trial_reminder_sent_at = null;
+    vi.mocked(NotificationOrchestrator.send).mockClear();
+    await TrialReminderService.run({ now: NOW });
+    expect(vi.mocked(NotificationOrchestrator.send).mock.calls[0][2]).not.toHaveProperty('planName');
+  });
+
   it('a trial ending early in the morning is reminded two local days before (≥ 24 h), naming the day', async () => {
     db.getRows('profiles')[0].trial_ends_at = '2026-11-01T11:00:00.000Z'; // Sun Nov 1 07:00 local (EST from 02:00)
     // Sat Oct 31 10:00 local would be 21 h before → too late for a 24 h lead → Fri Oct 30 10:00 (45 h).
