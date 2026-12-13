@@ -946,6 +946,8 @@ export interface ExerciseRef {
   has_animation: boolean;
   /** Resolved `media.still` URL or null. */
   thumbnail_url: string | null;
+  /** Additive (1.2.0): resolved looping demo URL (`media.animation`), or null (no media / still-only). */
+  animation_url: string | null;
 }
 
 /** Library list item (§3.3). */

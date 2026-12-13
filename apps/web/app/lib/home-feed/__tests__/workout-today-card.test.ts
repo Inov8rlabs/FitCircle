@@ -34,6 +34,7 @@ const ref = (name: string) => ({
   has_media: false,
   has_animation: false,
   thumbnail_url: null,
+  animation_url: null,
 });
 
 function rx(name: string, over: Partial<Prescription> = {}, load: Partial<Prescription['load']> = {}): Prescription {

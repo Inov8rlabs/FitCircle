@@ -80,7 +80,8 @@ export interface ExerciseRefSource {
 
 /**
  * §3.0 ExerciseRef. Custom exercises carry null taxonomy (empty arrays for the list fields)
- * except `tracking_type`; `thumbnail_url` = resolved `media.still` (null without media).
+ * except `tracking_type`; `thumbnail_url` = resolved `media.still`, `animation_url` = resolved
+ * `media.animation` (both null without media).
  */
 export function buildExerciseRef(row: ExerciseRefSource): ExerciseRef {
   const media = resolveMedia(row.media ?? null);
@@ -102,5 +103,6 @@ export function buildExerciseRef(row: ExerciseRefSource): ExerciseRef {
     has_media: media !== null,
     has_animation: !!media?.animation_url,
     thumbnail_url: media?.still_url ?? null,
+    animation_url: media?.animation_url ?? null,
   };
 }
