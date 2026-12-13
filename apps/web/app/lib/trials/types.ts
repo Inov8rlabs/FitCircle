@@ -42,6 +42,26 @@ export interface TrialArm {
 
 export type CountrySource = 'attribution' | 'store' | 'experiment_assignment' | 'profile';
 
+/**
+ * The store moved the trial's end out (RevenueCat SUBSCRIPTION_EXTENDED, period TRIAL).
+ * RevenueCat sends no reason field; `reason` is inferred from the store and the length.
+ */
+export type TrialExtensionReason = 'payment_pending' | 'store_extension';
+
+export interface TrialExtension {
+  /** When the store extended it. */
+  at: string | null;
+  /** Trial end before this extension. */
+  from: string | null;
+  /** New trial end. */
+  to: string;
+  /** to − from, in hours (1 decimal); null when the previous end is unknown. */
+  durationHours: number | null;
+  reason: TrialExtensionReason;
+  /** Plain-language reason for the admin UI. */
+  reasonLabel: string;
+}
+
 export interface TrialRow {
   userId: string;
   email: string | null;
@@ -53,7 +73,12 @@ export interface TrialRow {
   plan: TrialPlan | null;
   environment: TrialEnvironment;
   trialStartedAt: string | null;
+  /** Effective trial end, including store extensions. */
   trialEndsAt: string | null;
+  /** The trial's original end (before any extension). */
+  scheduledEndsAt: string | null;
+  /** Store extensions of the trial, oldest first (empty when never extended). */
+  extensions: TrialExtension[];
   convertedAt: string | null;
   status: TrialStatus;
   /** profiles.subscription_will_renew (current subscription). */
@@ -155,7 +180,11 @@ export interface TrialSubscription {
   plan: TrialPlan | null;
   environment: TrialEnvironment;
   trialStartedAt: string | null;
+  /** Effective trial end, including store extensions. */
   trialEndsAt: string | null;
+  /** The trial's original end (before any extension). */
+  scheduledEndsAt: string | null;
+  extensions: TrialExtension[];
   convertedAt: string | null;
   status: TrialStatus;
   /** profiles.subscription_* (current state). */

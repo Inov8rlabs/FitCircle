@@ -11,6 +11,7 @@ import {
   rangeStart,
   resolveTrial,
   testFlags,
+  trialExtensions,
   visible,
   type SubEventRow,
   type TrialProfileRow,
@@ -135,6 +136,37 @@ describe('status', () => {
     const t = resolveTrial(profile({ subscription_status: 'active' }), [ev({}), renewal], new Date('2026-11-11T00:00:00Z'))!;
     expect(t.status).toBe('converted');
     expect(t.convertedAt).toBe('2026-11-10T15:55:00.000Z');
+  });
+  it('a Google Play trial extension (deferred first charge) keeps the trial live until the new end', () => {
+    // Real case 2026-12-12: 7-day Play trial due 12-12 21:17, extended to 12-13 21:21 while Play retries the charge.
+    const start = ev({ store: 'PLAY_STORE', event_timestamp: '2026-12-05T21:18:06Z', raw: { purchased_at_ms: ms('2026-12-05T21:17:10Z'), expiration_at_ms: ms('2026-12-12T21:17:08Z') } });
+    const extended = ev({ type: 'SUBSCRIPTION_EXTENDED', store: 'PLAY_STORE', event_timestamp: '2026-12-12T21:21:18Z', raw: { purchased_at_ms: ms('2026-12-05T21:17:10Z'), expiration_at_ms: ms('2026-12-13T21:21:18Z') } });
+    const p = profile({
+      subscription_platform: 'play_store',
+      subscription_expires_at: '2026-12-13T21:21:18Z',
+      trial_started_at: '2026-12-05T21:17:10Z',
+      trial_ends_at: '2026-12-12T21:17:08Z',
+    });
+    const live = resolveTrial(p, [start, extended], new Date('2026-12-13T12:00:00Z'))!;
+    expect(live.status).toBe('trialing');
+    expect(live.trialEndsAt).toBe('2026-12-13T21:21:18.000Z');
+    expect(live.scheduledEndsAt).toBe('2026-12-12T21:17:08.000Z');
+    expect(live.extensions).toHaveLength(1);
+    expect(live.extensions[0]).toMatchObject({ from: '2026-12-12T21:17:08.000Z', to: '2026-12-13T21:21:18.000Z', durationHours: 24.1, reason: 'payment_pending' });
+    // Past the extended end with no charge → expired.
+    expect(resolveTrial({ ...p, subscription_status: 'expired' }, [start, extended], new Date('2026-12-14T00:00:00Z'))!.status).toBe('expired');
+    // Without the extension event it would already read expired (the bug).
+    expect(resolveTrial({ ...p, subscription_status: 'expired' }, [start], new Date('2026-12-13T12:00:00Z'))!.status).toBe('expired');
+  });
+  it('a long or App Store extension reads as a store extension; stale or non-trial extensions are ignored', () => {
+    const ext = (to: string, extra: Record<string, unknown> = {}) =>
+      ev({ type: 'SUBSCRIPTION_EXTENDED', event_timestamp: '2026-11-10T15:00:00Z', raw: { expiration_at_ms: ms(to), ...extra } });
+    const apple = trialExtensions([ext('2026-11-17T15:54:39Z')], '2026-11-10T15:54:39Z', 'app_store');
+    expect(apple).toMatchObject([{ durationHours: 168, reason: 'store_extension' }]);
+    const playWeek = trialExtensions([ext('2026-11-17T15:54:39Z')], '2026-11-10T15:54:39Z', 'play_store');
+    expect(playWeek[0]!.reason).toBe('store_extension');
+    expect(trialExtensions([ext('2026-11-09T00:00:00Z')], '2026-11-10T15:54:39Z', 'play_store')).toEqual([]);
+    expect(trialExtensions([ext('2026-11-11T15:54:39Z', { period_type: 'NORMAL' })], '2026-11-10T15:54:39Z', 'play_store')).toEqual([]);
   });
   it('sandbox renewals never convert a production trial', () => {
     const sandboxRenewal = ev({ type: 'RENEWAL', environment: 'SANDBOX', event_timestamp: '2026-11-07T16:00:00Z', raw: { period_type: 'NORMAL', price: 9.99 } });

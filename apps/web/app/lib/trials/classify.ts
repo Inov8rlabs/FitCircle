@@ -16,6 +16,7 @@ import {
   type TrialPlatform,
   type TrialRange,
   type TrialRow,
+  type TrialExtension,
   type TrialStatus,
   type TrialTestFlag,
   type TrialTestReason,
@@ -166,7 +167,11 @@ export interface TrialCore {
   productId: string | null;
   environment: TrialEnvironment;
   trialStartedAt: string | null;
+  /** Effective end, including store extensions. */
   trialEndsAt: string | null;
+  /** Original end, before any extension. */
+  scheduledEndsAt: string | null;
+  extensions: TrialExtension[];
   convertedAt: string | null;
   status: TrialStatus;
   /** The INITIAL_PURCHASE (TRIAL) event this trial came from, if recorded. */
@@ -194,12 +199,17 @@ export function resolveTrial(profile: TrialProfileRow, events: readonly SubEvent
 
   const environment: TrialEnvironment = startEvent ? eventEnvironment(startEvent) : 'unknown';
   const trialStartedAt = toIso(profile.trial_started_at) ?? (startEvent ? (msToIso(startEvent.raw?.purchased_at_ms) ?? eventAt(startEvent)) : null);
-  const trialEndsAt = toIso(profile.trial_ends_at) ?? (startEvent ? msToIso(startEvent.raw?.expiration_at_ms) : null);
+  const scheduledEndsAt = toIso(profile.trial_ends_at) ?? (startEvent ? msToIso(startEvent.raw?.expiration_at_ms) : null);
   const productId = (startEvent?.raw?.product_id as string | undefined) ?? profile.subscription_product_id ?? null;
 
   // Events that belong to this trial: after it started, in the same environment (sandbox renewals never convert a production trial).
   const startMs = trialStartedAt ? Date.parse(trialStartedAt) : startEvent ? eventMs(startEvent) : 0;
   const after = sorted.filter((e) => eventMs(e) >= startMs - 60_000 && (!startEvent || eventEnvironment(e) === environment));
+
+  // The store can push the trial's end out (Google Play defers the first charge by up to 24 h with a
+  // SUBSCRIPTION_EXTENDED; developer/App Store extensions too). The latest trial-period extension wins.
+  const extensions = trialExtensions(after, scheduledEndsAt, platform);
+  const trialEndsAt = extensions.length ? extensions[extensions.length - 1].to : scheduledEndsAt;
 
   const firstCharge = after.find(isPaidCharge);
   const convertedAt = toIso(profile.trial_converted_at) ?? (firstCharge ? eventAt(firstCharge) : null);
@@ -215,7 +225,7 @@ export function resolveTrial(profile: TrialProfileRow, events: readonly SubEvent
     events: after,
     now,
   });
-  return { platform, productId, environment, trialStartedAt, trialEndsAt, convertedAt, status, startEvent };
+  return { platform, productId, environment, trialStartedAt, trialEndsAt, scheduledEndsAt, extensions, convertedAt, status, startEvent };
 }
 
 export interface StatusInput {
@@ -229,6 +239,37 @@ export interface StatusInput {
   /** This trial's events (same environment, after the start), oldest first. */
   events: readonly SubEventRow[];
   now: Date;
+}
+
+/** Longest extension still read as Google Play deferring the first charge (it defers up to 24 h). */
+const PAYMENT_PENDING_MAX_HOURS = 26;
+
+/**
+ * Trial-period SUBSCRIPTION_EXTENDED events, oldest first, each with the end it replaced.
+ * Only extensions that move the end later count (a stale/duplicate delivery is skipped).
+ */
+export function trialExtensions(events: readonly SubEventRow[], scheduledEndsAt: string | null, platform: TrialPlatform): TrialExtension[] {
+  const out: TrialExtension[] = [];
+  let current = scheduledEndsAt;
+  for (const e of events) {
+    if (e.type !== 'SUBSCRIPTION_EXTENDED' || eventPeriodType(e) !== 'TRIAL') continue;
+    const to = msToIso(e.raw?.expiration_at_ms);
+    if (!to || (current && Date.parse(to) <= Date.parse(current))) continue;
+    const durationHours = current ? Math.round(((Date.parse(to) - Date.parse(current)) / 3_600_000) * 10) / 10 : null;
+    const paymentPending = platform === 'play_store' && durationHours !== null && durationHours <= PAYMENT_PENDING_MAX_HOURS;
+    out.push({
+      at: eventAt(e),
+      from: current,
+      to,
+      durationHours,
+      reason: paymentPending ? 'payment_pending' : 'store_extension',
+      reasonLabel: paymentPending
+        ? 'Payment pending: Google Play is retrying the first charge (it holds the trial open up to 24 h)'
+        : 'Extended by the store (developer, store support or renewal-date extension)',
+    });
+    current = to;
+  }
+  return out;
 }
 
 export function classifyTrialStatus(i: StatusInput): TrialStatus {
