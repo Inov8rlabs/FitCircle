@@ -32,6 +32,7 @@ const ref = (name: string) => ({
   is_core: true,
   is_custom: false,
   has_media: false,
+  has_animation: false,
   thumbnail_url: null,
 });
 

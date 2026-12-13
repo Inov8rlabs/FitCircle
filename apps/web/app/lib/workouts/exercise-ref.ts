@@ -100,6 +100,7 @@ export function buildExerciseRef(row: ExerciseRefSource): ExerciseRef {
     is_core: row.is_core === true,
     is_custom: custom,
     has_media: media !== null,
+    has_animation: !!media?.animation_url,
     thumbnail_url: media?.still_url ?? null,
   };
 }

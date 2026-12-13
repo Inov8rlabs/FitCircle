@@ -942,6 +942,8 @@ export interface ExerciseRef {
   is_core: boolean;
   is_custom: boolean;
   has_media: boolean;
+  /** Additive (1.2.0): the media has a looping demo (`media.animation_url`); still-only holds/stretches are false. */
+  has_animation: boolean;
   /** Resolved `media.still` URL or null. */
   thumbnail_url: string | null;
 }
