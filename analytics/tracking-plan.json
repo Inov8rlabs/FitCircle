@@ -1,6 +1,6 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 40,
+  "version": 41,
   "updated": "2026-12-13",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
@@ -1754,7 +1754,7 @@
         "ios",
         "android"
       ],
-      "description": "The training profile flow (F1) was saved with complete: true. PAR-Q answers are never sent; only needs_clearance.",
+      "description": "The training profile flow (F1) was saved with complete: true. No health details are sent (no PAR-Q answers, clearance result or limitations); they stay in our database for the app and Fitzy only.",
       "properties": [
         {
           "name": "goal",
@@ -1805,16 +1805,6 @@
             "home",
             "travel"
           ]
-        },
-        {
-          "name": "limitation_count",
-          "type": "int",
-          "required": false
-        },
-        {
-          "name": "needs_clearance",
-          "type": "bool",
-          "required": false
         },
         {
           "name": "source",
@@ -2019,22 +2009,6 @@
           "name": "same_group",
           "type": "bool",
           "required": true
-        }
-      ]
-    },
-    {
-      "name": "Workout Pain Flagged",
-      "category": "activity",
-      "platforms": [
-        "ios",
-        "android"
-      ],
-      "description": "\"This hurts\" was confirmed on a session exercise. No health values.",
-      "properties": [
-        {
-          "name": "movement_pattern",
-          "type": "string",
-          "required": false
         }
       ]
     },
