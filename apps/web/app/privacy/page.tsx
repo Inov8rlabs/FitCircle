@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 // Update this date whenever the policy text changes. It must never be computed
 // at render time: a policy that always shows today's date is misleading.
-const LAST_UPDATED = 'November 13, 2026';
-const POLICY_VERSION = '1.3';
+const LAST_UPDATED = 'December 13, 2026';
+const POLICY_VERSION = '1.4';
 
 function ThirdParty({
   name,
@@ -97,6 +97,15 @@ export default function PrivacyPolicyPage() {
               <ul className="text-slate-300 space-y-2 list-disc list-inside">
                 <li>Weight, body measurements, and body composition values</li>
                 <li>Step counts, workouts, and other physical activity data</li>
+                <li>
+                  Guided workouts: your training profile (goal, experience, schedule, and equipment), the exercises,
+                  sets, repetitions, weights, and durations you log, your personal records, and any time you mark an
+                  exercise as painful
+                </li>
+                <li>
+                  Physical limitations or injuries you choose to tell us about, and your answers to a short health
+                  screening questionnaire before you start training
+                </li>
                 <li>Food, water, and supplement logs, including calories and macronutrients</li>
                 <li>Mood and energy level ratings</li>
                 <li>Goals, streaks, and challenge participation and progress</li>
@@ -105,8 +114,9 @@ export default function PrivacyPolicyPage() {
               <h3 className="text-xl font-semibold text-white mb-3 mt-6">2.3 Apple Health and Health Connect</h3>
               <p className="text-slate-300 leading-relaxed">
                 If you give permission, the iOS app reads steps, workouts, weight, and body measurements from
-                Apple Health, and can write the meals, weight, and body measurements you log in FitCircle back to
-                Apple Health. The Android app can read similar data from Health Connect. Connecting is optional and you
+                Apple Health, and can write the meals, weight, body measurements, and strength workouts you log in
+                FitCircle back to Apple Health. The Android app can read similar data from Health Connect and write the
+                same kinds of data to it. Connecting is optional and you
                 can withdraw permission at any time in your device settings. Data obtained from Apple Health or
                 Health Connect is used only to provide FitCircle&apos;s health and fitness features.{' '}
                 <strong className="text-white">
@@ -201,6 +211,13 @@ export default function PrivacyPolicyPage() {
                 <li>
                   Your messages to Fitzy, together with a summary of your recent workouts, weight trend, and
                   body measurements, so that Fitzy can answer questions about your own logs
+                </li>
+                <li>
+                  When you ask Fitzy to build or change a workout plan, or to comment on your training: your
+                  training profile, your plan, your recent sets and progress, and whether your screening answers
+                  mean you should check with a doctor first. Physical limitations you entered and exercises you
+                  marked as painful in the last 14 days are included only if you agreed to AI data sharing in the
+                  app. Your individual screening answers are never sent
                 </li>
               </ul>
               <p className="text-slate-300 leading-relaxed mt-4">
