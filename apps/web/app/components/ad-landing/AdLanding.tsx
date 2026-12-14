@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 
 import { AdLandingTracker } from './AdLandingTracker';
 import { LandingStoreLink } from './LandingStoreLink';
+import { StickyStoreBar } from './StickyStoreBar';
 
 export interface LandingShot {
   src: string;
@@ -215,7 +216,8 @@ export async function AdLanding({ content }: { content: AdLandingContent }) {
         </section>
       </main>
 
-      <footer className="border-t border-hairline px-4 py-8 sm:px-6">
+      {/* Extra bottom padding on phones keeps the legal links clear of the sticky App Store bar. */}
+      <footer className="border-t border-hairline px-4 pb-28 pt-8 sm:px-6 lg:pb-8">
         <nav aria-label="Legal" className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-5 gap-y-2 text-footnote text-fg-secondary">
           <Link href="/" className="hover:text-white">FitCircle</Link>
           <Link href="/support" className="hover:text-white">Support</Link>
@@ -227,6 +229,8 @@ export async function AdLanding({ content }: { content: AdLandingContent }) {
           © {year} Inov8r Labs. iPhone and App Store are trademarks of Apple Inc. Google Play is a trademark of Google LLC.
         </p>
       </footer>
+
+      <StickyStoreBar page={page} href={appStore} />
     </div>
   );
 }

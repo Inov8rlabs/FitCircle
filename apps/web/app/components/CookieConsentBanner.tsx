@@ -2,10 +2,12 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { Shield, BarChart3, Megaphone, ChevronDown, ChevronUp } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+import { useState, useEffect, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { CHATGPT_CAMPAIGNS } from '@/lib/ad-landing/campaigns';
 import { applyMarketingConsent } from '@/lib/ad-landing/oppref';
 import { analytics, announceConsentChange } from '@/lib/analytics';
 import { createBrowserSupabase } from '@/lib/supabase';
@@ -19,6 +21,11 @@ interface ConsentPreferences {
 const COOKIE_NAME = 'fc_consent';
 const COOKIE_EXPIRY_DAYS = 365;
 const CONSENT_VERSION = 'privacy-policy-v1.0';
+
+/** Paid-ad landing pages get the one-line banner: same choices, far less of the phone screen. */
+const AD_LANDING_PATHS: ReadonlySet<string> = new Set(Object.values(CHATGPT_CAMPAIGNS).map((c) => c.path));
+/** CSS variable with the open banner's height, so bottom-pinned UI (StickyStoreBar) can sit above it. */
+const BANNER_HEIGHT_VAR = '--fc-consent-h';
 
 // Simple cookie utilities
 const setCookie = (name: string, value: string, days: number) => {
@@ -49,6 +56,27 @@ export function CookieConsentBanner() {
     marketing: false,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const pathname = usePathname();
+  const compact = AD_LANDING_PATHS.has(pathname ?? '') && !showDetails;
+  const bannerRef = useRef<HTMLDivElement>(null);
+
+  // Publish the banner's height while it is open (0 when closed).
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = bannerRef.current;
+    if (!showBanner || !el) {
+      root.style.setProperty(BANNER_HEIGHT_VAR, '0px');
+      return;
+    }
+    const publish = () => root.style.setProperty(BANNER_HEIGHT_VAR, `${el.offsetHeight}px`);
+    publish();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(publish) : null;
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      root.style.setProperty(BANNER_HEIGHT_VAR, '0px');
+    };
+  }, [showBanner]);
 
   useEffect(() => {
     // Check if user has already made a choice
@@ -167,21 +195,27 @@ export function CookieConsentBanner() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="fixed bottom-0 left-0 right-0 z-50 p-3 sm:p-6"
+          ref={bannerRef}
+          data-testid="cookie-consent-banner"
+          data-compact={compact ? 'true' : 'false'}
+          className={`fixed bottom-0 left-0 right-0 z-50 ${compact ? 'p-2 sm:p-4' : 'p-3 sm:p-6'}`}
         >
           <div className="max-w-7xl mx-auto">
             <div className="bg-gradient-to-br from-slate-900/98 via-slate-900/95 to-slate-800/98 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-2xl overflow-hidden">
               {/* Header Section */}
-              <div className="p-4 sm:p-6">
-                <div className="flex flex-col gap-4">
-                  <div className="flex-1">
-                    <h3 className="text-base sm:text-lg font-semibold text-white mb-2 flex items-center gap-2">
-                      <Shield className="h-4 w-4 text-cyan-400 flex-shrink-0" />
-                      We value your privacy
-                    </h3>
+              <div className={compact ? 'p-3' : 'p-4 sm:p-6'}>
+                <div className={compact ? 'flex items-center gap-3' : 'flex flex-col gap-4'}>
+                  <div className="flex-1 min-w-0">
+                    {!compact && (
+                      <h3 className="text-base sm:text-lg font-semibold text-white mb-2 flex items-center gap-2">
+                        <Shield className="h-4 w-4 text-cyan-400 flex-shrink-0" />
+                        We value your privacy
+                      </h3>
+                    )}
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      We use cookies to enhance your experience and analyze site usage. Essential
-                      cookies are required for the site to function.{' '}
+                      {compact
+                        ? 'We use cookies for analytics and to measure our ads.'
+                        : 'We use cookies to enhance your experience and analyze site usage. Essential cookies are required for the site to function.'}{' '}
                       <button
                         onClick={() => setShowDetails(!showDetails)}
                         className="text-cyan-400 hover:text-cyan-300 underline underline-offset-2 transition-colors inline-flex items-center gap-1"
@@ -197,7 +231,7 @@ export function CookieConsentBanner() {
                   </div>
 
                   {/* Action Buttons - Full width on mobile */}
-                  <div className="flex gap-2 w-full sm:w-auto">
+                  <div className={compact ? 'flex shrink-0 gap-2' : 'flex gap-2 w-full sm:w-auto'}>
                     <Button
                       onClick={() => handleRejectAll()}
                       variant="outline"
