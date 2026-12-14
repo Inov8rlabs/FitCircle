@@ -209,6 +209,9 @@ export interface CohortUser {
   attribution: AttributionRow | null;
   /** Earliest food log / manual check-in after sign-up (ISO), or null. */
   firstActivityAt: string | null;
+  /** The two parts of activation, same window (channel funnel core events): earliest manual meal (entry_type food) / manual check-in. */
+  firstMealAt?: string | null;
+  firstCheckInAt?: string | null;
   events: RevenueEvent[];
 }
 

@@ -330,3 +330,73 @@ synced); Google Ads attribution carries no keyword, so Google is ad group only.
 - **Email.** Daily budgets are converted to USD like spend; a data note names the rate used.
 - **Live verification** compares native amounts (the network reports in its own currency).
 
+
+## 12. Channel funnel (`GET /api/admin/ads/funnel`, admin app → Ads → Funnel)
+
+One path per channel: **impressions → clicks → installs → sign-ups → activated → trial started → subscribed**,
+plus core events of the sign-up cohort, spend and cost per stage, and the same stages for every channel side by side.
+`lib/ads/funnel.ts` (pure) builds it from the overview's own slicing (`report.ts buildRows('channel')` /
+`buildTotals`, `metrics.ts computeMetrics` / `userOutcome`), so every count equals the overview: a paid channel's
+funnel = its overview row, All's delivery = the overview tiles (route test `funnel.test.ts` asserts both).
+
+**Two kinds of stages, never silently mixed:**
+
+| Stage | Kind | Definition |
+|---|---|---|
+| Impressions | network | §2 `impressions`, campaign level, report days in `[start, end]`. |
+| Clicks / taps | network | §2 `taps` (Apple taps, Google / Meta / ChatGPT clicks). |
+| Installs | network | §2 `installs`: Apple `totalInstalls`, Google Ads app-install conversions (`biddable_app_install_conversions`), Meta `mobile_app_install`. **ChatGPT ads: not available** — the ad opens the App Store and the network reports no installs; App Store Connect campaign installs (`ct=chatgpt_*`) are future work. |
+| Sign-ups | cohort | §3 `users`: profiles created in `[start, end]` (report time zone) whose attribution names the channel; test accounts excluded. |
+| Activated | cohort | §3 `activated` (food log or manual check-in within 7 × 24 h of sign-up). |
+| Trial started | cohort | §3 `trials` (PRODUCTION `INITIAL_PURCHASE`, `period_type = TRIAL`), to date. |
+| Subscribed | cohort | §3 `payers` (≥ 1 paid PRODUCTION charge net of refunds), to date. |
+
+Network stages are **delivery in the range**; cohort stages are **users who signed up in the range, followed to
+date** (activation and core events within 7 × 24 h; trials and payers to date). A range therefore pairs "what we
+bought on those days" with "what the people who signed up on those days did since".
+
+**Channel filter** (`channel`):
+
+- `apple_ads`, `google_ads`, `meta`, `openai_ads` — the channel's campaigns and its attributed sign-ups (= the
+  overview row). A channel that is not connected and has no delivery shows its network stages as not available.
+  Meta is offered by the UI only when connected or it has delivery / attributed users (`channels`).
+- `openai_ads` (ChatGPT ads) — impressions, clicks and spend only. No sign-up is ever attributed to it (§6), so
+  sign-ups and every later stage are **not available** (not 0); those users count under Organic / unknown.
+- `organic` — sign-ups whose attribution is `organic` or `unknown` (incl. no attribution row and a mock `is_test`
+  attribution). No network stages, no spend.
+- `all` (default) — network stages = the sum over paid channels (the overview tiles); cohort stages = **every**
+  sign-up, including organic and unknown. Impressions / clicks / installs exist only for paid channels.
+
+**Platform filter** (`platform` = `all | ios | android`): delivery by the campaign's targeting (`ad_entities.platform`,
+else the channel default), users by `user_attribution.platform` — the overview's platform breakdown. Sign-ups without
+an attribution row only count under All platforms; spend on campaigns targeting every platform (`all`) is left out
+of iOS / Android and named in `notes`.
+
+**Step rates.** `fromPrevious` = count ÷ previous stage (null when either is missing or 0). Clicks ÷ impressions =
+TTR; installs ÷ clicks uses only the clicks of networks that report installs (All leaves ChatGPT clicks out); sign-ups
+÷ installs is attribution coverage, not a strict conversion (§6 "Installs ≠ sign-ups"), and is **null for All**
+(installs are paid-only, sign-ups include organic). Stages are counted on their own, **not nested**: a user can start
+a trial before logging anything (trial-first onboarding), and a payer may have bought without a trial, so a step can
+exceed 100% (the stage then carries a `note`). `fromSignUps` = count ÷ sign-ups (cohort stages).
+
+**Small samples.** Each rate whose denominator is below `MIN_SIGNUPS_TO_JUDGE` (10, as Keywords) is flagged
+(`lowSample.fromPrevious` / `lowSample.fromSignUps`; core events by sign-ups) and greyed out in the UI. `incomplete`
+marks Activated and core events while the last cohort day's 7-day window is open (§3 incomplete flags).
+
+**Core events** (share of sign-ups, each within `[signup − 1 min, signup + 7 × 24 h)`, existing data only):
+
+| Key | Definition |
+|---|---|
+| `loggedMeal` | `food_log_entries` with `entry_type = food`, confirmed, not a Health import (water / supplement logs count toward Activated but not here). |
+| `checkedIn` | `daily_tracking` row not created by a step auto-sync. Meal + check-in are the two parts of Activated. |
+| `loggedWorkout` | `exercise_logs` with `source = manual`, `status = completed` (live / abandoned sessions excluded), not deleted. Health imports (`healthkit`, incl. Health Connect) never count. |
+| `joinedCircle` | In a non-public, live circle (created or joined) in the window — §8 circle state `social` or `soloPrivate`. |
+| `circleWithFriend` | §8 `sociallyActivated`. |
+| `invitedFriend` | §8 `invited` (email/SMS invite sent, referral join, or someone joined their non-public circle). |
+
+A source that cannot be read (e.g. the circles tables) makes that event not available; the funnel itself still loads.
+
+**Cost.** `spend` (USD, §11) ÷ sign-ups / trials / subscribers. A paid channel uses the overview row's
+`costPerUser` / `costPerTrial` / `costPerPayer`. All is **blended** (all spend ÷ every sign-up incl. organic) and also
+returns `paidAttributed` = the overview tiles (spend ÷ paid-attributed users). Organic has no spend; ChatGPT ads have
+spend but no attributed users, so no cost per stage.

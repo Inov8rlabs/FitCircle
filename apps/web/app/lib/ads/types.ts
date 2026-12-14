@@ -818,3 +818,107 @@ export interface AdsKeywordFunnel {
   excludedUsers: ExcludedUsers;
   definitions: Record<string, string>;
 }
+
+// ---------------------------------------------------------------------------
+// Channel funnel (GET /api/admin/ads/funnel, docs/ADS_METRICS_METHODOLOGY.md §12)
+// ---------------------------------------------------------------------------
+
+/** `organic` = organic + unknown attribution (no ad network). `all` = every sign-up. */
+export type AdsFunnelChannel = 'all' | AdChannel | 'organic';
+export const ADS_FUNNEL_CHANNELS: AdsFunnelChannel[] = ['all', 'apple_ads', 'google_ads', 'openai_ads', 'meta', 'organic'];
+export type AdsFunnelPlatform = 'all' | 'ios' | 'android';
+export const ADS_FUNNEL_PLATFORMS: AdsFunnelPlatform[] = ['all', 'ios', 'android'];
+
+export type AdsFunnelStageKey = 'impressions' | 'clicks' | 'installs' | 'signUps' | 'activated' | 'trials' | 'subscribed';
+export const ADS_FUNNEL_STAGES: AdsFunnelStageKey[] = ['impressions', 'clicks', 'installs', 'signUps', 'activated', 'trials', 'subscribed'];
+
+export interface AdsFunnelStage {
+  key: AdsFunnelStageKey;
+  label: string;
+  /** network = delivery on report days in the range; cohort = users who signed up in the range, followed to date. */
+  kind: 'network' | 'cohort';
+  /** False when this channel cannot have the stage (count is null, `reason` says why). Never shown as 0. */
+  available: boolean;
+  count: number | null;
+  reason: string | null;
+  /** count ÷ the previous stage's count; null when either is missing / 0, or they don't share a scope (`note`). */
+  fromPrevious: number | null;
+  /** count ÷ sign-ups (cohort stages only). */
+  fromSignUps: number | null;
+  /** The ratio rests on fewer than `minSignUps` people: too few to judge (grey it out). */
+  lowSample: { fromPrevious: boolean; fromSignUps: boolean };
+  /** The stage's cohort window (7 × 24 h after sign-up) is still open for some users: the count will grow. */
+  incomplete: boolean;
+  /** Scope caveat for this stage (e.g. paid-only installs vs all sign-ups), else null. */
+  note: string | null;
+}
+
+export type AdsFunnelCoreEventKey = 'loggedMeal' | 'checkedIn' | 'loggedWorkout' | 'joinedCircle' | 'circleWithFriend' | 'invitedFriend';
+
+/** One core product event among the sign-up cohort, within 7 × 24 h of sign-up. */
+export interface AdsFunnelCoreEvent {
+  key: AdsFunnelCoreEventKey;
+  label: string;
+  available: boolean;
+  count: number | null;
+  reason: string | null;
+  /** count ÷ sign-ups. */
+  ofSignUps: number | null;
+  lowSample: boolean;
+  incomplete: boolean;
+}
+
+export interface AdsFunnelCostBasis {
+  signUps: number;
+  trials: number;
+  subscribers: number;
+  perSignUp: number | null;
+  perTrial: number | null;
+  perSubscriber: number | null;
+}
+
+export interface AdsFunnelCost extends AdsFunnelCostBasis {
+  /** USD (non-USD networks converted, lib/ads/fx.ts); null when the channel has no ad spend (organic). */
+  spend: number | null;
+  mixedCurrency: boolean;
+  /** 'channel' = spend ÷ this channel's users; 'blended' = all spend ÷ all sign-ups incl. organic (All). */
+  basis: 'channel' | 'blended' | null;
+  /** All only: spend ÷ paid-attributed users — the Overview tiles' cost per user / trial / payer. */
+  paidAttributed: AdsFunnelCostBasis | null;
+  /** Why the cost-per figures are empty, else null. */
+  reason: string | null;
+}
+
+export interface AdsFunnelCompareRow {
+  channel: AdsFunnelChannel;
+  label: string;
+  stages: AdsFunnelStage[];
+  cost: AdsFunnelCost;
+  /** Fewer sign-ups than `minSignUps`. */
+  lowSample: boolean;
+}
+
+export interface AdsFunnel {
+  range: { start: string; end: string; timeZone: string };
+  channel: AdsFunnelChannel;
+  platform: AdsFunnelPlatform;
+  /** Channels the filter should offer (Meta only when connected or it has data). */
+  channels: AdsFunnelChannel[];
+  stages: AdsFunnelStage[];
+  coreEvents: AdsFunnelCoreEvent[];
+  cost: AdsFunnelCost;
+  /** Same stages for every offered channel (All last), for side-by-side comparison. */
+  compare: AdsFunnelCompareRow[];
+  /** Plain-language semantics of the two kinds of stages, for the UI. */
+  semantics: { network: string; cohort: string; scope: string };
+  /** Caveats for this selection (scope, platform, attribution), for the UI. */
+  notes: string[];
+  minSignUps: number;
+  /** Fewer sign-ups than `minSignUps`. */
+  lowSample: boolean;
+  /** Activation / core events window still open for the last cohort days. */
+  incomplete: { activated: boolean };
+  excludedUsers: ExcludedUsers;
+  lastSync: ChannelSyncStatus[];
+  definitions: Record<string, string>;
+}

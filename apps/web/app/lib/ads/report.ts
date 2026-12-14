@@ -102,7 +102,7 @@ export function userKey(u: CohortUser, groupBy: GroupBy): string {
   return id ? entityKey(ch, SPEND_LEVEL[groupBy], id) : `${ch}:none`;
 }
 
-function defaultPlatform(channel: string): string {
+export function defaultPlatform(channel: string): string {
   if (channel === 'apple_ads') return 'ios';
   if (channel === 'meta' || channel === 'google_ads') return 'android';
   // ChatGPT ads: the campaign's platform targeting decides (entity.platform); unknown → all.

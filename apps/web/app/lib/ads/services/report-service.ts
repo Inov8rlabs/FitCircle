@@ -165,17 +165,21 @@ export class AdsReportService {
 
     const attribution = new Map<string, AttributionRow>();
     const firstActivity = new Map<string, number>();
+    // The two parts of activation, kept apart for the channel funnel's core events.
+    const firstMeal = new Map<string, number>();
+    const firstCheckIn = new Map<string, number>();
     const allEvents: RevenueEvent[] = [];
     const signupMs = new Map(profiles.map((p) => [p.id, Date.parse(p.created_at)]));
 
-    const noteActivity = (userId: string, at: string) => {
+    const noteFirst = (into: Map<string, number>, userId: string, at: string) => {
       const t = Date.parse(at);
       const s = signupMs.get(userId);
       // Small grace for clock skew; activity after the 7-day window is irrelevant.
       if (!Number.isFinite(t) || s === undefined || t < s - 60_000 || t - s >= ACTIVATION_DAYS * DAY_MS) return;
-      const prev = firstActivity.get(userId);
-      if (prev === undefined || t < prev) firstActivity.set(userId, t);
+      const prev = into.get(userId);
+      if (prev === undefined || t < prev) into.set(userId, t);
     };
+    const iso = (m: Map<string, number>, id: string) => (m.has(id) ? new Date(m.get(id)!).toISOString() : null);
 
     // Profiles are sorted by created_at, so each chunk spans a contiguous sign-up
     // window; activity is read only for [first sign-up − 1 min, last sign-up + 7 d).
@@ -185,9 +189,9 @@ export class AdsReportService {
       const actTo = new Date(Date.parse(part[part.length - 1].created_at) + ACTIVATION_DAYS * DAY_MS).toISOString();
       const [attr, food, checkins, subs] = await Promise.all([
         selectAll<AttributionRow>(() => db().from('user_attribution').select('*').in('user_id', ids).order('user_id', { ascending: true })),
-        selectAll<{ id: string; user_id: string; created_at: string; input_method: string | null }>(() =>
+        selectAll<{ id: string; user_id: string; created_at: string; input_method: string | null; entry_type?: string | null }>(() =>
           confirmedOnly(db().from('food_log_entries')
-            .select('id, user_id, created_at, input_method'))
+            .select('id, user_id, created_at, input_method, entry_type'))
             .in('user_id', ids)
             .gte('created_at', actFrom)
             .lt('created_at', actTo)
@@ -215,8 +219,16 @@ export class AdsReportService {
       // Passive imports are not activation: HealthKit / Health Connect nutrition
       // imports (input_method 'imported') and step auto-syncs (steps_source
       // healthkit / google_fit) arrive without the user doing anything.
-      for (const r of food) if (r.input_method !== 'imported') noteActivity(r.user_id, r.created_at);
-      for (const r of checkins) if (!PASSIVE_STEPS_SOURCES.has(String(r.steps_source ?? ''))) noteActivity(r.user_id, r.created_at);
+      for (const r of food) {
+        if (r.input_method === 'imported') continue;
+        noteFirst(firstActivity, r.user_id, r.created_at);
+        if (r.entry_type === 'food') noteFirst(firstMeal, r.user_id, r.created_at);
+      }
+      for (const r of checkins) {
+        if (PASSIVE_STEPS_SOURCES.has(String(r.steps_source ?? ''))) continue;
+        noteFirst(firstActivity, r.user_id, r.created_at);
+        noteFirst(firstCheckIn, r.user_id, r.created_at);
+      }
       allEvents.push(...subs.filter((e) => e.user_id));
     }
 
@@ -234,7 +246,9 @@ export class AdsReportService {
       signupAt: p.created_at,
       signupDate: p.day,
       attribution: attribution.get(p.id) ?? null,
-      firstActivityAt: firstActivity.has(p.id) ? new Date(firstActivity.get(p.id)!).toISOString() : null,
+      firstActivityAt: iso(firstActivity, p.id),
+      firstMealAt: iso(firstMeal, p.id),
+      firstCheckInAt: iso(firstCheckIn, p.id),
       events: events.get(p.id) ?? [],
     }));
     return { cohort, duplicatesDropped: dropped };

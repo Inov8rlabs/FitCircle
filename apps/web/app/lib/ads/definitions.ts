@@ -76,3 +76,30 @@ export const FUNNEL_DEFINITIONS: Record<string, string> = {
   lowSample: `Fewer than 10 attributed sign-ups: one more trial would swing every ratio, so the row is marked “too few to judge”.`,
   unattributed: 'Apple: delivery with no keyword (Search Match) plus sign-ups whose attribution has no keyword id (Search Match taps, users who declined ad attribution). Google Ads: sign-ups without an ad group id (GA4-matched users, campaign-only attribution).',
 };
+
+/**
+ * Channel funnel tooltips (funnel.definitions). Keys are AdsFunnelStage / AdsFunnelCoreEvent keys and
+ * cost fields. Full definitions: docs/ADS_METRICS_METHODOLOGY.md §12 — keep the two in sync.
+ */
+export const CHANNEL_FUNNEL_DEFINITIONS: Record<string, string> = {
+  impressions: 'Network-reported ad impressions for days in the range (campaign level). Paid channels only; All = their sum.',
+  clicks: 'Network-reported taps (Apple Ads) / clicks (Google Ads, Meta, ChatGPT ads) for days in the range. Step rate = clicks ÷ impressions.',
+  installs:
+    'Network-reported installs for days in the range: Apple totalInstalls (tap- + view-through, incl. redownloads), Google Ads app-install conversions, Meta mobile_app_install. ChatGPT ads report none. Step rate = installs ÷ clicks of the networks that report installs.',
+  signUps:
+    'Users who signed up in the range (profiles.created_at, report time zone) whose install attribution names this channel; All = every sign-up incl. organic / unknown. Test and internal accounts excluded. Step rate = sign-ups ÷ installs (attribution coverage, not a strict conversion).',
+  activated: 'Sign-ups with a food log (not a Health import) or a manual check-in within 7×24 h of sign-up — the overview’s Activated.',
+  trials: 'Sign-ups whose PRODUCTION INITIAL_PURCHASE was a free trial (period_type TRIAL), to date. Stages are counted on their own, not nested, so a step can exceed 100%.',
+  subscribed: 'Sign-ups with ≥ 1 paid PRODUCTION charge (purchase, renewal incl. trial conversion, lifetime) not cancelled out by a refund, to date — the overview’s Payers. Includes buyers without a trial.',
+  loggedMeal: 'Logged a meal (food_log_entries entry_type food, confirmed, not a Health import) within 7×24 h of sign-up. Water / supplement logs count toward Activated but not here.',
+  checkedIn: 'Saved a daily check-in (daily_tracking row not created by a step auto-sync) within 7×24 h of sign-up.',
+  loggedWorkout: 'Logged a workout by hand (exercise_logs source manual, completed, not deleted; Health imports excluded) within 7×24 h of sign-up.',
+  joinedCircle: 'Was in a non-public, live circle (joined or created) at some point within 7×24 h of sign-up. Public circles incl. the demo circle never count. Same rule as Virality.',
+  circleWithFriend: 'In a non-public circle with ≥ 1 other real member at the same time, within 7×24 h of sign-up — Virality’s “socially activated”.',
+  invitedFriend: 'Sent an email/SMS invite, or someone joined through their referral link/code or into their non-public circle, within 7×24 h of sign-up — Virality’s “invited”.',
+  spend: 'Network-reported spend for days in the range, in USD (ChatGPT ads CAD converted, lib/ads/fx.ts). Same as the overview.',
+  perSignUp: 'Spend ÷ sign-ups. All: blended over every sign-up incl. organic; the overview tile (paid-attributed users only) is shown next to it.',
+  perTrial: 'Spend ÷ trials.',
+  perSubscriber: 'Spend ÷ subscribers (CAC).',
+  lowSample: `Fewer than 10 people behind a rate: one more user would swing it, so it is greyed out as “too few to judge”.`,
+};
