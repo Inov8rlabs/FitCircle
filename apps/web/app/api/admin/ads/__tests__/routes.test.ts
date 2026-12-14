@@ -217,7 +217,7 @@ describe('overview / timeseries / campaign shapes', () => {
     expect(h.attribution.explanation).toMatch(/RevenueCat/);
     // The SANDBOX event is not even loaded; the PRODUCTION one has takehome_percentage.
     expect(h.revenue).toMatchObject({ status: 'ok', revenueEvents: 1, missingTakehome: 0, fallbackRateUsed: 0, missingPrice: 0, duplicatesDropped: 0 });
-    expect(h.currency).toEqual({ status: 'ok', mixedCurrency: false, currencies: ['USD'] });
+    expect(h.currency).toEqual({ status: 'ok', mixedCurrency: false, currencies: ['USD'], converted: [] });
     expect(h.status).toBe('error');
     expect(data.definitions.costPerPayer).toMatch(/payers/);
     for (const k of Object.keys(data.totals.metrics).filter((k) => !['currency', 'mixedCurrency', 'incomplete', 'attributionCoverageBasis'].includes(k))) expect(data.definitions[k]).toBeTruthy();

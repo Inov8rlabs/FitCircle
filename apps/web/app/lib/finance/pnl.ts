@@ -125,7 +125,8 @@ function lines(p: { start: string; end: string; label: string }, input: PnlInput
   const subscriptionGross = round2(gross);
   const totalNet = round2(subscriptionNet + (ad ?? 0));
 
-  const byChannel = { apple_ads: 0, google_ads: 0, meta: 0 };
+  // Spend is USD: AdsReportService.loadMetrics converts ChatGPT ads (CAD) with lib/ads/fx.ts.
+  const byChannel = { apple_ads: 0, google_ads: 0, meta: 0, openai_ads: 0 };
   let other = 0;
   for (const r of input.ua) {
     if (!inP(r.date)) continue;
@@ -134,8 +135,8 @@ function lines(p: { start: string; end: string; label: string }, input: PnlInput
     else other += cents;
   }
   const ua = {
-    total: (byChannel.apple_ads + byChannel.google_ads + byChannel.meta + other) / 100,
-    byChannel: { apple_ads: byChannel.apple_ads / 100, google_ads: byChannel.google_ads / 100, meta: byChannel.meta / 100 },
+    total: (byChannel.apple_ads + byChannel.google_ads + byChannel.meta + byChannel.openai_ads + other) / 100,
+    byChannel: { apple_ads: byChannel.apple_ads / 100, google_ads: byChannel.google_ads / 100, meta: byChannel.meta / 100, openai_ads: byChannel.openai_ads / 100 },
   };
 
   const ai = { production: 0, testUsers: 0, evalDev: 0, unattributed: 0, total: 0 };
@@ -187,7 +188,7 @@ export const PNL_DEFINITIONS: Record<string, string> = {
   trialsActive: 'Unexpired free trials with no paid charge yet (not revenue, not in MRR).',
   adRevenue: 'ESTIMATE: AdMob estimated earnings (revised by AdMob until the month is finalised). Null when AdMob is not connected.',
   totalNet: 'Net subscription revenue + AdMob estimated earnings.',
-  ua: 'Paid user-acquisition spend as reported by the ad networks (ad_metrics_daily, campaign level).',
+  ua: 'Paid user-acquisition spend as reported by the ad networks (ad_metrics_daily, campaign level), in USD; ChatGPT ads report CAD, converted at ADS_FX_CAD_USD.',
   ai: 'AI model spend billed by the Vercel AI Gateway (account-wide), split into production (real users + system jobs), test users, eval/dev and unattributed. The total is everything billed.',
   costsTotal: 'UA spend + AI model spend. Excludes Vercel hosting, Supabase, Apple/Google developer fees, email, payroll and other operating costs.',
   net: 'Total net revenue − total costs above.',

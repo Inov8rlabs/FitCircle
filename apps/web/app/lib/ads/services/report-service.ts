@@ -12,6 +12,7 @@ import { getConnector } from '../connectors';
 import { buildDataHealth } from '../data-health';
 import { addDays, diffDays, isYmd, todayInTz, ymdInTz } from '../dates';
 import { METRIC_DEFINITIONS } from '../definitions';
+import { rowsInUsd } from '../fx';
 import { editability } from '../guardrails';
 import type { CohortUser, RevenueEvent } from '../metrics';
 import { ACTIVATION_DAYS, computeMetrics, dedupeEvents, defaultRange, emptyDelivery } from '../metrics';
@@ -78,7 +79,18 @@ export function parseChannel(v: string | null): AdChannel | null {
 }
 
 export class AdsReportService {
-  static async loadMetrics(start: string, end: string): Promise<AdMetricRow[]> {
+  /**
+   * Delivery rows for [start, end], spend in USD: non-USD rows (ChatGPT ads are
+   * CAD) are converted with lib/ads/fx.ts and keep their native spend alongside.
+   * Every report reads spend through here, so none can add CAD to USD.
+   * `native: true` returns the stored network currency (live verification only).
+   */
+  static async loadMetrics(start: string, end: string, opts: { native?: boolean } = {}): Promise<AdMetricRow[]> {
+    const rows = await this.loadStoredMetrics(start, end);
+    return opts.native ? rows : rowsInUsd(rows);
+  }
+
+  static async loadStoredMetrics(start: string, end: string): Promise<AdMetricRow[]> {
     // Unique order (the table's PK) so offset pagination never skips or repeats a row.
     return selectAll<AdMetricRow>(() =>
       db()

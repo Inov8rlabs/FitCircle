@@ -5,7 +5,7 @@
  */
 import type { TestUserReason } from './test-users';
 
-export type AdChannel = 'apple_ads' | 'meta' | 'google_ads';
+export type AdChannel = 'apple_ads' | 'meta' | 'google_ads' | 'openai_ads';
 /** Attribution channels also include outcome-only buckets. */
 export type AttributionChannel = AdChannel | 'organic' | 'unknown';
 export type AdPlatform = 'ios' | 'android' | 'web' | 'all';
@@ -13,13 +13,20 @@ export type AdLevel = 'campaign' | 'ad_group' | 'keyword' | 'ad' | 'creative';
 export type AdChangeField = 'bid' | 'daily_budget' | 'status';
 export type GroupBy = 'channel' | 'platform' | 'campaign' | 'ad_group' | 'keyword' | 'ad';
 
-export const AD_CHANNELS: AdChannel[] = ['apple_ads', 'meta', 'google_ads'];
+export const AD_CHANNELS: AdChannel[] = ['apple_ads', 'meta', 'google_ads', 'openai_ads'];
+/**
+ * Paid channels whose users we can attribute (user_attribution rows). ChatGPT ads
+ * (openai_ads) report spend and clicks only: no install or sign-up is ever
+ * attributed to them, so per-channel cost-per-user gates skip them.
+ */
+export const ATTRIBUTED_AD_CHANNELS: AdChannel[] = ['apple_ads', 'meta', 'google_ads'];
 export const GROUP_BYS: GroupBy[] = ['channel', 'platform', 'campaign', 'ad_group', 'keyword', 'ad'];
 
 export const CHANNEL_LABEL: Record<AttributionChannel, string> = {
   apple_ads: 'Apple Ads',
   meta: 'Meta',
   google_ads: 'Google Ads',
+  openai_ads: 'ChatGPT ads',
   organic: 'Organic',
   unknown: 'Unknown',
 };
@@ -168,6 +175,14 @@ export interface AdMetricRow {
   installs: number;
   new_downloads?: number;
   redownloads?: number;
+  /**
+   * Set by AdsReportService.loadMetrics when it converted a non-USD row to USD
+   * (lib/ads/fx.ts): the network's own currency and spend, and the rate used.
+   * `spend` / `currency` are then the USD values. Absent on stored rows.
+   */
+  native_currency?: string | null;
+  native_spend?: number | null;
+  fx_rate?: number | null;
 }
 
 export interface AttributionRow {
@@ -192,7 +207,11 @@ export interface AttributionRow {
 export interface AdsMetrics {
   spend: number;
   currency: string;
-  /** True when some spend in this slice was not USD (v1 sums it as-is). */
+  /**
+   * True when some spend in this slice is not USD and could not be converted
+   * (no FX rate for its currency): it is then summed as-is. Converted spend
+   * (ChatGPT ads CAD → USD, lib/ads/fx.ts) does not set this.
+   */
   mixedCurrency: boolean;
   impressions: number;
   taps: number;
@@ -415,11 +434,28 @@ export interface RevenueHealth {
   duplicatesDropped: number;
 }
 
+/** Spend in one non-USD currency that the console converted to USD for every report. */
+export interface CurrencyConversion {
+  currency: string;
+  /** USD per unit of `currency`. */
+  rateToUsd: number;
+  /** 'env' = ADS_FX_<CUR>_USD; 'fallback' = built-in default rate (set the env var). */
+  source: 'env' | 'fallback';
+  channels: AdChannel[];
+  /** Campaign-level spend in the range, in `currency`. */
+  nativeSpend: number;
+  /** The same spend in USD, as counted in totals. */
+  usdSpend: number;
+}
+
 export interface CurrencyHealth {
   status: HealthStatus;
+  /** Spend in a currency the console could not convert is summed as-is (totals wrong). */
   mixedCurrency: boolean;
-  /** Currencies with non-zero spend in the range. */
+  /** Network currencies with non-zero spend in the range (before conversion). */
   currencies: string[];
+  /** Non-USD spend converted to USD for the reports (empty when all spend is USD). */
+  converted: CurrencyConversion[];
 }
 
 export interface DataHealth {
@@ -461,6 +497,8 @@ export interface AdsVerifyResult {
   fetchedAt: string;
   /** All four fields match within tolerance. */
   ok: boolean;
+  /** Currency of every spend value in totals / campaigns: the network account's own (ChatGPT ads: CAD), not converted. */
+  currency: string;
   totals: VerifyFieldDiff[];
   /** Campaigns where any field differs (empty when everything matches). */
   campaigns: VerifyCampaignDiff[];

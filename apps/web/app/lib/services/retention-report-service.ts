@@ -29,7 +29,7 @@ export const RETENTION_DEFINITIONS: Record<string, string> = {
   d7: 'Opened the app on the 7th local day after the sign-up day. Counted once that day has fully passed.',
   eligibility: 'Only users who signed up after app-open recording started (signalSince) are counted; earlier sign-ups show in signups only.',
   platform: 'Platform of the user’s first recorded open; else the attribution / push-device platform; else unknown.',
-  source: 'invite when the user joined through a referral; else the attribution channel (apple_ads, google_ads, organic, …); else unknown.',
+  source: 'invite when the user joined through a referral; else the attribution channel (apple_ads, google_ads, organic, …; ChatGPT ads have no attribution yet); else unknown.',
 };
 
 type OpenWithAt = OpenRow & { first_open_at: string; timezone: string | null };

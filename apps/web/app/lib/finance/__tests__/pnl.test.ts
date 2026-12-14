@@ -50,6 +50,18 @@ describe('periods', () => {
 });
 
 describe('buildPnlReport', () => {
+  it('ChatGPT ads spend (already USD from loadMetrics) gets its own UA line and counts in the total', () => {
+    const r = buildPnlReport(
+      input({
+        ua: [
+          { date: '2026-10-30', channel: 'openai_ads', spend: 25.2 },
+          { date: '2026-10-30', channel: 'apple_ads', spend: 10 },
+        ],
+      })
+    );
+    expect(r.totals.costs.ua).toEqual({ total: 35.2, byChannel: { apple_ads: 10, google_ads: 0, meta: 0, openai_ads: 25.2 } });
+  });
+
   it('no data, AdMob not connected: zeros, adRevenue null, margin null', () => {
     const r = buildPnlReport(input());
     expect(r.periods).toHaveLength(4);
@@ -103,7 +115,7 @@ describe('buildPnlReport', () => {
     const [w1, w2] = r.periods;
     expect(w1.revenue).toMatchObject({ subscriptionGross: 9.99, storeFeesAndTax: 3, subscriptionNet: 6.99, adRevenue: 0.2, totalNet: 7.19 });
     expect(w1.revenue.byPlan.find((p) => p.plan === 'monthly')).toEqual({ plan: 'monthly', gross: 9.99, net: 6.99, charges: 1 });
-    expect(w1.costs.ua).toEqual({ total: 70.3, byChannel: { apple_ads: 30.1, google_ads: 40.2, meta: 0 } });
+    expect(w1.costs.ua).toEqual({ total: 70.3, byChannel: { apple_ads: 30.1, google_ads: 40.2, meta: 0, openai_ads: 0 } });
     expect(w1.costs.ai).toEqual({ production: 0.1, testUsers: 0.01, evalDev: 0.5, unattributed: 0.2, total: 0.81 });
     expect(w1.costs.total).toBe(71.11);
     expect(w1.net).toBe(-63.92);

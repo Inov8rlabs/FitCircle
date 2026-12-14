@@ -16,6 +16,7 @@ const SUPPORTED: Record<AdChannel, Record<AdChangeField, AdLevel[]>> = {
   apple_ads: { bid: ['keyword', 'ad_group'], daily_budget: ['campaign'], status: ['campaign', 'ad_group', 'keyword'] },
   meta: { bid: ['ad_group'], daily_budget: ['campaign', 'ad_group'], status: ['campaign', 'ad_group', 'ad'] },
   google_ads: { bid: [], daily_budget: [], status: [] },
+  openai_ads: { bid: [], daily_budget: [], status: [] },
 };
 
 export function statusValues(channel: AdChannel, level: AdLevel): string[] {

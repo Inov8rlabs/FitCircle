@@ -12,8 +12,13 @@ export interface AdsConnector {
   readEntity(ref: AdEntityRef): Promise<AdEntityInput | null>;
   /** Apply one change. Must re-read the entity afterwards and return the new value. */
   applyChange(change: AdChangeRequest): Promise<ConnectorChangeResult>;
-  /** Network-reported conversions by conversion action, campaign level (Google Ads only for now). */
+  /** Network-reported conversions by conversion action, campaign level (Google Ads, ChatGPT ads). */
   fetchConversions?(start: string, end: string): Promise<AdConversionDailyInput[]>;
+  /**
+   * Conversions arrive late (ChatGPT ads: 24–48 h): the sync re-pulls at least this
+   * many days of conversions every run, even when delivery only covers today-3 … today.
+   */
+  conversionLookbackDays?: number;
   /** Network's own totals for [start, end] (read-only; used by /api/admin/ads/verify). */
   fetchTotals?(start: string, end: string): Promise<NetworkTotals>;
   /** The time zone the network reports days in (Apple: org time zone), when known. */

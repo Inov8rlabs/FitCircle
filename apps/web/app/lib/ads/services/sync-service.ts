@@ -88,6 +88,13 @@ export function conversionToRow(c: AdConversionDailyInput, syncedAt: string) {
   };
 }
 
+/** Start of the conversion window: `start`, widened to `end − (lookbackDays − 1)` when that is earlier. */
+export function conversionStart(start: string, end: string, lookbackDays?: number): string {
+  if (!lookbackDays || lookbackDays < 1) return start;
+  const floor = addDays(end, -(lookbackDays - 1));
+  return floor < start ? floor : start;
+}
+
 const DEBOUNCE_MS = 2 * 60 * 1000;
 /** First-run backfill cap (days before today). */
 const FIRST_RUN_MAX_DAYS = 90;
@@ -214,7 +221,9 @@ export class AdsSyncService {
         rowsMetrics = await this.upsertMetrics(await connector.fetchDailyMetrics(rangeStart, end), syncedAt);
         if (connector.fetchConversions) {
           try {
-            rowsConversions = await this.upsertConversions(channel, await connector.fetchConversions(rangeStart, end), rangeStart, end, syncedAt);
+            // Late conversions (ChatGPT ads: 24–48 h) restate older days: re-pull a wider window.
+            const convStart = conversionStart(rangeStart, end, connector.conversionLookbackDays);
+            rowsConversions = await this.upsertConversions(channel, await connector.fetchConversions(convStart, end), convStart, end, syncedAt);
           } catch (e: any) {
             conversionsError = String(e?.message ?? e).slice(0, 500);
             console.warn(`[ads/sync] ${channel} conversions failed (delivery still synced):`, conversionsError);

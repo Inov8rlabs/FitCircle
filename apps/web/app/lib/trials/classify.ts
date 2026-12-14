@@ -373,7 +373,7 @@ export function countTrials(rows: readonly Pick<TrialRow, 'status'>[]): TrialCou
 }
 
 const PLATFORM_LABEL: Record<string, string> = { app_store: 'App Store', play_store: 'Google Play', stripe: 'Web (Stripe)' };
-const CHANNEL_LABEL: Record<string, string> = { google_ads: 'Google Ads', apple_ads: 'Apple Ads', meta: 'Meta', organic: 'Organic', unknown: 'Unknown', none: 'Not reported' };
+const CHANNEL_LABEL: Record<string, string> = { google_ads: 'Google Ads', apple_ads: 'Apple Ads', meta: 'Meta', openai_ads: 'ChatGPT ads', organic: 'Organic', unknown: 'Unknown', none: 'Not reported' };
 
 function breakdown(rows: readonly TrialRow[], keys: (r: TrialRow) => { key: string; label: string }[]): TrialBreakdownRow[] {
   const groups = new Map<string, { label: string; rows: TrialRow[] }>();

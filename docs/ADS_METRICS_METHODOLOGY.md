@@ -33,10 +33,10 @@ zone from UTC−12 to UTC+14) and then kept only when their local date in the re
 
 | Key | Formula | Notes |
 |---|---|---|
-| `spend` | Σ `spend` of **campaign-level** rows with `date` in range | Apple `localSpend` (org currency), Meta `spend`. Summed in integer cents. No FX: non-USD spend sets `mixedCurrency` and dataHealth → red. |
+| `spend` | Σ `spend` of **campaign-level** rows with `date` in range | Apple `localSpend` (org currency), Meta `spend`, ChatGPT ads `spend` (CAD, converted to USD on read — §11). Summed in integer cents. Non-USD spend with no FX rate sets `mixedCurrency` and dataHealth → red. |
 | `impressions` | Σ `impressions` | |
-| `taps` | Σ `taps` | Apple taps; Meta `clicks` (all clicks, not only link clicks). |
-| `installs` | Σ `installs` | Apple **`totalInstalls`** = tap-through + view-through, new downloads + redownloads (Apple defines `totalAvgCPI` on this). `tapInstalls` (30-day tap window) would be lower. Meta: `mobile_app_install` action. |
+| `taps` | Σ `taps` | Apple taps; Meta `clicks` (all clicks, not only link clicks); ChatGPT ads `clicks`. |
+| `installs` | Σ `installs` | Apple **`totalInstalls`** = tap-through + view-through, new downloads + redownloads (Apple defines `totalAvgCPI` on this). `tapInstalls` (30-day tap window) would be lower. Meta: `mobile_app_install` action. ChatGPT ads: always 0 (the network reports no installs). |
 
 Breakdowns below campaign level (ad group, keyword, ad) use that level's own rows. Delivery the network reports on no
 child entity — Apple **Search Match** has no keyword; Meta has no keywords — goes to the channel's
@@ -153,7 +153,11 @@ Time series: spend and installs by report day; users, activated, payers and reve
   periods are invisible to webhooks and are not subtracted. App Store upgrade proration credits are not reported either.
 - **Tax fallback.** Events without tax/commission data use a store rate on the tax-inclusive price (overstates net
   where VAT applies). Counted in dataHealth.
-- **Currencies.** Spend is summed as reported; a non-USD account makes totals wrong (dataHealth red). Revenue is USD.
+- **Currencies.** Non-USD spend (ChatGPT ads, CAD) is converted to USD at one flat rate per currency (§11), not the
+  day's rate; with no rate it is summed as reported and dataHealth goes red. Revenue is USD.
+- **ChatGPT ads have no attribution.** No user is ever attributed to `openai_ads`, so its users / payers / revenue are
+  0 and its CAC / ROAS are empty; only delivery and network conversions (pixel `lead_created` = App Store taps, kind
+  `other`) are real. Those App Store taps are not installs.
 - **Purchases without a user.** RevenueCat events whose `app_user_id` is not a FitCircle profile (anonymous purchases)
   have `user_id = null` and are not attributed to any cohort.
 - **Activation proxy.** Uses row creation time; a manual weight entered on a day whose row was created by a step
@@ -168,7 +172,7 @@ Time series: spend and installs by report day; users, activated, payers and reve
 | Keyword coverage (Apple Σ keyword ÷ campaign spend) | informational — the remainder is Search Match; keyword rows are never compared for equality | | |
 | Attribution coverage (attributed paid users ÷ paid installs; per channel ÷ network sign-ups, else installs — `byChannel`) | ≥ 50 % overall and per channel | < 50 % overall or for any channel (with the explanation above) | |
 | Revenue data (cohort's PRODUCTION revenue events) | no fallbacks | events with no USD price or with the store-fallback rate | |
-| Currency | all USD | | any non-USD spend |
+| Currency | all USD, or non-USD converted with an `ADS_FX_<CUR>_USD` rate | non-USD converted with the built-in fallback rate | any non-USD spend with no rate (summed as-is) |
 
 Also reported: events lacking `takehome_percentage` (informational — tax/commission used instead), duplicates
 dropped, Family Sharing copies excluded.
@@ -177,6 +181,8 @@ dropped, Family Sharing copies excluded.
 range without granularity (`returnRowTotals` + `returnGrandTotals`, `timeZone: ORTZ`) and compares spend
 (±$0.01), impressions, taps and installs (`totalInstalls`, exact) with Σ stored campaign-level rows, per field and
 per campaign, plus the org time zone (`GET /acls`) vs `ADS_REPORT_TIMEZONE`. Read-only.
+`channel=openai_ads` does the same against ChatGPT ads account insights (`time_granularity=none`), comparing in the
+account currency (CAD, as stored, before §11 conversion); the account time zone is America/Toronto.
 
 ## 8. Virality (`GET /api/admin/ads/virality`, admin app → Ads → Virality)
 
@@ -305,3 +311,22 @@ uses §2–§5 unchanged; `lib/ads/keyword-funnel.ts` only adds:
 
 Keyword-level delivery comes from the Apple keyword report (`ad_metrics_daily` level `keyword`, already
 synced); Google Ads attribution carries no keyword, so Google is ad group only.
+
+## 11. Currency (`lib/ads/fx.ts`)
+
+- **Stored native.** `ad_metrics_daily.spend` is what the network reported, in `ad_metrics_daily.currency`
+  (Apple / Meta / Google: USD; ChatGPT ads: CAD). Budgets and bids in `ad_entities` are in `bid_currency`. The
+  stored rows stay comparable with the network's own UI and `/verify`.
+- **Converted once, on read.** `AdsReportService.loadMetrics` is the only reader every report uses (overview,
+  campaigns, timeseries, keywords, virality, ad revenue, email, PMF scorecard, finance P&L). It returns non-USD rows
+  with `spend` in USD (`currency = 'USD'`) and the original kept in `native_spend` / `native_currency` / `fx_rate`. No
+  total, CAC or ROAS ever adds CAD to USD.
+- **Rate.** One flat rate per currency: `ADS_FX_<CUR>_USD` (USD per unit, valid in (0.01, 100); e.g.
+  `ADS_FX_CAD_USD=0.72`), else a built-in fallback (CAD 0.72) that data health flags amber. No daily rates: at our
+  spend the error is cents. A currency with neither stays unconverted → `mixedCurrency`, data health red.
+- **Breakdowns still add up.** Per-row rounding would let ad groups drift from their campaign by a cent. When a
+  campaign-day's children add up to the campaign in CAD, the campaign's USD cents are split across them by largest
+  remainder, so parent = Σ children holds in USD too. Spend reconciliation (§7) compares in the native currency.
+- **Email.** Daily budgets are converted to USD like spend; a data note names the rate used.
+- **Live verification** compares native amounts (the network reports in its own currency).
+

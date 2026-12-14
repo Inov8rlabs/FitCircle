@@ -14,6 +14,8 @@
  *  7. sample    Small-sample caveat.
  *  8. coverage  KPIs we do not measure.
  */
+import { ATTRIBUTED_AD_CHANNELS } from '../ads/types';
+
 import { KPI_BY_ID, LOW_SAMPLE_N } from './catalog';
 import { CHANNEL_LABEL } from './scorecard';
 import type { KpiSegments, KpiUnit, PmfInsight, PmfKpi, PmfScore } from './types';
@@ -131,11 +133,13 @@ export function buildInsights(kpis: PmfKpi[], score: PmfScore): PmfInsight[] {
   }
 
   // 2. Growth-plan gates per paid channel -------------------------------------
+  // Only channels with user attribution: ChatGPT ads have spend but never an attributed
+  // user, so their cost per activated would always read "spent, 0 activated".
   const cpa = by.get('cost_per_activated');
   const d7 = by.get('d7_retention');
   const trial = by.get('trial_start_rate');
   const channels = new Set<string>();
-  for (const k of [cpa, d7, trial]) for (const s of k?.segments ?? []) if (s.dimension === 'channel') for (const r of s.rows) if (['apple_ads', 'google_ads', 'meta'].includes(r.key)) channels.add(r.key);
+  for (const k of [cpa, d7, trial]) for (const s of k?.segments ?? []) if (s.dimension === 'channel') for (const r of s.rows) if ((ATTRIBUTED_AD_CHANNELS as string[]).includes(r.key)) channels.add(r.key);
   for (const ch of channels) {
     const row = (k: PmfKpi | undefined) => k?.segments.find((s) => s.dimension === 'channel')?.rows.find((r) => r.key === ch);
     const c = row(cpa);

@@ -2,14 +2,17 @@
  * Property-style invariants over randomized (seeded, reproducible) fixtures:
  * the report must add up, never produce NaN / Infinity, never count SANDBOX
  * money, never count an event twice, and excluding test users must never
- * increase a count. 200 random worlds per property.
+ * increase a count. 200 random worlds per property. Every world also has
+ * ChatGPT ads delivery in CAD, converted to USD the way AdsReportService.loadMetrics
+ * does (lib/ads/fx.ts rowsInUsd), so the sums hold across the conversion too.
  */
 import { describe, expect, it } from 'vitest';
 
 import { eachDay } from '../dates';
+import { rowsInUsd } from '../fx';
 import { type CohortUser, type RevenueEvent, userOutcome } from '../metrics';
 import { buildRows, buildTimeseries, buildTotals, type SliceInput } from '../report';
-import type { AdEntityRow, AdMetricRow, AdsMetrics, AttributionChannel, AttributionRow } from '../types';
+import type { AdChannel, AdEntityRow, AdMetricRow, AdsMetrics, AttributionChannel, AttributionRow } from '../types';
 import { GROUP_BYS } from '../types';
 
 // Mulberry32: tiny seeded PRNG so failures are reproducible (seed is in the test name).
@@ -40,7 +43,7 @@ function world(seed: number): World {
   const pick = <T,>(xs: T[]) => xs[int(xs.length)];
   const entities: AdEntityRow[] = [];
   const metricRows: AdMetricRow[] = [];
-  const ent = (channel: 'apple_ads' | 'meta', level: AdEntityRow['level'], id: string, parent: string | null, campaign: string): AdEntityRow => ({
+  const ent = (channel: AdChannel, level: AdEntityRow['level'], id: string, parent: string | null, campaign: string): AdEntityRow => ({
     channel,
     platform: channel === 'apple_ads' ? 'ios' : 'android',
     level,
@@ -184,6 +187,35 @@ function world(seed: number): World {
       events,
     });
   }
+  // ChatGPT ads: CAD, campaign → ad groups → ads, no attributed users. Own PRNG so the
+  // Apple / Meta / cohort draws above are the same worlds as before this channel existed.
+  const o = rng(seed + 100_000);
+  const oint = (n: number) => Math.floor(o() * n);
+  const cad: AdMetricRow[] = [];
+  for (let c = 0; c < 1 + oint(2); c++) {
+    const campaign = `openai_ads-C${c}`;
+    entities.push({ ...ent('openai_ads', 'campaign', campaign, null, campaign), platform: 'ios', bid_currency: 'CAD' });
+    const groups = Array.from({ length: 1 + oint(3) }, (_, g) => ({ id: `${campaign}-G${g}`, ads: Array.from({ length: 1 + oint(3) }, (_, a) => `${campaign}-G${g}-A${a}`) }));
+    for (const g of groups) {
+      entities.push({ ...ent('openai_ads', 'ad_group', g.id, campaign, campaign), platform: 'ios' });
+      for (const a of g.ads) entities.push({ ...ent('openai_ads', 'ad', a, g.id, campaign), platform: 'ios' });
+    }
+    for (const date of DAYS) {
+      const camp = { spend: 0, impressions: 0, taps: 0, installs: 0 };
+      for (const g of groups) {
+        const grp = { spend: 0, impressions: 0, taps: 0, installs: 0 };
+        for (const a of g.ads) {
+          const d = { spend: oint(4000), impressions: oint(3000), taps: oint(90), installs: 0 };
+          cad.push({ ...row('openai_ads', 'ad', a, campaign, date, d), currency: 'CAD' });
+          for (const k of Object.keys(grp) as Array<keyof typeof grp>) grp[k] += d[k];
+        }
+        cad.push({ ...row('openai_ads', 'ad_group', g.id, campaign, date, grp), currency: 'CAD' });
+        for (const k of Object.keys(camp) as Array<keyof typeof camp>) camp[k] += grp[k];
+      }
+      cad.push({ ...row('openai_ads', 'campaign', campaign, campaign, date, camp), currency: 'CAD' });
+    }
+  }
+  metricRows.push(...rowsInUsd(cad, { ADS_FX_CAD_USD: '0.7313' } as unknown as NodeJS.ProcessEnv));
   return { input: { metricRows, entities, cohort, rangeEnd: END, today: TODAY }, testUserIds };
 }
 
@@ -248,7 +280,7 @@ describe('invariants (200 seeded random worlds each)', { timeout: 60_000 }, () =
     for (const seed of SEEDS) {
       const { input } = world(seed);
       const t = buildTotals(input).metrics;
-      const paid = buildRows('channel', input).filter((r) => ['apple_ads', 'meta', 'google_ads'].includes(String(r.channel)));
+      const paid = buildRows('channel', input).filter((r) => ['apple_ads', 'meta', 'google_ads', 'openai_ads'].includes(String(r.channel)));
       for (const k of [...COUNT_KEYS]) expect(sum(paid.map((r) => r.metrics[k])), `seed ${seed} ${k}`).toBe(t[k]);
       expect(sum(paid.map((r) => cents(r.metrics.revenueToDate))), `seed ${seed} revenue`).toBe(cents(t.revenueToDate));
       // All rows (incl. organic / unknown) cover every cohort user exactly once.
@@ -263,6 +295,31 @@ describe('invariants (200 seeded random worlds each)', { timeout: 60_000 }, () =
       const last = ts[ts.length - 1].cumulativeRoas;
       if (t.spend > 0) expect(last).toBeCloseTo(t.revenueToDate / t.spend, 9);
       else expect(last).toBeNull();
+    }
+  });
+
+  it('ChatGPT ads CAD spend is converted before it is summed: no slice is mixed currency; parents = Σ children in USD', () => {
+    for (const seed of SEEDS) {
+      const { input } = world(seed);
+      for (const m of allMetrics(input)) {
+        expect(m.mixedCurrency, `seed ${seed}`).toBe(false);
+        expect(m.currency).toBe('USD');
+      }
+      const openai = input.metricRows.filter((r) => r.channel === 'openai_ads');
+      expect(openai.length).toBeGreaterThan(0);
+      for (const r of openai) expect(r).toMatchObject({ currency: 'USD', native_currency: 'CAD', fx_rate: 0.7313 });
+      const camp = new Map<string, number>();
+      const kids = new Map<string, number>();
+      for (const r of openai) {
+        const k = `${r.campaign_external_id}|${r.date}|${r.level === 'campaign' ? 'ad_group' : r.level}`;
+        if (r.level === 'campaign') {
+          camp.set(`${k}`, cents(Number(r.spend)));
+          camp.set(k.replace(/ad_group$/, 'ad'), cents(Number(r.spend)));
+        } else kids.set(k, (kids.get(k) ?? 0) + cents(Number(r.spend)));
+      }
+      for (const [k, v] of kids) expect(v, `seed ${seed} ${k}`).toBe(camp.get(k));
+      // Converted at the rate, within a cent per campaign-day.
+      for (const r of openai.filter((x) => x.level === 'campaign')) expect(Math.abs(cents(Number(r.spend)) - Number(r.native_spend) * 73.13)).toBeLessThanOrEqual(0.5 + 1e-6);
     }
   });
 

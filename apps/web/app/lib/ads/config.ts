@@ -12,6 +12,7 @@ const num = (v: string | undefined, fallback: number) => {
 export function writeEnabled(channel: AdChannel): boolean {
   if (channel === 'apple_ads') return process.env.APPLE_ADS_WRITE_ENABLED === 'true';
   if (channel === 'meta') return process.env.META_ADS_WRITE_ENABLED === 'true';
+  // Google Ads and ChatGPT ads (openai_ads) connectors are read-only.
   return false;
 }
 
@@ -38,6 +39,7 @@ export const MIN_BID: Record<AdChannel, number> = {
   apple_ads: 0.1,
   meta: 0.01,
   google_ads: 0.01,
+  openai_ads: 0.01,
 };
 
 /** v1 constants (spec §5); later configurable in ads_settings. */

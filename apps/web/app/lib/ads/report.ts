@@ -22,7 +22,7 @@ import {
   type TimeseriesPoint,
 } from './types';
 
-const PAID = new Set<AttributionChannel>(['apple_ads', 'meta', 'google_ads']);
+const PAID = new Set<AttributionChannel>(AD_CHANNELS);
 
 export const SPEND_LEVEL: Record<GroupBy, AdLevel> = {
   channel: 'campaign',
@@ -103,7 +103,11 @@ export function userKey(u: CohortUser, groupBy: GroupBy): string {
 }
 
 function defaultPlatform(channel: string): string {
-  return channel === 'apple_ads' ? 'ios' : channel === 'meta' || channel === 'google_ads' ? 'android' : 'unknown';
+  if (channel === 'apple_ads') return 'ios';
+  if (channel === 'meta' || channel === 'google_ads') return 'android';
+  // ChatGPT ads: the campaign's platform targeting decides (entity.platform); unknown → all.
+  if (channel === 'openai_ads') return 'all';
+  return 'unknown';
 }
 
 export interface SliceInput {

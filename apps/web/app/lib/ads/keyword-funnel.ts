@@ -21,6 +21,8 @@ export const FUNNEL_LEVELS_BY_CHANNEL: Record<AdChannel, FunnelLevel[]> = {
   apple_ads: ['keyword', 'ad_group'],
   google_ads: ['ad_group'],
   meta: ['ad_group'],
+  // No user is attributed to ChatGPT ads: ad groups show spend and clicks only.
+  openai_ads: ['ad_group'],
 };
 
 export interface FunnelInput extends Omit<SliceInput, 'filter'> {

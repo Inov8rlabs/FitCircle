@@ -21,6 +21,7 @@ Non-goals for v1: creating campaigns or ad groups, uploading creatives, automate
 | Apple Ads (`apple_ads`) | iOS | Apple Ads Campaign Management API v5 (reports + entities) | keyword bid, ad-group default bid, campaign daily budget, status pause/enable | **live** |
 | Meta (`meta`) | Android (iOS later) | Marketing API v23 insights + campaigns/adsets/ads | ad-set bid amount (when bid strategy is a cap), ad-set / campaign daily budget, status | built, **off until `META_ADS_ACCESS_TOKEN` is set** |
 | Google Ads (`google_ads`) | Android | Google Ads API v26 REST `googleAds:search` (GAQL), service-account auth | **none — read-only by design** (no mutate calls; guardrails list no writable fields) | built, **off until `GOOGLE_ADS_SA_KEY` is set** (§2.1) |
+| ChatGPT ads (`openai_ads`) | iOS (App Store link from ChatGPT) | OpenAI Ads API v1 (`api.ads.openai.com`): campaigns / ad groups / ads + account insights + conversion insights | **none — read-only by design** (no write calls; guardrails list no writable fields) | built, **off until `OPENAI_ADS_API_KEY` is set** (§2.2) |
 | Organic (`organic`) | all | — | — | outcomes only, for comparison |
 
 Each channel is a connector implementing one interface (`lib/ads/connectors/types.ts`):
@@ -48,7 +49,40 @@ interface AdsConnector {
   - daily metrics, once `FROM campaign` and once `FROM ad_group`: `segments.date, metrics.cost_micros, impressions, clicks, conversions, all_conversions, biddable_app_install_conversions, biddable_app_post_install_conversions WHERE segments.date BETWEEN start AND end`
 - **Mapping**: micros ÷ 1,000,000 → dollars (spend, daily budget, target CPA shown as `bid_amount`); clicks → `taps`; **installs = `metrics.biddable_app_install_conversions`** (Google's "Number of app installs" column for App campaigns), rounded per row, also stored as `new_downloads`; `segments.date` is in the account time zone (America/Toronto, same offsets as the console's America/New_York). Platform from `app_campaign_setting.app_store` (GOOGLE_APP_STORE → android). `serving_status` = `campaign.serving_status` (SERVING counts as live in the email); `primary_status` stays in `raw`.
 - **Window**: hourly today-3 … today like the other channels; the channel's first successful run pulls from its earliest campaign start (capped at 90 days).
-- Live verification (`/api/admin/ads/verify`) stays Apple-only; the connector implements `fetchTotals` for later.
+- Live verification (`/api/admin/ads/verify`) covers Apple Ads and ChatGPT ads; this connector implements `fetchTotals` for later.
+
+### 2.2 ChatGPT ads connector (`lib/ads/connectors/openai-ads.ts`, migration 145)
+
+- **Auth**: one Ads Manager API key (Ads Manager → Settings → API Keys) as `Authorization: Bearer …`. A key is scoped to
+  one ad account (ours: `adacct_6b1f…aee3`, CAD, America/Toronto), so no account id appears in any path. Read-only:
+  every call is a GET except `POST /conversions/insights`, which is a report query. `applyChange` always throws,
+  `writeEnabled('openai_ads')` is always false, guardrails list no writable field.
+- **Calls per sync** (600 req/min/endpoint limit; we make a few dozen):
+  - `GET /ad_account` → `currency_code`, `timezone` (cached per connector instance; used for every report and for `reportTimeZone`).
+  - `GET /campaigns`, `GET /ad_groups?campaign_id=`, `GET /ads?ad_group_id=` — cursor pages (`limit`, `after` = previous `last_id`, while `has_more`). List items carry no parent id, so children are listed per parent.
+  - `GET /ad_account/insights` once per level (`aggregation_level=campaign|ad_group|ad`, `time_granularity=daily`,
+    one `time_ranges[]` = `{"type":"date_range","since","until","timezone":"America/Toronto"}`, until inclusive,
+    `fields[]` = `metadata.readable_time`, ids, `<level>.impressions|clicks|spend`, `limit=2000`, cursor pages).
+  - `POST /conversions/insights` (campaign × day, `event_names` = `OPENAI_ADS_CONVERSION_EVENTS`, default
+    `lead_created` = the pixel's "App Store tap", `include: ["attributed_events"]`, `attribution_window_days: 30`,
+    `view_through_attribution_window_days: 1`, `attribution_time_basis: ad_event_time`). No pagination and HTTP 413 over
+    2,000 rows, so the range is split into windows of ≤ 1,500 campaign-days.
+- **Mapping**: campaign / ad group / ad → `ad_entities` (status upper-cased; daily budget from
+  `budget.daily_spend_limit_micros` ÷ 1e6, or a major-unit `daily` if that is all there is; ad-group bid from
+  `bidding_config.max_bid_micros`; `bid_currency` = account currency; platform `ios` when every targeted platform is
+  iOS, else `all`). Insights → `ad_metrics_daily`: spend in **CAD major units** (`*_spend_micros` preferred when present),
+  `currency = 'CAD'`, taps = clicks, **installs = 0**. Both prefixed (`campaign_spend`) and unprefixed (`spend`) row keys are read.
+  Conversions → `ad_conversions_daily`, kind `other` (never installs / sign-ups): one `goal` row (campaign goal
+  conversions) and one row per selected pixel event.
+- **Window**: like the other channels (today−3 … today, first run from the earliest campaign start), except
+  conversions re-pull the last 7 days every run (`conversionLookbackDays`): they arrive 24–48 h late.
+- **No attribution.** ChatGPT ads send users to the App Store; nothing ties an install to a click, so no
+  `user_attribution` row is ever `openai_ads` (users, CAC, ROAS for the channel are empty, and PMF scale gates skip it).
+  App Store installs show in App Store Connect under the campaign tokens `ct=chatgpt_newyear` / `ct=chatgpt_foodlog`;
+  importing those is later work.
+- **Currency**: stored native (CAD); converted to USD on read — see `docs/ADS_METRICS_METHODOLOGY.md` §11.
+- **Verify**: `/api/admin/ads/verify?channel=openai_ads` compares `fetchTotals` (account insights, `time_granularity=none`)
+  with stored campaign rows **in CAD** (spend ±0.01, impressions, taps; installs 0 = 0).
 
 ## 3. Data model (migration 108, tables only — no stored procedures, no triggers)
 
@@ -133,7 +167,8 @@ UI: inline edit → confirm sheet showing old → new, % change, today's spend, 
 
 - Rule engine on top of `metrics.ts` + `applyChange` (e.g. "lower keyword bid 20% if spend > $30 and 0 activated users"), proposals reviewed in the UI before applying.
 - Google Ads writes (deliberately not built). Meta iOS (SKAN/AdAttributionKit postbacks) — needs postback storage.
-- Currency conversion table; per-territory campaigns.
+- Daily FX rates (today: one flat `ADS_FX_<CUR>_USD` rate per currency, §2.2); per-territory campaigns.
+- ChatGPT ads installs from App Store Connect campaign analytics (`ct=chatgpt_*`).
 - RevenueCat → Amplitude integration for product-side charts (independent of this console).
 
 ## 10. Configuration (Vercel env)
@@ -149,6 +184,9 @@ UI: inline edit → confirm sheet showing old → new, % change, today's spend, 
 | `GOOGLE_ADS_CUSTOMER_ID` | optional, default `7708137566` (dashes allowed) |
 | `GOOGLE_ADS_LOGIN_CUSTOMER_ID` | optional manager id (e.g. `7300585097`); only when access comes through the manager, not needed while the SA is a direct user |
 | `GOOGLE_ADS_DEVELOPER_TOKEN` | optional; sent as `developer-token` only when set (ignored by the API since 2026-09-09) |
+| `OPENAI_ADS_API_KEY` | **required for ChatGPT ads**: Ads Manager API key (secret, one ad account). Missing → skipped (`not_configured`), email says "not configured" |
+| `OPENAI_ADS_CONVERSION_EVENTS` | optional, comma-separated pixel event names to pull (default `lead_created`) |
+| `ADS_FX_CAD_USD` | USD per CAD for converting ChatGPT ads spend (e.g. `0.72`). Unset → built-in fallback 0.72 and data health shows amber. Any `ADS_FX_<CUR>_USD` works the same way |
 | `ADS_MAX_BID_USD`, `ADS_MAX_DAILY_BUDGET_USD` | guardrail caps |
 
 ## 11. Testing

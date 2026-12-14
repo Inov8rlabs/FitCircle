@@ -79,7 +79,7 @@ describe('GET /api/admin/ads/verify', () => {
     const res = await get('start=2026-10-01&end=2026-10-10&channel=apple_ads');
     expect(res.status).toBe(200);
     const { data } = await res.json();
-    expect(data).toMatchObject({ channel: 'apple_ads', ok: true, campaigns: [], networkTimeZone: 'America/New_York', timeZoneMatches: true, lastSyncAt: '2026-10-24T15:01:00Z' });
+    expect(data).toMatchObject({ channel: 'apple_ads', ok: true, currency: 'USD', campaigns: [], networkTimeZone: 'America/New_York', timeZoneMatches: true, lastSyncAt: '2026-10-24T15:01:00Z' });
     expect(data.totals).toEqual([
       { field: 'spend', network: 100, stored: 100, diff: 0, diffPct: 0, ok: true },
       { field: 'impressions', network: 5000, stored: 5000, diff: 0, diffPct: 0, ok: true },
@@ -120,6 +120,32 @@ describe('GET /api/admin/ads/verify', () => {
     const { data } = await (await get('start=2026-10-01&end=2026-10-10')).json();
     expect(data.campaigns.map((c: any) => c.campaignExternalId)).toEqual(['C2']);
     expect(data.campaigns[0].fields[0]).toMatchObject({ network: 0, stored: 19.75, diff: 19.75, diffPct: null, ok: false });
+  });
+
+  it('ChatGPT ads: compares in the account currency (CAD, as stored), notes the USD conversion, read-only', async () => {
+    process.env.ADS_FX_CAD_USD = '0.7';
+    db.rows('ad_metrics_daily').push(
+      { channel: 'openai_ads', level: 'campaign', external_id: 'cmpn_newyear', campaign_external_id: 'cmpn_newyear', date: '2026-10-02', spend: 33.28, currency: 'CAD', impressions: 2180, taps: 65, installs: 0 },
+      { channel: 'openai_ads', level: 'ad_group', external_id: 'adgrp_1', campaign_external_id: 'cmpn_newyear', date: '2026-10-02', spend: 33.28, currency: 'CAD', impressions: 2180, taps: 65, installs: 0 }
+    );
+    const cad = (spend: number, impressions: number, taps: number) => ({ spend, currency: 'CAD', impressions, taps, installs: 0 });
+    const c = { ...connector({ totals: cad(33.28, 2180, 65), campaigns: [{ campaignExternalId: 'cmpn_newyear', name: 'New Year — iPhone', fields: cad(33.28, 2180, 65) }] }, 'America/Toronto'), channel: 'openai_ads' } as AdsConnector & { applyChange: ReturnType<typeof vi.fn> };
+    setConnectorsForTest({ openai_ads: c });
+    const before = JSON.stringify(db.tables);
+    try {
+      const { data } = await (await get('start=2026-10-01&end=2026-10-10&channel=openai_ads')).json();
+      expect(data).toMatchObject({ channel: 'openai_ads', ok: true, currency: 'CAD', campaigns: [], networkTimeZone: 'America/Toronto', timeZoneMatches: false });
+      expect(data.totals[0]).toEqual({ field: 'spend', network: 33.28, stored: 33.28, diff: 0, diffPct: 0, ok: true });
+      expect(data.totals[3]).toMatchObject({ field: 'installs', network: 0, stored: 0, ok: true });
+      const notes = data.notes.join(' ');
+      expect(notes).toMatch(/ChatGPT ads account currency is CAD: spend is compared in CAD \(as stored\)\. Reports convert it to USD at 0\.7 USD\/CAD \(ADS_FX_CAD_USD\)/);
+      expect(notes).toMatch(/ChatGPT ads reports days in America\/Toronto/);
+      expect(notes).not.toMatch(/totalInstalls/);
+      expect(c.applyChange).not.toHaveBeenCalled();
+      expect(JSON.stringify(db.tables)).toBe(before);
+    } finally {
+      delete process.env.ADS_FX_CAD_USD;
+    }
   });
 
   it('only apple_ads; 409 when not configured; admin only', async () => {

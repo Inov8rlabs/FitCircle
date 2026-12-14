@@ -5,6 +5,7 @@
  * syncs, spend that doesn't reconcile across levels, attribution gaps, revenue
  * estimated with fallbacks, and mixed currencies.
  */
+import { fxRateToUsd } from './fx';
 import { classifyEvent, dedupeEvents, type CohortUser } from './metrics';
 import { effectiveAttribution, networkFor } from './report';
 import type {
@@ -13,6 +14,7 @@ import type {
   AdMetricRow,
   AttributionCoverage,
   ChannelAttributionCoverage,
+  CurrencyConversion,
   CurrencyHealth,
   DataHealth,
   HealthCheck,
@@ -22,14 +24,14 @@ import type {
   SpendReconciliation,
   SyncHealth,
 } from './types';
-import { CHANNEL_LABEL } from './types';
+import { AD_CHANNELS, CHANNEL_LABEL } from './types';
 
 export const STALE_WARN_MINUTES = 120;
 export const STALE_ERROR_MINUTES = 26 * 60;
 /** Campaign vs ad-group spend may differ by rounding only. */
 export const SPEND_TOLERANCE = 0.01;
 
-const PAID = new Set<string>(['apple_ads', 'meta', 'google_ads']);
+const PAID = new Set<string>(AD_CHANNELS);
 
 export const ATTRIBUTION_EXPLANATION =
   'iOS server-side attribution reporting (AdServices token → POST /api/mobile/attribution) ships in the next app release. ' +
@@ -39,7 +41,9 @@ export const ATTRIBUTION_EXPLANATION =
   'Installs come from Apple (tap- and view-through, new downloads and redownloads), so not every install becomes a sign-up. ' +
   'Google Ads: most App-campaign installs (Play search, YouTube, Discover, view-through) arrive with an organic Play referrer and are matched by ' +
   'Google through the advertising id (Firebase / GA4), which the install referrer cannot see, so they show as Organic here until the GA4 ' +
-  'attribution sync ties them to users (docs/ADS_ATTRIBUTION_GA4.md). Compare with Google-reported sign-ups / installs per channel.';
+  'attribution sync ties them to users (docs/ADS_ATTRIBUTION_GA4.md). Compare with Google-reported sign-ups / installs per channel. ' +
+  'ChatGPT ads report spend, impressions and clicks only: no install or sign-up is attributed to them yet, so their users count as Organic / Unknown ' +
+  '(App Store installs from their links show in App Store Connect under campaign chatgpt_*).';
 
 export interface SyncRunInfo {
   channel: AdChannel;
@@ -99,8 +103,16 @@ export function syncHealth(runs: SyncRunInfo[], now: Date): SyncHealth[] {
  * excludes Search Match spend, so keyword spend is reported as coverage instead.
  */
 export function spendReconciliation(rows: AdMetricRow[]): SpendReconciliation {
-  const camp = new Map<string, number>();
-  const group = new Map<string, number>();
+  // Compared in the network's own currency (exact; converting each row to USD first
+  // would add per-row rounding), reported in USD like every other amount.
+  const camp = new Map<string, { native: number; usd: number }>();
+  const group = new Map<string, { native: number; usd: number }>();
+  const bump = (m: typeof camp, key: string, r: AdMetricRow) => {
+    const v = m.get(key) ?? { native: 0, usd: 0 };
+    v.native += cents(r.native_currency ? r.native_spend : r.spend);
+    v.usd += cents(r.spend);
+    m.set(key, v);
+  };
   let appleCampaign = 0;
   let appleKeyword = 0;
   for (const r of rows) {
@@ -108,9 +120,9 @@ export function spendReconciliation(rows: AdMetricRow[]): SpendReconciliation {
     if (!cid) continue;
     const key = `${r.channel}|${cid}|${r.date}`;
     if (r.level === 'campaign') {
-      camp.set(key, (camp.get(key) ?? 0) + cents(r.spend));
+      bump(camp, key, r);
       if (r.channel === 'apple_ads') appleCampaign += cents(r.spend);
-    } else if (r.level === 'ad_group') group.set(key, (group.get(key) ?? 0) + cents(r.spend));
+    } else if (r.level === 'ad_group') bump(group, key, r);
     else if (r.level === 'keyword' && r.channel === 'apple_ads') appleKeyword += cents(r.spend);
   }
   const keys = new Set([...camp.keys(), ...group.keys()]);
@@ -118,14 +130,17 @@ export function spendReconciliation(rows: AdMetricRow[]): SpendReconciliation {
   let checked = 0;
   let totalAbs = 0;
   let totalSpend = 0;
+  const zero = { native: 0, usd: 0 };
   for (const key of keys) {
-    const c = camp.get(key) ?? 0;
-    const g = group.get(key) ?? 0;
-    if (c === 0 && g === 0) continue;
+    const cv = camp.get(key) ?? zero;
+    const gv = group.get(key) ?? zero;
+    if (cv.native === 0 && gv.native === 0) continue;
     checked += 1;
-    totalSpend += c;
+    totalSpend += cv.usd;
+    const c = cv.usd;
+    const g = gv.usd;
     const diff = c - g;
-    if (Math.abs(diff) > cents(SPEND_TOLERANCE)) {
+    if (Math.abs(cv.native - gv.native) > cents(SPEND_TOLERANCE)) {
       const [channel, campaignExternalId, date] = key.split('|');
       totalAbs += Math.abs(diff);
       mismatches.push({ channel: channel as AdChannel, campaignExternalId, date, campaignSpend: usd(c), adGroupSpend: usd(g), diff: usd(diff) });
@@ -167,7 +182,7 @@ export function attributionCoverage(rows: AdMetricRow[], cohort: CohortUser[], c
   const convByChannel = new Map<AdChannel, AdConversionRow[]>();
   for (const r of conversionRows) if (r.level === 'campaign' && PAID.has(r.channel)) convByChannel.set(r.channel, [...(convByChannel.get(r.channel) ?? []), r]);
   const byChannel: ChannelAttributionCoverage[] = [];
-  for (const channel of ['apple_ads', 'meta', 'google_ads'] as AdChannel[]) {
+  for (const channel of AD_CHANNELS) {
     const inst = channelInstalls.get(channel) ?? 0;
     const attributed = channelUsers.get(channel) ?? 0;
     const net = networkFor(convByChannel.get(channel) ?? []);
@@ -224,12 +239,57 @@ export function revenueHealth(cohort: CohortUser[], droppedAtLoad = 0): RevenueH
   return { status, revenueEvents, missingTakehome, fallbackRateUsed, missingPrice, familyShareExcluded, duplicatesDropped: dropped };
 }
 
-export function currencyHealth(rows: AdMetricRow[]): CurrencyHealth {
+/**
+ * Currencies behind the range's spend (campaign level). Rows converted to USD by
+ * AdsReportService.loadMetrics (lib/ads/fx.ts) are listed in `converted`: ok with
+ * an ADS_FX_<CUR>_USD rate, warn on the built-in fallback rate. Non-USD spend that
+ * could not be converted is summed as-is: error.
+ */
+export function currencyHealth(rows: AdMetricRow[], env: NodeJS.ProcessEnv = process.env): CurrencyHealth {
   const set = new Set<string>();
-  for (const r of rows) if (r.level === 'campaign' && cents(r.spend) !== 0) set.add((r.currency || 'USD').toUpperCase());
-  const currencies = [...set].sort();
-  const mixed = currencies.some((c) => c !== 'USD');
-  return { status: mixed ? 'error' : 'ok', mixedCurrency: mixed, currencies };
+  let unconverted = false;
+  const conv = new Map<string, { rate: number; channels: Set<AdChannel>; native: number; usd: number }>();
+  for (const r of rows) {
+    if (r.level !== 'campaign') continue;
+    const native = String(r.native_currency || r.currency || 'USD').toUpperCase();
+    const nativeCents = cents(r.native_currency ? r.native_spend : r.spend);
+    if (nativeCents === 0) continue;
+    set.add(native);
+    if (r.native_currency) {
+      const c = conv.get(native) ?? { rate: Number(r.fx_rate) || 0, channels: new Set<AdChannel>(), native: 0, usd: 0 };
+      c.channels.add(r.channel);
+      c.native += nativeCents;
+      c.usd += cents(r.spend);
+      conv.set(native, c);
+    } else if (native !== 'USD') unconverted = true;
+  }
+  const converted: CurrencyConversion[] = [...conv.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([currency, c]) => ({
+      currency,
+      rateToUsd: c.rate,
+      source: fxRateToUsd(currency, env)?.source === 'env' ? 'env' : 'fallback',
+      channels: [...c.channels].sort(),
+      nativeSpend: usd(c.native),
+      usdSpend: usd(c.usd),
+    }));
+  const status: HealthStatus = unconverted ? 'error' : converted.some((c) => c.source === 'fallback') ? 'warn' : 'ok';
+  return { status, mixedCurrency: unconverted, currencies: [...set].sort(), converted };
+}
+
+export function currencyReasons(currency: CurrencyHealth): string[] {
+  const out: string[] = [];
+  if (currency.mixedCurrency) {
+    const raw = currency.currencies.filter((c) => c !== 'USD' && !currency.converted.some((x) => x.currency === c));
+    out.push(`Spend in ${raw.join(', ')} has no FX rate and is summed as-is with USD — totals are wrong (set ADS_FX_<CUR>_USD)`);
+  }
+  for (const c of currency.converted) {
+    const who = c.channels.map((ch) => CHANNEL_LABEL[ch] ?? ch).join(', ');
+    const how = c.source === 'env' ? `ADS_FX_${c.currency}_USD` : `built-in fallback rate — set ADS_FX_${c.currency}_USD to pin it`;
+    out.push(`${who} spend is in ${c.currency}: ${c.nativeSpend.toFixed(2)} ${c.currency} counted as ${money(c.usdSpend)} at ${c.rateToUsd} USD/${c.currency} (${how})`);
+  }
+  if (!out.length) out.push(`All spend in ${currency.currencies.join(', ') || 'USD'}`);
+  return out;
 }
 
 export function buildDataHealth(input: DataHealthInput): DataHealth {
@@ -287,9 +347,7 @@ export function buildDataHealth(input: DataHealthInput): DataHealth {
       key: 'currency',
       label: 'Currency',
       status: currency.status,
-      reasons: currency.mixedCurrency
-        ? [`Spend in ${currency.currencies.join(', ')} is summed as-is (no FX conversion) — totals are wrong`]
-        : [`All spend in ${currency.currencies.join(', ') || 'USD'}`],
+      reasons: currencyReasons(currency),
     },
   ];
   return {

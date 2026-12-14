@@ -87,7 +87,7 @@ export interface TrialRow {
   subscriptionStatus: string | null;
   country: string | null;
   countrySource: CountrySource | null;
-  /** user_attribution.channel ('google_ads', 'apple_ads', 'organic', 'unknown'); null = never reported. */
+  /** user_attribution.channel ('google_ads', 'apple_ads', 'meta', 'organic', 'unknown'; 'openai_ads' allowed but not written yet); null = never reported. */
   channel: string | null;
   source: string | null;
   campaignId: string | null;

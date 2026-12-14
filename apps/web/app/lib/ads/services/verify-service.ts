@@ -9,7 +9,8 @@ import { reportTimeZone } from '../config';
 import { getConnector } from '../connectors';
 import type { DeliveryFieldTotals } from '../connectors/types';
 import { diffDays } from '../dates';
-import type { AdChannel, AdMetricRow, AdsVerifyResult, VerifyCampaignDiff, VerifyField, VerifyFieldDiff } from '../types';
+import { fxRateToUsd } from '../fx';
+import { type AdChannel, type AdMetricRow, type AdsVerifyResult, CHANNEL_LABEL, type VerifyCampaignDiff, type VerifyField, type VerifyFieldDiff } from '../types';
 
 import { AdsReportService, type RangeQuery } from './report-service';
 import { AdsSyncService } from './sync-service';
@@ -17,6 +18,9 @@ import { AdsSyncService } from './sync-service';
 const FIELDS: VerifyField[] = ['spend', 'impressions', 'taps', 'installs'];
 /** Networks restate recent days; a diff there is expected until the next sync. */
 const RESTATE_DAYS = 3;
+
+/** Channels with a live totals report to compare against (connector fetchTotals). */
+export const VERIFY_CHANNELS: AdChannel[] = ['apple_ads', 'openai_ads'];
 
 const empty = (): DeliveryFieldTotals => ({ spend: 0, currency: null, impressions: 0, taps: 0, installs: 0 });
 
@@ -53,13 +57,15 @@ export function diffFields(network: DeliveryFieldTotals, stored: DeliveryFieldTo
 
 export class AdsVerifyService {
   static async verify(range: RangeQuery, channel: AdChannel): Promise<AdsVerifyResult> {
-    if (channel !== 'apple_ads') throw new CampaignError(400, 'VALIDATION_ERROR', 'Live verification is available for apple_ads only');
+    if (!VERIFY_CHANNELS.includes(channel)) throw new CampaignError(400, 'VALIDATION_ERROR', `Live verification is available for ${VERIFY_CHANNELS.join(', ')} only`);
+    const name = CHANNEL_LABEL[channel];
     const connector = getConnector(channel);
-    if (!connector?.isConfigured() || !connector.fetchTotals) throw new CampaignError(409, 'NOT_CONFIGURED', 'Apple Ads is not configured');
+    if (!connector?.isConfigured() || !connector.fetchTotals) throw new CampaignError(409, 'NOT_CONFIGURED', `${name} is not configured`);
 
     const [network, rows, lastSuccess, networkTz] = await Promise.all([
       connector.fetchTotals(range.start, range.end),
-      AdsReportService.loadMetrics(range.start, range.end),
+      // The network reports in its own currency: compare against the stored (unconverted) rows.
+      AdsReportService.loadMetrics(range.start, range.end, { native: true }),
       AdsSyncService.lastSuccess(),
       connector.reportTimeZone ? connector.reportTimeZone().catch(() => null) : Promise.resolve(null),
     ]);
@@ -80,17 +86,28 @@ export class AdsVerifyService {
     const timeZoneMatches = networkTz ? networkTz === consoleTz : null;
     const ok = totals.every((f) => f.ok);
     const notes: string[] = [];
-    if (timeZoneMatches === false) notes.push(`Apple reports days in ${networkTz} but the console cohorts days in ${consoleTz} (ADS_REPORT_TIMEZONE); day boundaries differ.`);
-    if (!ok && diffDays(range.end, range.today) < RESTATE_DAYS) notes.push(`The range includes the last ${RESTATE_DAYS} days, which Apple restates; diffs there clear after the next sync (cron every few hours, or "Sync now").`);
+    const short = channel === 'apple_ads' ? 'Apple' : name;
+    if (timeZoneMatches === false) notes.push(`${short} reports days in ${networkTz} but the console cohorts days in ${consoleTz} (ADS_REPORT_TIMEZONE); day boundaries differ.`);
+    if (!ok && diffDays(range.end, range.today) < RESTATE_DAYS) notes.push(`The range includes the last ${RESTATE_DAYS} days, which ${short} restates; diffs there clear after the next sync (cron every few hours, or "Sync now").`);
     if (!ok && diffDays(range.end, range.today) >= RESTATE_DAYS) notes.push(`Diffs on days older than ${RESTATE_DAYS} days are not restatement: re-run a backfill sync for ${range.start} … ${range.end}.`);
-    if (network.totals.currency && network.totals.currency !== 'USD') notes.push(`Apple account currency is ${network.totals.currency}; the console sums spend without FX conversion.`);
-    notes.push('Installs compared on Apple totalInstalls (tap- + view-through, new downloads + redownloads), the same field the console stores.');
+    const cur = network.totals.currency;
+    if (cur && cur !== 'USD') {
+      const fx = fxRateToUsd(cur);
+      notes.push(
+        fx
+          ? `${short} account currency is ${cur}: spend is compared in ${cur} (as stored). Reports convert it to USD at ${fx.rate} USD/${cur} (${fx.source === 'env' ? `ADS_FX_${cur}_USD` : 'built-in fallback rate'}).`
+          : `${short} account currency is ${cur} and there is no ADS_FX_${cur}_USD rate: reports sum it with USD as-is.`
+      );
+    }
+    if (channel === 'apple_ads') notes.push('Installs compared on Apple totalInstalls (tap- + view-through, new downloads + redownloads), the same field the console stores.');
+    if (channel === 'openai_ads') notes.push('Taps = ChatGPT ads clicks. ChatGPT ads report no installs (0 on both sides).');
 
     return {
       channel,
       range: { start: range.start, end: range.end, timeZone: consoleTz },
       fetchedAt: (range.now ?? new Date()).toISOString(),
       ok,
+      currency: (network.totals.currency || stored.totals.currency || 'USD').toUpperCase(),
       totals,
       campaigns: campaigns.slice(0, 50),
       networkTimeZone: networkTz,

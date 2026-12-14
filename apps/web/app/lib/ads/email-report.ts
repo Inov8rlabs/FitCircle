@@ -16,6 +16,7 @@ import { emailBrandHeader } from '../email/brand-shell';
 
 import { type AdRevenueMetrics, type AdRevenueRow, sumRevenue } from './ad-revenue';
 import { addDays, ymdInTz } from './dates';
+import { fxRateToUsd, toUsd } from './fx';
 import { ratio, sumDelivery } from './metrics';
 import type { TestUserReason } from './test-users';
 import { AD_CHANNELS, type AdChannel, type AdEntityRow, type AdMetricRow, type AttributionChannel, CHANNEL_LABEL } from './types';
@@ -52,7 +53,7 @@ export interface CampaignReport {
   status: string;
   live: boolean;
   startDate: string | null;
-  /** Current daily budget from the network (USD), null when unknown. */
+  /** Current daily budget from the network in USD (converted from the account currency, e.g. CAD), null when unknown. */
   dailyBudget: number | null;
   windows: Record<WindowKey, DeliveryStats>;
 }
@@ -127,6 +128,8 @@ export interface AdsEmailReport {
   revenue: Record<WindowKey, RevenueVsSpend> | null;
   /** Recurring run-rate as of now (lib/finance/recurring.ts, same as the P&L); null when not loaded. */
   recurring: RecurringEmail | null;
+  /** How non-USD spend was converted (e.g. ChatGPT ads CAD → USD); empty when all spend is USD. */
+  currencyNotes: string[];
 }
 
 /** Run-rate (not cash): normalized MRR / ARR from active paid subscriptions. */
@@ -294,11 +297,11 @@ export function buildAdsEmailReport(input: BuildReportInput): AdsEmailReport {
       channel,
       externalId,
       name: entity?.name ?? `#${externalId}`,
-      platform: entity?.platform ?? (channel === 'apple_ads' ? 'ios' : 'android'),
+      platform: entity?.platform ?? (channel === 'apple_ads' ? 'ios' : channel === 'openai_ads' ? 'all' : 'android'),
       status: entity ? [entity.status, entity.serving_status].filter(Boolean).join(' / ') || 'unknown' : 'not in entities',
       live: entity ? isLive(entity, now) : false,
       startDate: entity?.start_at ? ymdInTz(entity.start_at, timeZone) : null,
-      dailyBudget: entity && entity.daily_budget !== null && entity.daily_budget !== '' && Number.isFinite(Number(entity.daily_budget)) ? Number(entity.daily_budget) : null,
+      dailyBudget: entity && entity.daily_budget !== null && entity.daily_budget !== '' && Number.isFinite(Number(entity.daily_budget)) ? toUsd(Number(entity.daily_budget), entity.bid_currency) : null,
       windows: { today: statsFor(byKey.today), yesterday: statsFor(byKey.yesterday), launch: statsFor(byKey.launch) },
     };
   });
@@ -316,6 +319,10 @@ export function buildAdsEmailReport(input: BuildReportInput): AdsEmailReport {
       if (!s?.configured) notConnected.push({ channel, text: 'Google Ads (Android): not configured (GOOGLE_ADS_SA_KEY missing)' });
       else if (!s.lastSuccessAt) notConnected.push({ channel, text: 'Google Ads (Android): connected, awaiting first successful sync' });
       else notConnected.push({ channel, text: 'Google Ads (Android): connected, awaiting data (no live campaigns or spend since launch)' });
+    } else if (channel === 'openai_ads') {
+      if (!s?.configured) notConnected.push({ channel, text: 'ChatGPT ads: not configured (OPENAI_ADS_API_KEY missing)' });
+      else if (!s.lastSuccessAt) notConnected.push({ channel, text: 'ChatGPT ads: connected, awaiting first successful sync' });
+      else notConnected.push({ channel, text: 'ChatGPT ads: connected, no live campaigns or spend since launch' });
     } else if (!s?.configured) notConnected.push({ channel, text: `${CHANNEL_LABEL[channel]}: not connected (no API credentials configured)` });
     else notConnected.push({ channel, text: `${CHANNEL_LABEL[channel]}: connected, no live campaigns or spend since launch` });
   }
@@ -350,6 +357,7 @@ export function buildAdsEmailReport(input: BuildReportInput): AdsEmailReport {
       : null,
     revenue: null,
     recurring: input.recurring ?? null,
+    currencyNotes: currencyNotes(campaignRows.filter((r) => inWindow(r.date, byKey.launch))),
   };
   if (input.subscriptionByDay) {
     const subs = input.subscriptionByDay;
@@ -380,6 +388,21 @@ export function buildAdsEmailReport(input: BuildReportInput): AdsEmailReport {
   }
   report.alerts = buildAlerts(report, input.entities, now);
   return report;
+}
+
+/** "ChatGPT ads spend is reported in CAD and converted to USD at 0.72 USD/CAD." per converted currency. */
+export function currencyNotes(rows: AdMetricRow[]): string[] {
+  const by = new Map<string, { rate: number; channels: Set<AdChannel> }>();
+  for (const r of rows) {
+    if (!r.native_currency || !(Number(r.native_spend) || 0)) continue;
+    const c = by.get(r.native_currency) ?? { rate: Number(r.fx_rate) || 0, channels: new Set<AdChannel>() };
+    c.channels.add(r.channel);
+    by.set(r.native_currency, c);
+  }
+  return [...by.entries()].map(([cur, c]) => {
+    const how = fxRateToUsd(cur)?.source === 'env' ? `ADS_FX_${cur}_USD` : `built-in fallback rate; set ADS_FX_${cur}_USD to pin it`;
+    return `${[...c.channels].map((ch) => CHANNEL_LABEL[ch] ?? ch).join(', ')} spend is reported in ${cur} and converted to USD at ${c.rate} USD/${cur} (${how}); every amount here is USD.`;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -440,7 +463,7 @@ function fmtTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(iso));
 }
 
-const PLATFORM_LABEL: Record<string, string> = { ios: 'iOS', android: 'Android', web: 'Web', unknown: 'unknown' };
+const PLATFORM_LABEL: Record<string, string> = { ios: 'iOS', android: 'Android', web: 'Web', all: 'all platforms', unknown: 'unknown' };
 const PLATFORM_ORDER = ['ios', 'android', 'web', 'unknown'];
 
 function platformSplit(f: FunnelStats): string {
@@ -526,7 +549,8 @@ const money4 = (n: number | null) => (n === null ? '—' : Math.abs(n) < 1 && n 
 const AD_REVENUE_NOTE = 'AdMob estimated earnings (not final until AdMob closes the month); AdMob days are Pacific time.';
 
 export const DATA_NOTES = [
-  'Ad delivery: ad network reports (Apple Ads and Google Ads APIs) synced hourly into the Ads Console; networks restate the last few days, so today and yesterday can still move.',
+  'Ad delivery: ad network reports (Apple Ads, Google Ads and ChatGPT ads APIs) synced hourly into the Ads Console; networks restate the last few days, so today and yesterday can still move.',
+  'ChatGPT ads report spend, impressions and clicks (shown as taps) only: no installs, and no sign-up is attributed to them.',
   'Funnel: FitCircle database. Sign-ups = new profiles in the window (report time zone), all sources (paid + organic), excluding internal, App Review, Firebase Test Lab, Play pre-launch and Apple mock-attribution accounts. Onboarded / first meal / trial / paid are what those sign-ups have done as of now.',
   'Platform = the platform the user reported attribution from, else their first push token, else their first home-feed request; "unknown" = none yet.',
   '"Attributed to a paid ad" counts user_attribution rows, which only app 1.0.9+ reports — it undercounts. For iOS paid attribution today, Amplitude (user property asa_campaign_id) is the reference; it is not queried here.',
@@ -596,7 +620,7 @@ export function renderText(r: AdsEmailReport): string {
   out.push(`Ads Console: ${r.consoleUrl}`);
   out.push('');
   out.push('Data notes:');
-  for (const n of DATA_NOTES) out.push(`- ${n}`);
+  for (const n of [...DATA_NOTES, ...r.currencyNotes]) out.push(`- ${n}`);
   return out.join('\n');
 }
 
@@ -660,6 +684,6 @@ export function renderHtml(r: AdsEmailReport): string {
   parts.push(
     `<p style="margin:16px 0"><a href="${esc(r.consoleUrl)}" style="display:inline-block;padding:10px 16px;border:2px solid #6D28D9;color:#5B21B6;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600">Open the Ads Console</a></p>`
   );
-  parts.push(`<div style="font-size:11px;color:#6b7280"><div style="font-weight:600;margin-bottom:2px">Data notes</div><ul style="margin:0;padding-left:16px">${DATA_NOTES.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>`);
+  parts.push(`<div style="font-size:11px;color:#6b7280"><div style="font-weight:600;margin-bottom:2px">Data notes</div><ul style="margin:0;padding-left:16px">${[...DATA_NOTES, ...r.currencyNotes].map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>`);
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"></head><body style="margin:0;padding:20px;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><div style="max-width:720px">${parts.join('')}</div></body></html>`;
 }

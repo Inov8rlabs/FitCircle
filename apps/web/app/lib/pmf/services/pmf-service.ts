@@ -288,7 +288,7 @@ export class PmfService {
         ...activityNotes(signal, now),
         'Cohort KPIs use sign-ups old enough for their whole window (e.g. D7 uses sign-ups at least 8 days old), so each KPI shows its own sign-up dates. Previous = the same-length window just before.',
         'Trend sparklines: 12 weekly buckets ending at the current window’s end, same definition per bucket.',
-        'Revenue is net of store fees and tax, cash basis, PRODUCTION RevenueCat events only (Ads Console rules, docs/ADS_METRICS_METHODOLOGY.md §4). Spend is campaign-level Apple Ads / Google Ads / Meta delivery.',
+        'Revenue is net of store fees and tax, cash basis, PRODUCTION RevenueCat events only (Ads Console rules, docs/ADS_METRICS_METHODOLOGY.md §4). Spend is campaign-level Apple Ads / Google Ads / Meta / ChatGPT ads delivery in USD (ChatGPT ads CAD converted at ADS_FX_CAD_USD).',
         'Status: on track at or beyond target; at risk between the doc’s minimum and the target (or within 20% of target when the doc gives no minimum); off track beyond that. Rates on fewer than 5 users are not judged (“too few”); under 30 users are flagged as a small sample.',
         ...(mixedCurrency ? ['Some ad spend is not in USD and is summed as reported; money KPIs are approximate.'] : []),
         ...(activity.note ? [activity.note] : []),

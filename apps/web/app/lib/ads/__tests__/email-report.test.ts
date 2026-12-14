@@ -158,11 +158,12 @@ describe('aggregation', () => {
     expect(renderText(buildAdsEmailReport(input({ metricRows: [] })))).toContain('—');
   });
 
-  it('Google Ads reports its config state until it has data; Meta too', () => {
+  it('Google Ads reports its config state until it has data; Meta and ChatGPT ads too', () => {
     const r = buildAdsEmailReport(input());
     expect(r.notConnected.map((n) => n.text)).toEqual([
       'Meta: not connected (no API credentials configured)',
       'Google Ads (Android): not configured (GOOGLE_ADS_SA_KEY missing)',
+      'ChatGPT ads: not configured (OPENAI_ADS_API_KEY missing)',
     ]);
     const g = (over: Partial<SyncState>): SyncState => ({ channel: 'google_ads', configured: true, lastSuccessAt: null, lastFinishedAt: null, lastFinishedOk: null, lastError: null, ...over });
     const awaitingSync = buildAdsEmailReport(input({ sync: [...okSync(AM), g({})] }));

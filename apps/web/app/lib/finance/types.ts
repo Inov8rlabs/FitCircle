@@ -150,7 +150,8 @@ export interface PnlLines {
     totalNet: number;
   };
   costs: {
-    ua: { total: number; byChannel: { apple_ads: number; google_ads: number; meta: number } };
+    /** USD (ChatGPT ads CAD spend converted, lib/ads/fx.ts). */
+    ua: { total: number; byChannel: { apple_ads: number; google_ads: number; meta: number; openai_ads: number } };
     ai: { production: number; testUsers: number; evalDev: number; unattributed: number; total: number };
     total: number;
   };

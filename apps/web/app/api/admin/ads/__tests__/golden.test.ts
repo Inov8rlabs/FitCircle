@@ -350,6 +350,7 @@ describe('GOLDEN: hand-computed KPIs through the real overview / timeseries rout
       { channel: 'apple_ads', configured: true, lastSuccessAt: '2026-10-24T15:30:00Z', ageMinutes: 30, lastRunFailed: false, lastError: null, status: 'ok' },
       { channel: 'meta', configured: true, lastSuccessAt: '2026-10-24T12:00:00Z', ageMinutes: 240, lastRunFailed: false, lastError: null, status: 'warn' },
       { channel: 'google_ads', configured: false, lastSuccessAt: null, ageMinutes: null, lastRunFailed: false, lastError: null, status: 'ok' },
+      { channel: 'openai_ads', configured: false, lastSuccessAt: null, ageMinutes: null, lastRunFailed: false, lastError: null, status: 'ok' },
     ]);
     // 10 Apple + 10 Meta campaign-days, all reconcile; keyword coverage (35 + 15 + 40) / 100 = 90%.
     expect(h.spend).toEqual({ status: 'ok', campaignDays: 20, mismatchedCampaignDays: 0, mismatches: [], totalAbsDiff: 0, keywordCoveragePct: 90, keywordSpend: 90, appleCampaignSpend: 100 });
@@ -357,7 +358,7 @@ describe('GOLDEN: hand-computed KPIs through the real overview / timeseries rout
     expect(h.attribution).toMatchObject({ status: 'warn', paidInstalls: 60, attributedPaidUsers: 8, coveragePct: 13.3, bySource: { apple_search_ads: 6, revenuecat: 1, play_install_referrer: 1 } });
     // Revenue events: A1, B1 (renewal), C1, D2, E1, H1 = 7. Without takehome_percentage: A, B, D×2, E = 5.
     expect(h.revenue).toEqual({ status: 'ok', revenueEvents: 7, missingTakehome: 5, fallbackRateUsed: 0, missingPrice: 0, familyShareExcluded: 1, duplicatesDropped: 1 });
-    expect(h.currency).toEqual({ status: 'ok', mixedCurrency: false, currencies: ['USD'] });
+    expect(h.currency).toEqual({ status: 'ok', mixedCurrency: false, currencies: ['USD'], converted: [] });
     expect(h.status).toBe('warn');
     expect(h.checks.find((c: any) => c.key === 'sync').reasons[0]).toMatch(/Meta: last successful sync 4 h ago \(stale\)/);
   });

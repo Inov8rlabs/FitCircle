@@ -30,6 +30,7 @@ export const CHANNEL_LABEL: Record<string, string> = {
   apple_ads: 'Apple Ads',
   google_ads: 'Google Ads',
   meta: 'Meta',
+  openai_ads: 'ChatGPT ads',
   organic: 'Organic',
   invite: 'Friend invite',
   unknown: 'Unknown',
@@ -54,7 +55,7 @@ export interface PmfUser {
   /** IANA zone used for the user's own calendar days (retention). */
   timezone: string;
   platform: PmfPlatform;
-  /** invite | apple_ads | google_ads | meta | organic | unknown */
+  /** invite | apple_ads | google_ads | meta | organic | unknown (never openai_ads: ChatGPT ads have no attribution) */
   channel: string;
   onboardingCompleted: boolean;
   reachedPaywall: boolean;
