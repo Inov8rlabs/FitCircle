@@ -5,13 +5,17 @@ import {
   MAX_ATTEMPTS,
   SEND_WINDOW_MS,
   buildMpPayload,
+  buildOnboardingMpPayload,
   ga4MpConfig,
+  mapOnboardingCompletion,
   mapRevenueCatEvent,
   mpUrl,
+  onboardingSendKey,
   reclaimDecision,
   sendTimestampMs,
   userEligibility,
   type Ga4UserFacts,
+  type OnboardingCompletion,
 } from '../ga4/conversions';
 import type { RevenueEvent } from '../metrics';
 import {
@@ -237,7 +241,9 @@ type Row = { status: string; skip_reason: string | null; attempts: number; updat
 class MemStore implements Ga4SendStore {
   events = new Map<string, RevenueEvent>();
   users = new Map<string, Ga4UserFacts>();
+  onboarding = new Map<string, OnboardingCompletion>();
   rows = new Map<string, Row>();
+  claims: Array<{ key: string; meta: any }> = [];
   unavailable = false;
   async loadEvent(id: string) {
     return this.events.get(id) ?? null;
@@ -245,7 +251,14 @@ class MemStore implements Ga4SendStore {
   async loadUser(id: string) {
     return this.users.get(id) ?? null;
   }
-  async claim(id: string, _meta: unknown, nowMs: number): Promise<ClaimResult> {
+  async loadOnboarding(id: string) {
+    return this.onboarding.get(id) ?? null;
+  }
+  async recentOnboardingCompletions(sinceIso: string) {
+    return [...this.onboarding.values()].filter((c) => c.completed && (c.completedAt ?? '') >= sinceIso);
+  }
+  async claim(id: string, meta: unknown, nowMs: number): Promise<ClaimResult> {
+    this.claims.push({ key: id, meta });
     if (this.unavailable) return 'unavailable';
     const at = new Date(nowMs).toISOString();
     const row = this.rows.get(id);
@@ -395,5 +408,172 @@ describe('Ga4ConversionService', () => {
     expect(url).toContain('/debug/mp/collect?');
     expect(JSON.parse(init.body).validation_behavior).toBe('ENFORCE_RECOMMENDATIONS');
     expect(store.rows.size).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Onboarding completed → tutorial_complete (key onboarding:<user id>)
+// ---------------------------------------------------------------------------
+
+const KEY = `onboarding:${USER}`;
+const completion = (over: Partial<OnboardingCompletion> = {}): OnboardingCompletion => ({
+  userId: USER,
+  completed: true,
+  completedAt: new Date(NOW - 5 * 60_000).toISOString(),
+  flow: 'v3',
+  ...over,
+});
+
+describe('mapOnboardingCompletion / buildOnboardingMpPayload', () => {
+  it('completed with a completion time → tutorial_complete at that time', () => {
+    expect(GA4_EVENT.onboardingCompleted).toBe('tutorial_complete');
+    expect(onboardingSendKey(USER)).toBe(KEY);
+    expect(mapOnboardingCompletion(completion())).toEqual({ send: true, atMs: NOW - 5 * 60_000, flow: 'v3' });
+    expect(mapOnboardingCompletion(completion({ flow: null }))).toEqual({ send: true, atMs: NOW - 5 * 60_000, flow: null });
+  });
+
+  it('not completed / no completion time → nothing (never stamped "now")', () => {
+    expect(mapOnboardingCompletion(completion({ completed: false }))).toEqual({ send: false, reason: 'not_completed' });
+    expect(mapOnboardingCompletion(completion({ completedAt: null }))).toEqual({ send: false, reason: 'no_completed_at' });
+    expect(mapOnboardingCompletion(completion({ completedAt: 'garbage' }))).toEqual({ send: false, reason: 'no_completed_at' });
+  });
+
+  it('payload: no value, source=server, onboarding_flow when known, profile UUID + app instance id + completion time', () => {
+    const p = buildOnboardingMpPayload({ appInstanceId: AIID, userId: USER, flow: 'v3', timestampMs: NOW - 5 * 60_000 });
+    expect(p).toEqual({
+      app_instance_id: AIID,
+      user_id: USER,
+      timestamp_micros: (NOW - 5 * 60_000) * 1000,
+      events: [{ name: 'tutorial_complete', params: { source: 'server', onboarding_flow: 'v3' } }],
+    });
+    const noFlow = buildOnboardingMpPayload({ appInstanceId: AIID, userId: USER, flow: null, timestampMs: NOW, enforce: true });
+    expect(noFlow.events[0].params).toEqual({ source: 'server' });
+    expect(noFlow.validation_behavior).toBe('ENFORCE_RECOMMENDATIONS');
+    expect('consent' in p).toBe(false);
+    for (const k of Object.keys(p.events[0].params)) expect(k).toMatch(/^[a-z][a-z0-9_]{0,39}$/);
+  });
+});
+
+describe('Ga4ConversionService onboarding (tutorial_complete)', () => {
+  function onboardingSetup(status = 204) {
+    const s = setup(status);
+    s.store.events.clear();
+    s.store.onboarding.set(USER, completion());
+    return s;
+  }
+
+  it('config off → no-op without touching the store or network', async () => {
+    const { store, fetchImpl } = onboardingSetup();
+    const spy = vi.spyOn(store, 'loadOnboarding');
+    expect(await Ga4ConversionService.sendOnboardingForUser(USER, { store, fetchImpl, env: {}, now: () => NOW })).toEqual({ eventId: KEY, outcome: 'disabled' });
+    expect(spy).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('sends once per user with the completion time; repeats and sweeps never send again', async () => {
+    const { store, fetchImpl, deps } = onboardingSetup();
+    expect(await Ga4ConversionService.sendOnboardingForUser(USER, deps)).toEqual({ eventId: KEY, eventName: 'tutorial_complete', outcome: 'sent' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [url, init] = (fetchImpl as any).mock.calls[0];
+    expect(url).toContain('/mp/collect?firebase_app_id=');
+    expect(JSON.parse(init.body)).toEqual({
+      app_instance_id: AIID,
+      user_id: USER,
+      timestamp_micros: (NOW - 5 * 60_000) * 1000,
+      events: [{ name: 'tutorial_complete', params: { source: 'server', onboarding_flow: 'v3' } }],
+    });
+    expect(store.claims[0]).toEqual({ key: KEY, meta: { userId: USER, eventName: 'tutorial_complete', eventAt: new Date(NOW - 5 * 60_000).toISOString() } });
+    expect(store.rows.get(KEY)).toMatchObject({ status: 'sent', value: null });
+
+    // A second POST /onboarding/complete, then a sweep.
+    expect((await Ga4ConversionService.sendOnboardingForUser(USER, deps)).outcome).toBe('already_sent');
+    const sweep = await Ga4ConversionService.sweep({ mode: 'apply' }, deps);
+    expect(sweep.onboarding).toMatchObject({ scanned: 1, counts: { already_sent: 1 } });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips test users and iOS users for good; never sends without an app instance id', async () => {
+    const { store, fetchImpl, deps } = onboardingSetup();
+    store.users.set(USER, { ...realUser, email: 'qa@example.com' });
+    expect(await Ga4ConversionService.sendOnboardingForUser(USER, deps)).toMatchObject({ outcome: 'skipped', reason: 'test_user' });
+    store.users.set(USER, realUser);
+    expect((await Ga4ConversionService.sendOnboardingForUser(USER, deps)).outcome).toBe('final');
+
+    store.rows.clear();
+    store.users.set(USER, { ...realUser, platform: 'ios' });
+    expect(await Ga4ConversionService.sendOnboardingForUser(USER, deps)).toMatchObject({ outcome: 'skipped', reason: 'ios_user' });
+    expect((await Ga4ConversionService.sweep({ mode: 'apply' }, deps)).onboarding).toMatchObject({ counts: { 'final:ios_user': 1 } });
+
+    store.rows.clear();
+    store.users.set(USER, { ...realUser, appInstanceId: null });
+    expect(await Ga4ConversionService.sendOnboardingForUser(USER, deps)).toMatchObject({ outcome: 'skipped', reason: 'no_app_instance_id' });
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    // The id shows up later (inside the window): the sweep sends it.
+    store.users.set(USER, realUser);
+    expect((await Ga4ConversionService.sweep({ mode: 'apply' }, deps)).onboarding).toMatchObject({ counts: { sent: 1 } });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('not completed, no completion time, no profile, too old → nothing sent and no row', async () => {
+    const { store, fetchImpl, deps } = onboardingSetup();
+    store.onboarding.set(USER, completion({ completed: false }));
+    expect(await Ga4ConversionService.sendOnboardingForUser(USER, deps)).toMatchObject({ outcome: 'no_conversion', reason: 'not_completed' });
+    store.onboarding.set(USER, completion({ completedAt: null }));
+    expect(await Ga4ConversionService.sendOnboardingForUser(USER, deps)).toMatchObject({ outcome: 'no_conversion', reason: 'no_completed_at' });
+    store.onboarding.set(USER, completion({ completedAt: new Date(NOW - 73 * 3_600_000).toISOString() }));
+    expect((await Ga4ConversionService.sendOnboardingForUser(USER, deps)).outcome).toBe('too_old');
+    store.onboarding.clear();
+    expect((await Ga4ConversionService.sendOnboardingForUser(USER, deps)).outcome).toBe('not_found');
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(store.rows.size).toBe(0);
+  });
+
+  it('until migration 146 (synthetic key rejected) nothing is sent', async () => {
+    const { store, fetchImpl, deps } = onboardingSetup();
+    store.unavailable = true;
+    expect((await Ga4ConversionService.sendOnboardingForUser(USER, deps)).outcome).toBe('store_unavailable');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('store errors never throw', async () => {
+    const { store, deps } = onboardingSetup();
+    vi.spyOn(store, 'loadOnboarding').mockRejectedValue(new Error('db down'));
+    expect(await Ga4ConversionService.sendOnboardingForUser(USER, deps)).toMatchObject({ eventId: KEY, outcome: 'failed' });
+  });
+
+  it('sweep backfills completions inside the window with no send row; dry-run by default', async () => {
+    const { store, fetchImpl, deps } = onboardingSetup();
+    const OTHER = '99999999-2222-3333-4444-555555555555';
+    store.onboarding.set(OTHER, completion({ userId: OTHER, completedAt: new Date(NOW - 80 * 3_600_000).toISOString() })); // outside the window
+    store.events.set('evt_1', ev());
+
+    const dry = await Ga4ConversionService.sweep({}, { store, fetchImpl, env: {}, now: () => NOW });
+    expect(dry.mode).toBe('dry_run');
+    expect(dry.counts).toEqual({ would_send: 1 });
+    expect(dry.onboarding).toEqual({ scanned: 1, truncated: false, missingAppInstanceId: 0, counts: { would_send: 1 }, error: null });
+    expect(dry.results).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ eventId: 'evt_1', outcome: 'would_send' }),
+        { eventId: KEY, eventName: 'tutorial_complete', outcome: 'would_send' },
+      ])
+    );
+    expect(store.rows.size).toBe(0);
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    const applied = await Ga4ConversionService.sweep({ mode: 'apply' }, deps);
+    expect(applied.counts).toEqual({ sent: 1 });
+    expect(applied.onboarding).toMatchObject({ counts: { sent: 1 } });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(store.rows.get(KEY)).toMatchObject({ status: 'sent' });
+    expect(store.rows.has(`onboarding:${OTHER}`)).toBe(false);
+  });
+
+  it('an onboarding sweep failure does not stop the subscription sweep', async () => {
+    const { store, deps } = setup();
+    vi.spyOn(store, 'recentOnboardingCompletions').mockRejectedValue(new Error('profiles read failed: boom'));
+    const r = await Ga4ConversionService.sweep({ mode: 'apply' }, deps);
+    expect(r.counts).toEqual({ sent: 1 });
+    expect(r.onboarding).toMatchObject({ scanned: 0, error: 'profiles read failed: boom' });
   });
 });

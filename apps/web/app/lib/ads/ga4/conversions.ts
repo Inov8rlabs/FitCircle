@@ -1,7 +1,8 @@
 /**
- * Server-side subscription conversions → GA4 (Firebase app stream) via the
- * Measurement Protocol (docs/GA4_SERVER_CONVERSIONS.md). Pure: no I/O, no clock
- * reads (callers pass `nowMs`).
+ * Server-side subscription conversions and onboarding completion → GA4
+ * (Firebase app stream) via the Measurement Protocol
+ * (docs/GA4_SERVER_CONVERSIONS.md). Pure: no I/O, no clock reads (callers pass
+ * `nowMs`).
  *
  * Revenue rules are NOT redefined here: every RevenueCat event goes through
  * lib/ads/metrics.ts classifyEvent (production only, Stripe-native audit rows,
@@ -32,6 +33,12 @@ export const GA4_EVENT = {
   renewed: 'subscription_renewed',
   /** CANCELLATION that RevenueCat reports as a refund (negative price / CUSTOMER_SUPPORT). GA4 recommended event. */
   refund: 'refund',
+  /**
+   * Onboarding completed (profiles.onboarding_completed_at), not a RevenueCat event.
+   * Google's recommended event name for finishing onboarding. No value. Server only:
+   * the Android app does not log it (checked 2026-12-14).
+   */
+  onboardingCompleted: 'tutorial_complete',
 } as const;
 
 export type Ga4EventName = (typeof GA4_EVENT)[keyof typeof GA4_EVENT];
@@ -241,10 +248,31 @@ export interface MpPayload {
 const clip = (s: string) => (s.length > 100 ? s.slice(0, 100) : s);
 
 /**
- * One Measurement Protocol request for one conversion. `user_id` is the
- * profile UUID (the Android app sets the same GA4 user id). No consent block:
- * GA4 then uses the app instance's own consent (ad_personalization is always
- * denied on the device). Param values ≤ 100 chars (standard property limit).
+ * The Measurement Protocol request for one event, shared by every server-side
+ * event. `user_id` is the profile UUID (the Android app sets the same GA4 user
+ * id). No consent block: GA4 then uses the app instance's own consent
+ * (ad_personalization is always denied on the device).
+ */
+function mpRequest(input: {
+  appInstanceId: string;
+  userId: string;
+  timestampMs: number;
+  enforce?: boolean;
+  name: string;
+  params: Record<string, string | number>;
+}): MpPayload {
+  return {
+    app_instance_id: input.appInstanceId,
+    user_id: input.userId,
+    timestamp_micros: Math.floor(input.timestampMs) * 1000,
+    ...(input.enforce ? { validation_behavior: 'ENFORCE_RECOMMENDATIONS' as const } : {}),
+    events: [{ name: input.name, params: input.params }],
+  };
+}
+
+/**
+ * One Measurement Protocol request for one subscription conversion. Param
+ * values ≤ 100 chars (standard property limit).
  */
 export function buildMpPayload(input: {
   appInstanceId: string;
@@ -268,17 +296,63 @@ export function buildMpPayload(input: {
   if (c.transactionId) params.transaction_id = clip(c.transactionId);
   if (c.productId) params.product_id = clip(c.productId);
   if (c.periodType) params.period_type = clip(c.periodType);
-  return {
-    app_instance_id: input.appInstanceId,
-    user_id: input.userId,
-    timestamp_micros: Math.floor(input.timestampMs) * 1000,
-    ...(input.enforce ? { validation_behavior: 'ENFORCE_RECOMMENDATIONS' as const } : {}),
-    events: [{ name: c.name, params }],
-  };
+  return mpRequest({ appInstanceId: input.appInstanceId, userId: input.userId, timestampMs: input.timestampMs, enforce: input.enforce, name: c.name, params });
 }
 
 // ---------------------------------------------------------------------------
-// Idempotency (ga4_conversion_sends, migration 135)
+// Onboarding completed → tutorial_complete
+// ---------------------------------------------------------------------------
+
+/**
+ * ga4_conversion_sends key of a user's `tutorial_complete` send (one per user,
+ * ever). Needs migration 146 (drops the subscription_events FK on the key).
+ */
+export const ONBOARDING_SEND_KEY_PREFIX = 'onboarding:';
+export const onboardingSendKey = (userId: string) => `${ONBOARDING_SEND_KEY_PREFIX}${userId}`;
+
+/** The profile facts that decide a `tutorial_complete` send. */
+export interface OnboardingCompletion {
+  userId: string;
+  /** profiles.onboarding_completed. */
+  completed: boolean;
+  /** profiles.onboarding_completed_at: the event time (timestamp_micros). */
+  completedAt: string | null;
+  /** profiles.onboarding_flow (v1 / v2 / v3), when a step was ever saved. */
+  flow: string | null;
+}
+
+export type OnboardingMapping =
+  | { send: true; atMs: number; flow: string | null }
+  | { send: false; reason: 'not_completed' | 'no_completed_at' };
+
+/**
+ * Completed onboarding → `tutorial_complete` at the completion time. Without a
+ * completion time nothing is sent: stamping "now" on an old completion (e.g. a
+ * repeated POST /onboarding/complete) would put it on the wrong day.
+ */
+export function mapOnboardingCompletion(c: OnboardingCompletion): OnboardingMapping {
+  if (c.completed !== true) return { send: false, reason: 'not_completed' };
+  const atMs = c.completedAt ? Date.parse(c.completedAt) : NaN;
+  if (!Number.isFinite(atMs)) return { send: false, reason: 'no_completed_at' };
+  const flow = c.flow?.trim().toLowerCase() || null;
+  return { send: true, atMs, flow };
+}
+
+/** The `tutorial_complete` request: no value; params `source=server` and `onboarding_flow` when known. */
+export function buildOnboardingMpPayload(input: {
+  appInstanceId: string;
+  userId: string;
+  flow: string | null;
+  timestampMs: number;
+  enforce?: boolean;
+}): MpPayload {
+  const params: Record<string, string | number> = { source: 'server' };
+  if (input.flow) params.onboarding_flow = clip(input.flow);
+  return mpRequest({ appInstanceId: input.appInstanceId, userId: input.userId, timestampMs: input.timestampMs, enforce: input.enforce, name: GA4_EVENT.onboardingCompleted, params });
+}
+
+// ---------------------------------------------------------------------------
+// Idempotency (ga4_conversion_sends, migration 135; synthetic keys need 146)
 // ---------------------------------------------------------------------------
 
 export type SendStatus = 'sending' | 'sent' | 'failed' | 'skipped';

@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { Ga4ConversionService } from '@/lib/ads/services/ga4-conversion-service';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { OnboardingService } from '@/lib/services/onboarding-service';
+import { runAfterResponse } from '@/lib/utils/after-response';
 
 /**
  * POST /api/onboarding/complete
@@ -19,6 +21,10 @@ export async function POST(request: NextRequest) {
     console.log('[Onboarding API] Completing onboarding for user:', user.id);
 
     const result = await OnboardingService.completeOnboarding(user.id);
+    // GA4 `tutorial_complete` (docs/GA4_SERVER_CONVERSIONS.md): once per user, after the response.
+    if (Ga4ConversionService.enabled()) {
+      runAfterResponse(() => Ga4ConversionService.sendOnboardingForUser(user.id), 'ga4-onboarding');
+    }
 
     return NextResponse.json({
       success: true,

@@ -310,8 +310,8 @@ describe('onboarding progress + status resume (R2)', () => {
 
   it('GET status keeps the legacy fields and adds shouldResume + resume', async () => {
     const empty = await (await GET_STATUS(req('/api/mobile/onboarding/status', { method: 'GET' }))).json();
-    // No PATCH /progress row yet → never resume (even though not completed and < 30 days).
-    expect(empty.data).toMatchObject({ hasCompletedOnboarding: false, currentStep: 0, nextStep: 'profile_setup', shouldResume: false, resume: null });
+    // No PATCH /progress row yet, 10-minute-old account, onboarding_flow null → start onboarding from the beginning.
+    expect(empty.data).toMatchObject({ hasCompletedOnboarding: false, currentStep: 0, nextStep: 'profile_setup', shouldResume: true, resume: null });
     for (const k of ['hasCompletedAssessment', 'hasCompletedOnboarding', 'currentStep', 'completedSteps', 'nextStep', 'fitnessLevel', 'preferredWorkoutTypes']) expect(empty.data).toHaveProperty(k);
 
     await PATCH_PROGRESS(req('/api/mobile/onboarding/progress', { method: 'PATCH', body: { flow: 'v1', step: 'goals', data: { a: 1 } } }));
@@ -321,13 +321,32 @@ describe('onboarding progress + status resume (R2)', () => {
   });
 
   it('legacy "not completed" accounts with no v2 progress row (old Android back-button bug) never resume', async () => {
-    // Pre-112 row: written by the old OnboardingService, flow/step null.
+    // Pre-112 row: written by the old OnboardingService, flow/step null. Legacy accounts are older than 7 days.
     db.seed('onboarding_progress', [{ user_id: USER, current_step: 3, is_complete: false, flow: null, step: null, data: {} }]);
-    db.getRows('profiles')[0].created_at = new Date(NOW.getTime() - 5 * 86_400_000).toISOString();
+    db.getRows('profiles')[0].created_at = new Date(NOW.getTime() - 8 * 86_400_000).toISOString();
     const body = await (await GET_STATUS(req('/api/mobile/onboarding/status', { method: 'GET' }))).json();
     expect(body.data).toMatchObject({ hasCompletedOnboarding: false, shouldResume: false, resume: null });
     // And with no row at all.
     db.getRows('onboarding_progress').length = 0;
+    expect((await (await GET_STATUS(req('/api/mobile/onboarding/status', { method: 'GET' }))).json()).data).toMatchObject({ shouldResume: false, resume: null });
+    // A young account that already saved a step once (onboarding_flow set) but has no resume point now: no restart.
+    db.getRows('profiles')[0].created_at = new Date(NOW.getTime() - 2 * 86_400_000).toISOString();
+    db.getRows('profiles')[0].onboarding_flow = 'v3';
+    expect((await (await GET_STATUS(req('/api/mobile/onboarding/status', { method: 'GET' }))).json()).data).toMatchObject({ shouldResume: false, resume: null });
+  });
+
+  it('a new account (< 7 days) that never saved a step starts onboarding from the beginning (resume null)', async () => {
+    // Android: Login → privacy screen → relaunch before the first PATCH /progress (Dec 2026 bug).
+    db.getRows('profiles')[0].created_at = new Date(NOW.getTime() - 6 * 86_400_000).toISOString();
+    expect((await (await GET_STATUS(req('/api/mobile/onboarding/status', { method: 'GET' }))).json()).data).toMatchObject({ hasCompletedOnboarding: false, shouldResume: true, resume: null });
+    // A pre-112-style row without flow/step is still "no resume point".
+    db.seed('onboarding_progress', [{ user_id: USER, current_step: 0, is_complete: false, flow: null, step: null, data: {} }]);
+    expect((await (await GET_STATUS(req('/api/mobile/onboarding/status', { method: 'GET' }))).json()).data).toMatchObject({ shouldResume: true, resume: null });
+    // Once the first step saves progress, the saved step wins.
+    await PATCH_PROGRESS(req('/api/mobile/onboarding/progress', { method: 'PATCH', body: { flow: 'v3', step: 'v3_goal' } }));
+    expect((await (await GET_STATUS(req('/api/mobile/onboarding/status', { method: 'GET' }))).json()).data).toMatchObject({ shouldResume: true, resume: { flow: 'v3', step: 'v3_goal' } });
+    // Completed → never.
+    await POST_COMPLETE(req('/api/mobile/onboarding/complete', { body: {} }));
     expect((await (await GET_STATUS(req('/api/mobile/onboarding/status', { method: 'GET' }))).json()).data).toMatchObject({ shouldResume: false, resume: null });
   });
 

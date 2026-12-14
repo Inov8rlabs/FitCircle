@@ -25,6 +25,14 @@ export function isHardPaywallPayload(payload: Record<string, unknown> | null | u
 }
 /** Accounts at least this old are never pushed back into onboarding (R2). */
 export const RESUME_MAX_ACCOUNT_AGE_MS = 30 * 86_400_000;
+/**
+ * A brand-new account that never reached its first onboarding step (no resume
+ * point, profiles.onboarding_flow null) is sent into onboarding only while it is
+ * younger than this (R2 detail, 2026-12-14). Older accounts in that state are the
+ * legacy "not completed" users who already use the app.
+ */
+export const NEVER_STARTED_MAX_ACCOUNT_AGE_MS = 7 * 86_400_000;
+const RESUMABLE_FLOWS = ['v1', 'v2', 'v3'];
 /** Saved answers are small; refuse anything that looks like abuse. */
 export const PROGRESS_DATA_MAX_BYTES = 16_384;
 
@@ -71,22 +79,30 @@ export interface ResumeInfo {
 }
 
 /**
- * Pure: resume only when ALL hold — onboarding not completed, account younger
- * than 30 days, and a resume point written by PATCH /onboarding/progress
- * (flow + step non-null). Legacy accounts stuck at "not completed" (the old
- * Android back-button bug) have no such row and must never be thrown back
- * into onboarding.
+ * Pure. Never when onboarding is completed or the account's age is unknown.
+ * Otherwise resume when EITHER holds:
+ *  1. a resume point written by PATCH /onboarding/progress (flow + step
+ *     non-null) AND the account is younger than 30 days; or
+ *  2. NO resume point AND profiles.onboarding_flow is null (no onboarding step
+ *     ever saved) AND the account is younger than 7 days: a new account whose
+ *     app was relaunched before the first step saved progress (Android sent
+ *     these to the dashboard, 49 of 125 sign-ups Dec 1–14). The client starts
+ *     onboarding from the beginning (resume = null).
+ * Legacy accounts stuck at "not completed" (the old Android back-button bug)
+ * have no resume point and are older than 7 days (or have onboarding_flow set),
+ * so they are never thrown back into onboarding.
  */
 export function shouldResumeOnboarding(
-  profile: { created_at?: string | null; onboarding_completed?: boolean | null },
+  profile: { created_at?: string | null; onboarding_completed?: boolean | null; onboarding_flow?: string | null },
   hasResumePoint: boolean,
   now: Date
 ): boolean {
-  if (!hasResumePoint) return false;
   if (profile.onboarding_completed === true) return false;
   const created = profile.created_at ? Date.parse(profile.created_at) : NaN;
   if (Number.isNaN(created)) return false;
-  return now.getTime() - created < RESUME_MAX_ACCOUNT_AGE_MS;
+  const age = now.getTime() - created;
+  if (hasResumePoint) return age < RESUME_MAX_ACCOUNT_AGE_MS;
+  return profile.onboarding_flow == null && age < NEVER_STARTED_MAX_ACCOUNT_AGE_MS;
 }
 
 export class OnboardingFlowService {
@@ -116,23 +132,25 @@ export class OnboardingFlowService {
   /**
    * The additive status fields. Fail-soft: before migration 112 (or on any read
    * error) it answers `{ shouldResume: false, resume: null }` so the legacy
-   * status keeps working.
+   * status keeps working. `shouldResume: true` with `resume: null` means "start
+   * onboarding from the beginning" (a new account with no saved step).
    */
   static async getResume(userId: string, now: Date = new Date()): Promise<ResumeInfo> {
+    const none: ResumeInfo = { shouldResume: false, resume: null };
     try {
       const supabase = createAdminSupabase();
       const [{ data: profile, error: pErr }, { data: progress, error: gErr }] = await Promise.all([
-        supabase.from('profiles').select('created_at, onboarding_completed').eq('id', userId).maybeSingle(),
+        supabase.from('profiles').select('created_at, onboarding_completed, onboarding_flow').eq('id', userId).maybeSingle(),
         supabase.from('onboarding_progress').select('flow, step, data, updated_at, is_complete').eq('user_id', userId).maybeSingle(),
       ]);
-      if (pErr || !profile) return { shouldResume: false, resume: null };
-      if (gErr || !progress || progress.is_complete === true || !progress.step || !['v1', 'v2', 'v3'].includes(progress.flow as string)) {
-        return { shouldResume: false, resume: null };
-      }
-      const shouldResume = shouldResumeOnboarding(profile as any, true, now);
-      if (!shouldResume) return { shouldResume: false, resume: null };
+      // A failed progress read is not "no resume point": never guess on errors.
+      if (pErr || !profile || gErr) return none;
+      if (progress?.is_complete === true) return none;
+      const hasResumePoint = !!progress?.step && RESUMABLE_FLOWS.includes(progress.flow as string);
+      if (!shouldResumeOnboarding(profile as any, hasResumePoint, now)) return none;
+      if (!hasResumePoint || !progress) return { shouldResume: true, resume: null };
       return {
-        shouldResume,
+        shouldResume: true,
         resume: {
           flow: progress.flow,
           step: progress.step,

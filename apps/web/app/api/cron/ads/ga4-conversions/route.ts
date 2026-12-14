@@ -9,7 +9,8 @@ export const maxDuration = 300;
 
 /**
  * GET /api/cron/ads/ga4-conversions — sweep / backfill of server-side GA4
- * subscription conversions (docs/GA4_SERVER_CONVERSIONS.md).
+ * subscription conversions and onboarding completions (`tutorial_complete`,
+ * reported under `data.onboarding`) (docs/GA4_SERVER_CONVERSIONS.md).
  *
  * Auth: CRON_SECRET bearer or ADMIN_API_SECRET bearer.
  *
@@ -20,7 +21,8 @@ export const maxDuration = 300;
  *   ?hours=N      look-back, capped at GA4's backdating limit (≈ 71.75 h)
  *   ?limit=N      max events scanned (default 500)
  * Events older than the window are never sent: GA4 would re-stamp them to
- * "72 h ago". Already-sent events are skipped (ga4_conversion_sends).
+ * "72 h ago". Already-sent events are skipped (ga4_conversion_sends). Onboarding
+ * completions need migration 146 before `?apply=1` can send them.
  */
 export async function GET(request: NextRequest) {
   if (!verifyCronSecret(request) && adminUnauthorized(request)) {

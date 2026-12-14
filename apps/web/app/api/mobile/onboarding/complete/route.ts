@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { Ga4ConversionService } from '@/lib/ads/services/ga4-conversion-service';
 import { warmFitzyPlanPreview } from '@/lib/fitzy/plan-warmup';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { AssessmentService } from '@/lib/services/assessment-service';
@@ -41,6 +42,11 @@ export async function POST(request: NextRequest) {
     // Trial-first (TRIAL_FIRST_SPEC §3): produce the free weekly-plan teaser now, so the
     // fitzy_recommendations card has real content in session 1. Free users with goals only; never blocks.
     runAfterResponse(() => warmFitzyPlanPreview(user.id, request.headers.get('x-client-timezone')), 'fitzy plan preview');
+    // GA4 `tutorial_complete` for Google Ads (docs/GA4_SERVER_CONVERSIONS.md): Android users with a
+    // Firebase app instance id only, once per user, after the response; off unless configured.
+    if (Ga4ConversionService.enabled()) {
+      runAfterResponse(() => Ga4ConversionService.sendOnboardingForUser(user.id), 'ga4-onboarding');
+    }
     // Onboarding is already complete here; a failed read must not report otherwise.
     const profile = await MobileAPIService.getUserProfileWithStats(user.id).catch((error) => {
       console.error('[Mobile API] Onboarding complete: profile read failed:', error?.message);

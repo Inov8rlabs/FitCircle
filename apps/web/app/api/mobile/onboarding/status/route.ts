@@ -10,10 +10,13 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
  * GET /api/mobile/onboarding/status
  * Get current onboarding progress and next steps.
  *
- * Additive (docs/ONBOARDING_V2_EXPERIMENT_SPEC.md R2): `shouldResume`
- * (not completed AND account < 30 days old) and `resume` ({flow, step, data,
- * updatedAt} from PATCH /onboarding/progress, or null). Every legacy field is
- * unchanged.
+ * Additive (docs/ONBOARDING_V2_EXPERIMENT_SPEC.md R2): `shouldResume` and
+ * `resume` ({flow, step, data, updatedAt} from PATCH /onboarding/progress, or
+ * null). shouldResume = not completed AND (a saved step AND account < 30 days,
+ * OR no saved step AND profiles.onboarding_flow null AND account < 7 days); in
+ * the second case `resume` is null and the client starts onboarding from the
+ * beginning (OnboardingFlowService.shouldResumeOnboarding). Every legacy field
+ * is unchanged.
  */
 export async function GET(request: NextRequest) {
   const startTime = Date.now();
