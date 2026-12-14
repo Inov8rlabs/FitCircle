@@ -18,11 +18,14 @@ describe('middleware isPublicPath', () => {
     '/get',
     '/open',
     '/welcome/app',
+    '/new-year',
+    '/photo-food-log',
+    '/workouts',
   ])('%s is public', (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
 
-  it.each(['/invite', '/invite/', '/invite/unsubscribe-other', '/inviteX', '/ideas', '/dashboard', '/getaway', '/opener', '/welcome'])(
+  it.each(['/invite', '/invite/', '/invite/unsubscribe-other', '/inviteX', '/ideas', '/dashboard', '/getaway', '/opener', '/welcome', '/food-log'])(
     '%s requires sign-in',
     (path) => {
       expect(isPublicPath(path)).toBe(false);

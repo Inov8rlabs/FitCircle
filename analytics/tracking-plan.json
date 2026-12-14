@@ -1,6 +1,6 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 41,
+  "version": 42,
   "updated": "2026-12-13",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
@@ -4031,6 +4031,167 @@
           "name": "has_invite",
           "type": "bool",
           "required": true
+        }
+      ]
+    },
+    {
+      "name": "Ad Landing Viewed",
+      "category": "acquisition",
+      "platforms": [
+        "web"
+      ],
+      "description": "A paid-ad landing page (/new-year, /photo-food-log, /workouts) was viewed. Sent once per page load, only with analytics consent.",
+      "properties": [
+        {
+          "name": "campaign",
+          "type": "string",
+          "required": true,
+          "description": "App Store Connect campaign token (ct) the page links to: chatgpt_newyear, chatgpt_foodlog, chatgpt_workouts …"
+        },
+        {
+          "name": "landing_page",
+          "type": "enum",
+          "values": [
+            "new_year",
+            "food_log",
+            "workouts"
+          ],
+          "required": true
+        },
+        {
+          "name": "device_platform",
+          "type": "enum",
+          "values": [
+            "ios",
+            "android",
+            "desktop"
+          ],
+          "required": true,
+          "description": "Visitor's device class from the user agent (iPadOS counts as ios)."
+        },
+        {
+          "name": "has_oppref",
+          "type": "bool",
+          "required": true,
+          "description": "The landing URL carried ChatGPT ads' oppref click id. Only this flag is sent, never the id."
+        },
+        {
+          "name": "utm_source",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+        },
+        {
+          "name": "utm_medium",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+        },
+        {
+          "name": "utm_campaign",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+        },
+        {
+          "name": "utm_content",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+        },
+        {
+          "name": "utm_term",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+        }
+      ]
+    },
+    {
+      "name": "Ad Landing Store Clicked",
+      "category": "acquisition",
+      "platforms": [
+        "web"
+      ],
+      "description": "A store button on a paid-ad landing page was tapped (App Store campaign link or the Google Play link).",
+      "properties": [
+        {
+          "name": "campaign",
+          "type": "string",
+          "required": true,
+          "description": "App Store Connect campaign token (ct) the page links to: chatgpt_newyear, chatgpt_foodlog, chatgpt_workouts …"
+        },
+        {
+          "name": "landing_page",
+          "type": "enum",
+          "values": [
+            "new_year",
+            "food_log",
+            "workouts"
+          ],
+          "required": true
+        },
+        {
+          "name": "store",
+          "type": "enum",
+          "values": [
+            "app_store",
+            "play_store"
+          ],
+          "required": true
+        },
+        {
+          "name": "placement",
+          "type": "string",
+          "required": true,
+          "description": "hero, footer …"
+        },
+        {
+          "name": "device_platform",
+          "type": "enum",
+          "values": [
+            "ios",
+            "android",
+            "desktop"
+          ],
+          "required": true,
+          "description": "Visitor's device class from the user agent (iPadOS counts as ios)."
+        },
+        {
+          "name": "has_oppref",
+          "type": "bool",
+          "required": true,
+          "description": "The landing URL carried ChatGPT ads' oppref click id. Only this flag is sent, never the id."
+        },
+        {
+          "name": "utm_source",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+        },
+        {
+          "name": "utm_medium",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+        },
+        {
+          "name": "utm_campaign",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+        },
+        {
+          "name": "utm_content",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+        },
+        {
+          "name": "utm_term",
+          "type": "string",
+          "required": false,
+          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
         }
       ]
     },

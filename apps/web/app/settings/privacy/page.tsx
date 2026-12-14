@@ -19,7 +19,8 @@ import { SettingsScreen, ToggleRow } from '@/components/profile/settings-shell';
 import { Button } from '@/components/ui/button';
 import { ListGroup, ListRow } from '@/components/ui/ios';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AnalyticsEvents, analytics } from '@/lib/analytics';
+import { applyMarketingConsent } from '@/lib/ad-landing/oppref';
+import { AnalyticsEvents, analytics, announceConsentChange } from '@/lib/analytics';
 import { createBrowserSupabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -114,6 +115,15 @@ export default function PrivacySettingsPage() {
           consent_method: 'settings',
           expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
         },
+        {
+          user_id: user.id,
+          consent_type: 'marketing',
+          consent_given: settings.marketing_enabled,
+          consent_version: 'privacy-policy-v1.0',
+          consent_text: 'User updated marketing consent (ad measurement pixel) via privacy settings',
+          consent_method: 'settings',
+          expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        },
       ]);
 
       // Update cookie
@@ -125,6 +135,8 @@ export default function PrivacySettingsPage() {
       document.cookie = `fc_consent=${encodeURIComponent(JSON.stringify(consentCookie))};path=/;max-age=${365 * 24 * 60 * 60};secure;samesite=strict`;
       // Apply immediately: revoking opts every provider out, granting starts them.
       analytics.setOptOut(!settings.analytics_enabled);
+      applyMarketingConsent(settings.marketing_enabled);
+      announceConsentChange(consentCookie);
 
       toast.success('Privacy settings saved successfully');
 
@@ -279,9 +291,9 @@ export default function PrivacySettingsPage() {
               icon={Cookie}
               tone="slate"
               title="Marketing cookies"
-              description="Currently not used on FitCircle"
+              description="Measure our ads, such as the OpenAI pixel on our ChatGPT ad pages"
               checked={settings.marketing_enabled}
-              disabled
+              onCheckedChange={(checked) => setSettings({ ...settings, marketing_enabled: checked })}
             />
           </ListGroup>
           <Button onClick={saveSettings} disabled={saving} size="lg" fullWidth className="mb-6">

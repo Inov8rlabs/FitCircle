@@ -6,7 +6,8 @@ import { useState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { analytics } from '@/lib/analytics';
+import { applyMarketingConsent } from '@/lib/ad-landing/oppref';
+import { analytics, announceConsentChange } from '@/lib/analytics';
 import { createBrowserSupabase } from '@/lib/supabase';
 
 interface ConsentPreferences {
@@ -136,7 +137,10 @@ export function CookieConsentBanner() {
   const initializeScripts = (prefs: ConsentPreferences) => {
     // Analytics providers start only on consent; revoking opts them all out.
     analytics.setOptOut(!prefs.analytics);
-    // Future: Load marketing scripts if prefs.marketing
+    // Marketing: the ad landing pages load the OpenAI ads pixel and keep the ad click id only
+    // with marketing consent; withdrawing it deletes the stored click id.
+    applyMarketingConsent(prefs.marketing);
+    announceConsentChange(prefs);
   };
 
   const handleAcceptAll = () => {
@@ -270,7 +274,7 @@ export function CookieConsentBanner() {
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold text-white mb-1 text-sm sm:text-base">Marketing</p>
                             <p className="text-xs text-slate-400 leading-relaxed">
-                              Not currently used.
+                              Measure our ads, such as the OpenAI pixel on our ChatGPT ad pages.
                             </p>
                           </div>
                         </div>
@@ -279,8 +283,7 @@ export function CookieConsentBanner() {
                           onCheckedChange={(checked) =>
                             setPreferences({ ...preferences, marketing: checked })
                           }
-                          disabled
-                          className="flex-shrink-0 opacity-50 scale-90 sm:scale-100"
+                          className="flex-shrink-0 scale-90 sm:scale-100"
                         />
                       </div>
 
@@ -318,7 +321,7 @@ function getConsentText(type: string): string {
   const texts = {
     essential: 'Cookies necessary for authentication, security, and core functionality',
     analytics: 'Cookies to track usage patterns and improve user experience (Amplitude Analytics, Session Replay)',
-    marketing: 'Cookies for targeted advertising and marketing campaigns',
+    marketing: 'Cookies and pixels that measure our ad campaigns (OpenAI ChatGPT ads pixel, ad click id)',
   };
   return texts[type as keyof typeof texts] || '';
 }

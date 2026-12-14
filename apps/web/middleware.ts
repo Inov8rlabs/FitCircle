@@ -45,6 +45,10 @@ export const PUBLIC_ROUTES = [
   '/welcome/app', // post-signup "get the app" handoff; shows no account data
   '/privacy-choices', // "Your Privacy Choices" / Do Not Sell or Share
   '/not-available', // EU/EEA sign-up restriction page (WEB_EU_SIGNUP_BLOCK)
+  // Paid-ad landing pages (lib/ad-landing/campaigns.ts). /workouts is noindex until iOS 1.2.0 is live.
+  '/new-year',
+  '/photo-food-log',
+  '/workouts',
 ];
 
 /** Exact match or a "/route/…" sub-path (so '/invite/unsubscribe' never opens '/invite'). */

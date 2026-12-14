@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import plan from '../../../../../../analytics/tracking-plan.json';
-import { readAnalyticsConsent } from '../consent';
+import { readAnalyticsConsent, readMarketingConsent } from '../consent';
 import { BLOCKED_PROPERTY_KEYS, sanitizeProperties } from '../privacy';
 
 interface PlanProperty {
@@ -54,5 +54,14 @@ describe('readAnalyticsConsent', () => {
     expect(readAnalyticsConsent(cookie({ analytics: 'true' }))).toBe(false);
     expect(readAnalyticsConsent('fc_consent=%7Bbroken')).toBe(false);
     expect(readAnalyticsConsent('')).toBe(false);
+  });
+
+  it('marketing consent is separate and off unless marketing === true', () => {
+    expect(readMarketingConsent(cookie({ essential: true, analytics: true, marketing: true }))).toBe(true);
+    expect(readMarketingConsent(cookie({ essential: true, analytics: true, marketing: false }))).toBe(false);
+    expect(readMarketingConsent(cookie({ essential: true, analytics: true }))).toBe(false);
+    expect(readMarketingConsent(cookie({ marketing: 'true' }))).toBe(false);
+    expect(readMarketingConsent('fc_consent=%7Bbroken')).toBe(false);
+    expect(readMarketingConsent('')).toBe(false);
   });
 });

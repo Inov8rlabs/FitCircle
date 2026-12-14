@@ -47,7 +47,14 @@ export const analytics = new AnalyticsClient({
 });
 
 export { AnalyticsClient, splitUserProperties } from './client';
-export { readAnalyticsConsent, CONSENT_COOKIE } from './consent';
+export {
+  readAnalyticsConsent,
+  readMarketingConsent,
+  announceConsentChange,
+  CONSENT_COOKIE,
+  CONSENT_CHANGED_EVENT,
+  type ConsentChoice,
+} from './consent';
 export { sanitizeProperties, BLOCKED_PROPERTY_KEYS } from './privacy';
 export * from './events.generated';
 export type { AnalyticsProvider, AnalyticsProperties } from './types';

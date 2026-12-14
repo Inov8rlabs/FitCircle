@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 // Update this date whenever the policy text changes. It must never be computed
 // at render time: a policy that always shows today's date is misleading.
 const LAST_UPDATED = 'December 13, 2026';
-const POLICY_VERSION = '1.4';
+const POLICY_VERSION = '1.5';
 
 function ThirdParty({
   name,
@@ -270,6 +270,14 @@ export default function PrivacyPolicyPage() {
                   may combine it with information they hold about you under their own privacy policies.
                 </li>
                 <li>
+                  <strong className="text-white">Ads in ChatGPT.</strong> When you reach one of our ad pages on the
+                  website from an ad in ChatGPT, and only if you allow marketing cookies, the page loads{' '}
+                  <strong className="text-white">OpenAI</strong>&apos;s measurement pixel and keeps the ad click
+                  reference from the link for 7 days. OpenAI receives that click reference, the page address, your
+                  browser and device information and IP address, and whether you tapped the App Store button, so we
+                  can see which ads lead people to the app. Without marketing consent none of this is loaded or sent.
+                </li>
+                <li>
                   On iOS, the advertising identifier is shared only if you allow tracking in the App Tracking
                   Transparency prompt. If you do not, partners receive only aggregated, privacy-preserving
                   measurement from Apple (SKAdNetwork) and limited event data without that identifier. On
@@ -370,6 +378,13 @@ export default function PrivacyPolicyPage() {
               <h3 className="text-xl font-semibold text-white mb-3 mt-6">8.2 Analytics Cookies (Consent Required)</h3>
               <ul className="text-slate-300 space-y-2 list-disc list-inside">
                 <li><code className="text-cyan-400">amplitude_*</code> - Amplitude tracking (usage analytics, session replay)</li>
+              </ul>
+
+              <h3 className="text-xl font-semibold text-white mb-3 mt-6">8.3 Marketing Cookies (Consent Required)</h3>
+              <p className="text-slate-300 mb-2">Used only on our ad landing pages, and only if you allow marketing cookies:</p>
+              <ul className="text-slate-300 space-y-2 list-disc list-inside">
+                <li><code className="text-cyan-400">fc_oppref</code> - The ChatGPT ad click reference from the link you followed (7 days)</li>
+                <li><code className="text-cyan-400">__oppref</code>, <code className="text-cyan-400">__obref</code> - OpenAI&apos;s ad measurement pixel (ad click reference, 30 days; browser reference, 1 year)</li>
               </ul>
 
               <p className="text-slate-400 text-sm mt-4">
