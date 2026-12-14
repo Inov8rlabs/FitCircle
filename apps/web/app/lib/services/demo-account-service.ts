@@ -44,8 +44,11 @@ const SHIFTED_TABLES: ShiftSpec[] = [
   { table: 'streak_claims', dateColumns: ['claim_date'], timestampColumns: ['claimed_at', 'created_at'], orderBy: 'claim_date', sequential: true },
   { table: 'daily_tracking', dateColumns: ['tracking_date'], timestampColumns: ['created_at'], orderBy: 'tracking_date', sequential: true },
   { table: 'food_log_entries', dateColumns: ['entry_date'], timestampColumns: ['logged_at', 'created_at'], orderBy: 'entry_date', sequential: false },
-  { table: 'exercise_logs', dateColumns: ['exercise_date'], timestampColumns: ['started_at', 'created_at'], orderBy: 'exercise_date', sequential: false },
+  { table: 'exercise_logs', dateColumns: ['exercise_date'], timestampColumns: ['started_at', 'ended_at', 'last_activity_at', 'created_at'], orderBy: 'exercise_date', sequential: false },
   { table: 'engagement_activities', dateColumns: ['activity_date'], timestampColumns: ['created_at'], orderBy: 'activity_date', sequential: false },
+  // Workouts (1.2.0): PR dates follow their sessions; the plan's start date keeps "Week N" steady.
+  { table: 'personal_records', dateColumns: [], timestampColumns: ['achieved_at', 'created_at'], orderBy: 'achieved_at', sequential: false },
+  { table: 'workout_plans', dateColumns: ['started_on', 'skipped_on', 'deload_week_of'], timestampColumns: ['created_at'], orderBy: 'created_at', sequential: false },
 ];
 
 export interface DemoRefreshResult {
@@ -118,8 +121,9 @@ export class DemoAccountService {
         result.rowsShifted[spec.table] = await this.shiftTable(spec, days);
       }
       await this.shiftShieldHistory(days);
-      // Cached scores are keyed by day; drop them so each day is recomputed on view.
+      // Cached scores / recaps are keyed by day / week; drop them so they are recomputed on view.
       await supabase.from('plate_scores').delete().eq('user_id', userId);
+      await supabase.from('workout_weekly_recaps').delete().eq('user_id', userId);
     }
 
     result.currentStreak = await this.syncStreak(today);

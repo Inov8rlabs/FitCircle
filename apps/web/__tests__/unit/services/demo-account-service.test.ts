@@ -55,6 +55,19 @@ function seedHistory(newestDay: string) {
   ]);
   db.seed('exercise_logs', [
     { id: 'ex-1', user_id: USER, exercise_date: day(1), started_at: `${day(1)}T13:45:00.000Z`, created_at: `${day(1)}T14:30:00.000Z` },
+    { id: 'session-2', user_id: USER, exercise_date: day(2), started_at: `${day(2)}T01:05:00.000Z`, ended_at: `${day(2)}T01:51:00.000Z`,
+      last_activity_at: `${day(2)}T01:51:00.000Z`, created_at: `${day(2)}T01:52:00.000Z`, client_session_id: 'cs-2' },
+  ]);
+  db.seed('personal_records', [
+    { id: 'pr-2', user_id: USER, exercise_log_id: 'session-2', kind: 'weight', achieved_at: `${day(2)}T01:51:00.000Z`, created_at: `${day(2)}T01:51:00.000Z` },
+    { id: 'pr-x', user_id: OTHER, exercise_log_id: 'other-log', kind: 'weight', achieved_at: `${day(2)}T01:51:00.000Z`, created_at: `${day(2)}T01:51:00.000Z` },
+  ]);
+  db.seed('workout_plans', [
+    { id: 'plan-1', user_id: USER, status: 'active', started_on: day(2), skipped_on: null, deload_week_of: null, created_at: `${day(2)}T00:40:00.000Z` },
+  ]);
+  db.seed('workout_weekly_recaps', [
+    { id: 'recap-1', user_id: USER, week_of: day(2) },
+    { id: 'recap-x', user_id: OTHER, week_of: day(2) },
   ]);
   db.seed('engagement_activities', [
     { id: 'act-0', user_id: USER, activity_date: day(0), activity_type: 'circle_checkin', reference_id: 'claim-0', created_at: `${day(0)}T14:47:00.000Z` },
@@ -126,6 +139,23 @@ describe('DemoAccountService.refresh', () => {
     expect(food.find(r => r.id === 'food-1')).toMatchObject({ entry_date: '2026-09-28' });
     expect(db.getRows('exercise_logs')[0]).toMatchObject({ exercise_date: '2026-09-28', started_at: '2026-09-28T13:45:00.000Z' });
     expect(db.getRows('engagement_activities')[0].activity_date).toBe('2026-09-29');
+  });
+
+  it('slides guided workouts with their PRs and plan start, and drops cached recaps', async () => {
+    seedHistory('2026-09-23');
+
+    const result = await DemoAccountService.refresh();
+
+    expect(db.getRows('exercise_logs').find(r => r.id === 'session-2')).toMatchObject({
+      exercise_date: '2026-09-27', started_at: '2026-09-27T01:05:00.000Z', ended_at: '2026-09-27T01:51:00.000Z',
+      last_activity_at: '2026-09-27T01:51:00.000Z', created_at: '2026-09-27T01:52:00.000Z',
+    });
+    expect(db.getRows('personal_records').find(r => r.id === 'pr-2')).toMatchObject({ achieved_at: '2026-09-27T01:51:00.000Z' });
+    expect(db.getRows('personal_records').find(r => r.id === 'pr-x')!.achieved_at).toBe('2026-09-21T01:51:00.000Z');
+    // Week N of the plan stays the same: its start date moves with the sessions.
+    expect(db.getRows('workout_plans')[0]).toMatchObject({ started_on: '2026-09-27', skipped_on: null, deload_week_of: null });
+    expect(db.getRows('workout_weekly_recaps').map(r => r.id)).toEqual(['recap-x']);
+    expect(result.rowsShifted).toMatchObject({ personal_records: 1, workout_plans: 1 });
   });
 
   it('never puts an entry in the future', async () => {
