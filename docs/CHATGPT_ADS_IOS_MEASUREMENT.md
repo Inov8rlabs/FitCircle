@@ -60,9 +60,18 @@ App Store. The only campaign-level figures past the landing page are Apple's agg
 - **What was verified, and where.** Every check was local, with requests intercepted, using identifier-like test values (an email, a fake `oppref`, a `gclid`, a `utm_content`):
   - Amplitude Browser SDK 2.25.4: every outbound payload, plus its cookies and storage (cases below).
   - What our page hands to Vercel Web Analytics (`window.vaq`, before Vercel's own script): `Store Tap`, `Ad Landing View`, page views.
-  - Server-rendered HTML.
 
-  In all of these, no raw query value appeared: no `utm_content`, `utm_term`, `oppref`, click id or URL query.
+  In both, no raw query value appeared: no `utm_content`, `utm_term`, `oppref`, click id or URL query.
+- **Server-rendered HTML** (checked locally, and in production on Dec 15 against the deployment of `763afd33`):
+  - **No campaign or provider token:** plain store links, the default Smart App Banner, and a QR code that encodes the plain link.
+  - **It does repeat the raw query.**
+    - **Where:** when the URL has a query string, the HTML sent back to that visitor contains it inside Next.js's embedded router data. The landing pages read the query on the server to decide tagging; `/terms`, which doesn't, showed no copy.
+    - **Observed:** on `/photo-food-log` with four test parameters, including `utm_content=probe-abc123`, all four appeared.
+    - **Inferred, not tested:** Next.js copies the page's search parameters as a whole, so other parameters (a click id, an email) would appear the same way.
+    - **Missed earlier:** the local check looked only for tokens, not raw query values.
+  - **Caching observed:** the response carried `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate` and `x-vercel-cache: MISS`.
+    - **Not established:** where else the values could end up, such as scripts running on the page, proxies, or request logs.
+  - **Code:** unchanged; the page still reads the query on the server.
 - **Not verified:**
   - Vercel's hosted script (see limits);
   - what the OpenAI pixel sends with marketing consent. It was intercepted unread; it sends the click id by design.
