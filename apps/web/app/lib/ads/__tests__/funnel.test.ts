@@ -318,3 +318,65 @@ describe('channel funnel: filters and comparison', () => {
     for (const k of ['impressions', 'clicks', 'installs'] as const) expect(sum(k)).toBe(stage(f.stages, k).count);
   });
 });
+
+describe('channel funnel: ChatGPT ads upper bound (“at most”)', () => {
+  // The live setup: one campaign targeting iOS app + iOS web (entity platform ios).
+  const IOS_ONLY = METRICS.filter((r) => r.channel !== 'openai_ads' || r.campaign_external_id === 'OC1');
+  const cohortStages = ['signUps', 'activated', 'trials', 'subscribed'] as const;
+
+  it('iPhone-only campaigns: counts stay n/a, atMost = Organic / unknown sign-ups on iOS, web or with no attribution since the first delivery', () => {
+    const f = funnel('openai_ads', { metricRows: IOS_ONLY });
+    // Pool: o1 (organic iOS, activated, trial), u1 (no row, activated), u2 (mock attribution → unknown). Not o2 (Android).
+    expect(Object.fromEntries(cohortStages.map((k) => [k, stage(f.stages, k).atMost]))).toEqual({ signUps: 3, activated: 2, trials: 1, subscribed: 0 });
+    for (const k of cohortStages) expect(stage(f.stages, k)).toMatchObject({ available: false, count: null, reason: REASONS.openaiUsers });
+    for (const k of ['impressions', 'clicks', 'installs'] as const) expect(stage(f.stages, k).atMost).toBeNull();
+    expect(f.notes.join(' ')).toMatch(/3 sign-ups, 1 with a trial, 0 subscribed, to date/);
+    expect(f.notes.join(' ')).toMatch(/iOS, web or no attribution from 2026-10-20/);
+    expect(f.notes.join(' ')).toMatch(/Not covered: sign-ups after the range ends, people who already had an account, purchases not linked to an account/);
+    expect(f.notes.join(' ')).not.toMatch(/came from ChatGPT/);
+    // The comparison row carries the same bound.
+    expect(stage(f.compare.find((r) => r.channel === 'openai_ads')!.stages, 'trials').atMost).toBe(1);
+  });
+
+  it('a campaign targeting every platform widens the pool to Android', () => {
+    const f = funnel('openai_ads'); // OC2 targets all
+    expect(stage(f.stages, 'signUps').atMost).toBe(4);
+  });
+
+  it('sign-ups before the first ChatGPT delivery day are not in the bound', () => {
+    const early: CohortUser = { ...user('e1', attr('organic', 'ios'), { trial: true }), signupDate: '2026-10-19', signupAt: '2026-10-19T15:00:00.000Z' };
+    const f = funnel('openai_ads', { metricRows: IOS_ONLY, cohort: [...COHORT, early] });
+    expect(stage(f.stages, 'signUps').atMost).toBe(3);
+    expect(stage(f.stages, 'trials').atMost).toBe(1);
+  });
+
+  it('no Organic / unknown iPhone sign-up since delivery started → atMost 0 at every cohort stage (none came from ChatGPT ads)', () => {
+    const paidOnly = COHORT.filter((u) => ['a1', 'a2', 'a3', 'g1', 'g2', 'o2'].includes(u.userId));
+    const f = funnel('openai_ads', { metricRows: IOS_ONLY, cohort: paidOnly });
+    for (const k of cohortStages) expect(stage(f.stages, k)).toMatchObject({ available: false, count: null, atMost: 0 });
+  });
+
+  it('no ChatGPT delivery in the range (or the platform filter excludes its campaigns) → no bound', () => {
+    expect(stage(funnel('openai_ads', { metricRows: METRICS.filter((r) => r.channel !== 'openai_ads') }).stages, 'signUps').atMost).toBeNull();
+    expect(stage(funnel('openai_ads', { metricRows: IOS_ONLY, platform: 'android' }).stages, 'signUps').atMost).toBeNull();
+  });
+
+  it('platform filter iOS: unattributed sign-ups drop out, and a note says the bound is complete only under All platforms', () => {
+    const f = funnel('openai_ads', { metricRows: IOS_ONLY, platform: 'ios' });
+    expect(stage(f.stages, 'signUps').atMost).toBe(1); // o1 only; u1 / u2 have no platform
+    expect(f.notes.join(' ')).toMatch(/complete only under All platforms/);
+  });
+
+  it('attributed ChatGPT users (Android installs via the Play link) are counted, and the bound adds the pool on top', () => {
+    const cohort = [...COHORT, user('c1', attr('openai_ads', 'android'), { trial: true })];
+    const f = funnel('openai_ads', { metricRows: IOS_ONLY, cohort });
+    expect(stage(f.stages, 'signUps')).toMatchObject({ available: true, count: 1, atMost: 4 });
+    expect(stage(f.stages, 'trials')).toMatchObject({ available: true, count: 1, atMost: 2 });
+  });
+
+  it('every other channel has no bound', () => {
+    for (const ch of ['all', 'apple_ads', 'google_ads', 'organic'] as const) {
+      expect(funnel(ch).stages.every((s) => s.atMost === null)).toBe(true);
+    }
+  });
+});

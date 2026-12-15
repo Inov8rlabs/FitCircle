@@ -1,5 +1,6 @@
 import type * as AmplitudeModule from '@amplitude/analytics-browser';
 
+import { isLandingDerivedPageLoad, scrubAdLandingEvent, type ScrubbableEvent } from '../landing-privacy';
 import type { AnalyticsGlobalProperties, AnalyticsProperties } from '../types';
 
 import { DeferredProvider } from './deferred';
@@ -20,6 +21,10 @@ export interface AmplitudeProviderOptions {
  * Quota (Starter, 2M events/month): autocapture is limited to sessions, page
  * views and attribution, and remote config is not fetched so the dashboard
  * cannot silently switch on click/form capture.
+ *
+ * Ad landing privacy (landing-privacy.ts): on a landing-derived page load, attribution and Session
+ * Replay are off, and every event passes scrubAdLandingEvent, so no URL query, referrer, UTM or
+ * click id is sent or kept in the SDK's storage.
  */
 export class AmplitudeProvider extends DeferredProvider<AmplitudeSDK> {
   readonly name = 'amplitude';
@@ -31,6 +36,7 @@ export class AmplitudeProvider extends DeferredProvider<AmplitudeSDK> {
   protected async load(): Promise<AmplitudeSDK> {
     const amplitude = await import('@amplitude/analytics-browser');
     const { apiKey, appBuild, globals, replaySampleRate } = this.options;
+    const landingDerived = isLandingDerivedPageLoad();
 
     // Stamp the global properties on autocaptured events too (page views, sessions).
     await amplitude.add({
@@ -42,7 +48,20 @@ export class AmplitudeProvider extends DeferredProvider<AmplitudeSDK> {
       },
     }).promise;
 
-    if (replaySampleRate > 0) {
+    // Registered after Amplitude's own plugins (it is queued before init), so it sees every event
+    // last, page-view and attribution enrichment included.
+    await amplitude.add({
+      name: 'fitcircle-ad-landing-privacy',
+      type: 'enrichment',
+      execute: (event) =>
+        Promise.resolve(
+          isLandingDerivedPageLoad()
+            ? (scrubAdLandingEvent(event as unknown as ScrubbableEvent, { origin: location.origin, pathname: location.pathname }) as unknown as typeof event | null)
+            : event
+        ),
+    }).promise;
+
+    if (replaySampleRate > 0 && !landingDerived) {
       const { sessionReplayPlugin } = await import('@amplitude/plugin-session-replay-browser');
       // FitCircle screens show health data: always mask conservatively.
       await amplitude.add(
@@ -58,7 +77,8 @@ export class AmplitudeProvider extends DeferredProvider<AmplitudeSDK> {
       autocapture: {
         sessions: true,
         pageViews: true,
-        attribution: true,
+        // Attribution parses the URL and referrer and stores the last campaign: never on a landing-derived load.
+        attribution: !landingDerived,
         elementInteractions: false,
         formInteractions: false,
         fileDownloads: false,

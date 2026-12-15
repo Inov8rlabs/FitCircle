@@ -5,13 +5,20 @@
  */
 import { CalendarCheck, PlayCircle, TrendingUp, Dumbbell } from 'lucide-react';
 
-import { AdLanding, adLandingMetadata, type AdLandingContent } from '@/components/ad-landing/AdLanding';
+import type { Metadata } from 'next';
 
-export const metadata = adLandingMetadata('workouts', {
+import { AdLanding, adLandingMetadata, type AdLandingContent, type AdLandingSearchParams } from '@/components/ad-landing/AdLanding';
+
+const META = {
   title: 'Guided workouts for your equipment and schedule | FitCircle',
   description:
     'Get a workout plan for the equipment you have and the days you can train, with 1,200+ exercises and 560+ video demos. On iPhone.',
-});
+};
+
+type Props = { searchParams: Promise<AdLandingSearchParams> };
+
+/** Static: the Smart App Banner is the site default (app-id only) for every visit; campaign links are client-side and consent-gated. */
+export const metadata: Metadata = adLandingMetadata('workouts', META);
 
 const CONTENT: AdLandingContent = {
   page: 'workouts',
@@ -48,6 +55,6 @@ const CONTENT: AdLandingContent = {
   closingHeadline: 'Your next workout is already planned.',
 };
 
-export default function WorkoutsLandingPage() {
-  return <AdLanding content={CONTENT} />;
+export default async function WorkoutsLandingPage({ searchParams }: Props) {
+  return <AdLanding content={CONTENT} search={await searchParams} />;
 }

@@ -1,16 +1,23 @@
 /**
  * /new-year: ChatGPT ads theme A (friends / New Year accountability), App Store campaign
- * chatgpt_newyear. See components/ad-landing/AdLanding.tsx for the copy rules.
+ * chatgpt_newyear, used only for ChatGPT-tagged visits. See components/ad-landing/AdLanding.tsx for the copy rules.
  */
 import { Flame, Trophy, Users } from 'lucide-react';
 
-import { AdLanding, adLandingMetadata, type AdLandingContent } from '@/components/ad-landing/AdLanding';
+import type { Metadata } from 'next';
 
-export const metadata = adLandingMetadata('new_year', {
+import { AdLanding, adLandingMetadata, type AdLandingContent, type AdLandingSearchParams } from '@/components/ad-landing/AdLanding';
+
+const META = {
   title: 'Start the new year with your circle | FitCircle',
   description:
     'Check in every day with a few friends, keep a shared streak and cheer each other on. FitCircle is free to download on iPhone.',
-});
+};
+
+type Props = { searchParams: Promise<AdLandingSearchParams> };
+
+/** Static: the Smart App Banner is the site default (app-id only) for every visit; campaign links are client-side and consent-gated. */
+export const metadata: Metadata = adLandingMetadata('new_year', META);
 
 const CONTENT: AdLandingContent = {
   page: 'new_year',
@@ -47,6 +54,6 @@ const CONTENT: AdLandingContent = {
   closingHeadline: 'Bring a friend into the new year.',
 };
 
-export default function NewYearLandingPage() {
-  return <AdLanding content={CONTENT} />;
+export default async function NewYearLandingPage({ searchParams }: Props) {
+  return <AdLanding content={CONTENT} search={await searchParams} />;
 }

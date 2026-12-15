@@ -160,8 +160,11 @@ describe('GET /api/admin/ads/funnel', () => {
     expect(res.headers.get('cache-control')).toBe('no-store');
     const data = body.data;
     expect(Object.keys(data).sort()).toEqual(
-      ['channel', 'channels', 'compare', 'cost', 'coreEvents', 'definitions', 'excludedUsers', 'incomplete', 'lastSync', 'lowSample', 'minSignUps', 'notes', 'platform', 'range', 'semantics', 'stages'].sort()
+      ['channel', 'channels', 'compare', 'cost', 'coreEvents', 'definitions', 'excludedUsers', 'incomplete', 'lastSync', 'lowSample', 'minSignUps', 'notes', 'platform', 'range', 'semantics', 'stages', 'storeTrialStarts'].sort()
     );
+    // All-source, beside the funnel. The fake db has no or() filter, so the load fails here and the
+    // field must degrade to unknown (count null, never 0) without failing the response.
+    expect(data.storeTrialStarts).toMatchObject({ scope: 'all_sources', status: 'unknown', unknownReason: 'load_failed', observed: null });
     expect(data).toMatchObject({ channel: 'all', platform: 'all', minSignUps: 10, lowSample: true, range: { timeZone: TZ } });
     expect(data.stages.map((s: any) => s.key)).toEqual(['impressions', 'clicks', 'installs', 'signUps', 'activated', 'trials', 'subscribed']);
     expect(data.semantics.cohort).toMatch(/signed up in the range/);

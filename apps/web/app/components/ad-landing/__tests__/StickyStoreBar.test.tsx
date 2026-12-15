@@ -28,18 +28,19 @@ class FakeIO {
   disconnect() {}
 }
 
-const HREF = 'https://apps.apple.com/app/apple-store/id6811432467?pt=1&ct=chatgpt_newyear&mt=8';
+/** The untagged fallback the server renders; with no analytics consent (these tests) it stays the href. */
+const HREF = 'https://apps.apple.com/app/id6811432467';
 
 function Page() {
   return (
     <>
-      <LandingStoreLink page="new_year" store="app_store" placement="hero" href={HREF}>
+      <LandingStoreLink page="new_year" tagged store="app_store" placement="hero" href={HREF}>
         hero
       </LandingStoreLink>
-      <LandingStoreLink page="new_year" store="app_store" placement="footer" href={HREF}>
+      <LandingStoreLink page="new_year" tagged store="app_store" placement="footer" href={HREF}>
         footer
       </LandingStoreLink>
-      <StickyStoreBar page="new_year" href={HREF} />
+      <StickyStoreBar page="new_year" href={HREF} tagged />
     </>
   );
 }
@@ -79,7 +80,7 @@ describe('StickyStoreBar', () => {
     expect(bar().dataset.visible).toBe('false');
   });
 
-  it('links to the campaign App Store URL and reports placement "sticky"', () => {
+  it('without analytics consent links to the untagged App Store URL and reports placement "sticky"', () => {
     render(<Page />);
     report(false, false);
     const link = screen.getByTestId('lp-store-app_store-sticky');
@@ -96,7 +97,7 @@ describe('StickyStoreBar', () => {
 });
 
 describe('LandingStoreLink cookie-free tap count', () => {
-  it('sends Store Tap to Vercel Web Analytics with no consent cookie at all, and only campaign/store/placement', () => {
+  it('sends Store Tap to Vercel Web Analytics with no consent cookie at all, with exactly the original campaign/store/placement (no tagged)', () => {
     render(<Page />);
     const link = cta('hero');
     link.addEventListener('click', (e) => e.preventDefault());
@@ -105,5 +106,16 @@ describe('LandingStoreLink cookie-free tap count', () => {
     const [name, props] = vercelTrack.mock.calls[0];
     expect(name).toBe('Store Tap');
     expect(props).toEqual({ campaign: 'chatgpt_newyear', store: 'app_store', placement: 'hero' });
+  });
+
+  it('never puts a query value into the Store Tap, even with identifier-like UTMs on the page', () => {
+    window.history.replaceState(null, '', '/new-year?utm_source=jane%40example.com&utm_campaign=chatgpt_newyear&oppref=gAAAsecret');
+    render(<Page />);
+    const link = cta('hero');
+    link.addEventListener('click', (e) => e.preventDefault());
+    fireEvent.click(link);
+    const json = JSON.stringify(vercelTrack.mock.calls[0]);
+    expect(json).not.toContain('jane');
+    expect(json).not.toContain('gAAAsecret');
   });
 });

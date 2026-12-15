@@ -155,9 +155,13 @@ Time series: spend and installs by report day; users, activated, payers and reve
   where VAT applies). Counted in dataHealth.
 - **Currencies.** Non-USD spend (ChatGPT ads, CAD) is converted to USD at one flat rate per currency (§11), not the
   day's rate; with no rate it is summed as reported and dataHealth goes red. Revenue is USD.
-- **ChatGPT ads have no attribution.** No user is ever attributed to `openai_ads`, so its users / payers / revenue are
-  0 and its CAC / ROAS are empty; only delivery and network conversions (pixel `lead_created` = App Store taps, kind
-  `other`) are real. Those App Store taps are not installs.
+- **ChatGPT ads have no iPhone attribution.** The ad opens our landing page, then the App Store; the App Store passes
+  nothing to the app, so iPhone sign-ups from ChatGPT ads are Organic / unknown. Only an Android install through the
+  landing page's Play link (`utm_source=chatgpt` in the install referrer) is attributed to `openai_ads`; the live
+  campaigns target iPhone only, so in practice its users / payers / revenue are 0 and its CAC / ROAS are empty. Real for
+  the channel: delivery, network conversions (pixel `lead_created` = App Store taps, kind `other`, consented visitors
+  only, and only for campaigns with the conversion attached) and the funnel's upper bound (§12). App Store taps are not
+  installs.
 - **Purchases without a user.** RevenueCat events whose `app_user_id` is not a FitCircle profile (anonymous purchases)
   have `user_id = null` and are not attributed to any cohort.
 - **Activation proxy.** Uses row creation time; a manual weight entered on a day whose row was created by a step
@@ -360,8 +364,38 @@ bought on those days" with "what the people who signed up on those days did sinc
 - `apple_ads`, `google_ads`, `meta`, `openai_ads` — the channel's campaigns and its attributed sign-ups (= the
   overview row). A channel that is not connected and has no delivery shows its network stages as not available.
   Meta is offered by the UI only when connected or it has delivery / attributed users (`channels`).
-- `openai_ads` (ChatGPT ads) — impressions, clicks and spend only. No sign-up is ever attributed to it (§6), so
-  sign-ups and every later stage are **not available** (not 0); those users count under Organic / unknown.
+- `openai_ads` (ChatGPT ads) — impressions, clicks and spend. iPhone sign-ups are never attributed to it (§6), so with
+  no attributed user, sign-ups and every later stage are **not available** (not 0); those users count under Organic /
+  unknown. Each cohort stage then carries **`atMost`**, an upper bound: attributed `openai_ads` users plus every Organic /
+  unknown sign-up (incl. no attribution row) whose attribution platform is one the delivering campaigns target (entity
+  platform; `all` = iOS + Android), or `web`, or unknown, and who signed up on or after the first day in the range with
+  ChatGPT delivery (impressions or clicks > 0), measured with the same metrics.ts rules. It also holds ordinary organic
+  sign-ups, so it is a ceiling, not an estimate, and never a per-campaign number. Network stages and other channels:
+  `atMost = null`. With the platform filter, the pool is the slice's users (so `android` with iPhone-only campaigns has
+  no delivery and no bound, and `ios` leaves out sign-ups with no attribution row): the bound is complete only under
+  All platforms.
+  What `atMost = 0` does and does not say. It says no sign-up in the range, from the first delivery day, that no paid
+  channel claims went on to that stage *to date*. It holds only if: (1) the people in question signed up inside the
+  range (a click today and a sign-up after the range end is not in it; re-read later); (2) their trial / purchase is
+  linked to their account (RevenueCat `app_user_id` = our user id, which the apps set at sign-in; a purchase made
+  before sign-in under `$RCAnonymousID` is stored with `user_id = null` and is in no cohort); (3) RevenueCat delivered
+  the event (webhook health); (4) they did not already have an account (re-engaged users are not new sign-ups); (5) no
+  other paid channel claims them (e.g. a stale Apple Ads tap within Apple's window). Nothing in the console checks (2)–(4)
+  for one channel. The separate, all-source panel `storeTrialStarts` (`lib/ads/store-trials.ts`; definition below) shows
+  every store trial RevenueCat reported in the range, linked or not, from every source: if it has trials the cohort does
+  not, look there, but it can never say which channel they came from. (3) needs RevenueCat's webhook delivery log.
+- **All-source store trial starts** (`storeTrialStarts`, every channel, beside the funnel, never inside it): distinct
+  PRODUCTION `INITIAL_PURCHASE` with `period_type = TRIAL` (no Family Sharing copies, no promotional grants; the cohort's
+  rule), for the platform's store(s) (`ios` = App Store, `android` = Play, `all` = every store), placed by the store's
+  event time (`event_timestamp`, else the payload's ms) on its calendar date in the report time zone; a row with no event
+  time is listed as undated, not counted. One store transaction (`store` + `original_transaction_id`, else
+  `transaction_id`, else event id) counts once, whichever event id or user it arrived under. Purchases not linked to an
+  account (`user_id` null or `app_user_id` `$RCAnonymousID…`) are counted and shown separately. Status: `unknown`
+  (count `null`, never 0) when the rows or the freshness check fail to load or no RevenueCat event was ever received;
+  otherwise `observed`, which is a floor: undelivered events are missing, so it is never a total or an upper bound, and
+  `0` observed does not mean none started. Flags: `possiblyStale` when no RevenueCat event of any kind arrived for 48 h
+  (nothing happened, or delivery is failing: check the webhook delivery log), `partialDay` when the range includes today.
+  It is not a ChatGPT or any channel's conversion count.
 - `organic` — sign-ups whose attribution is `organic` or `unknown` (incl. no attribution row and a mock `is_test`
   attribution). No network stages, no spend.
 - `all` (default) — network stages = the sum over paid channels (the overview tiles); cohort stages = **every**

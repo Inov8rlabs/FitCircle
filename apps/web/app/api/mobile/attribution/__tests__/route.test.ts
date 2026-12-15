@@ -85,6 +85,16 @@ describe('POST /api/mobile/attribution', () => {
     expect(again.data).toMatchObject({ channel: 'meta', updated: false });
   });
 
+  it('an Android install through the ChatGPT ad landing page (Play referrer utm_source=chatgpt) → ChatGPT ads, no network ids', async () => {
+    // What the Android app sends for the landing page's Play link (AttributionReportMapper): source = utm_source, campaignId = utm_campaign.
+    const { data } = await (
+      await post({ platform: 'android', source: 'chatgpt', campaignId: 'chatgpt_foodlog', raw: { utm_source: 'chatgpt', utm_medium: 'cpc', utm_campaign: 'chatgpt_foodlog' } })
+    ).json();
+    // campaignId stays null: user_attribution ids are the network's own ids, and the landing page token (ct) is not an OpenAI campaign id.
+    expect(data).toMatchObject({ channel: 'openai_ads', platform: 'android', source: 'chatgpt', campaignId: null, isTest: false, created: true });
+    expect(db.rows('user_attribution')[0]).toMatchObject({ channel: 'openai_ads', raw: { utm_campaign: 'chatgpt_foodlog' } });
+  });
+
   it('organic installs drop campaign ids', async () => {
     const { data } = await (await post({ platform: 'ios', source: 'apple_search_ads', campaignId: null, raw: { attribution: false } })).json();
     expect(data).toMatchObject({ channel: 'organic', campaignId: null });
@@ -101,6 +111,17 @@ describe('classifyChannel', () => {
     expect(classifyChannel('organic')).toBe('organic');
     expect(classifyChannel('Apple Search Ads', null, '2144950391')).toBe('apple_ads');
     expect(classifyChannel('tiktok')).toBe('unknown');
+  });
+
+  it('ChatGPT ads: utm_source=chatgpt in the source or the Play referrer; a plain App Store install stays organic', () => {
+    expect(classifyChannel('chatgpt')).toBe('openai_ads');
+    expect(classifyChannel('google-play', { referrer: 'utm_source=chatgpt&utm_medium=cpc&utm_campaign=chatgpt_newyear' })).toBe('openai_ads');
+    expect(classifyChannel('google-play', { utm_source: 'ChatGPT' })).toBe('openai_ads');
+    expect(classifyChannel('openai')).toBe('openai_ads');
+    // iPhone: AdServices says "not Apple Ads" and nothing else is known.
+    expect(classifyChannel('apple_search_ads', { attribution: false })).toBe('organic');
+    // A Meta click id still wins (first rule), as for every other source.
+    expect(classifyChannel('chatgpt', { fbclid: 'x' })).toBe('meta');
   });
 });
 

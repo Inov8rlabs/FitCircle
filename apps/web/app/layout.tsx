@@ -1,4 +1,4 @@
-import { Analytics } from '@vercel/analytics/next';
+import { VercelAnalytics } from '@/components/analytics/VercelAnalytics';
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { Toaster } from 'sonner';
@@ -157,7 +157,7 @@ export default function RootLayout({
           <PWAInstall />
           <OfflineIndicator />
           <CookieConsentBanner />
-          <Analytics />
+          <VercelAnalytics />
         </Providers>
       </body>
     </html>

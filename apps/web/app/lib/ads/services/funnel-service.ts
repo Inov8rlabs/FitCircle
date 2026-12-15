@@ -11,6 +11,7 @@ import { completedOnly, withWorkoutSessionColumns } from '@/lib/workouts/session
 import { CHANNEL_FUNNEL_DEFINITIONS } from '../definitions';
 import { buildChannelFunnel, type LoadedCoreEventKey } from '../funnel';
 import { ACTIVATION_DAYS, type CohortUser } from '../metrics';
+import { buildStoreTrialStarts, storeTrialQueryWindow, type StoreTrialEventRow, type StoreTrialStarts } from '../store-trials';
 import { ADS_FUNNEL_CHANNELS, ADS_FUNNEL_PLATFORMS, type AdChannel, type AdsFunnel, type AdsFunnelChannel, type AdsFunnelPlatform } from '../types';
 import { type ViralityOutcome, viralityOutcomes } from '../virality';
 
@@ -106,12 +107,55 @@ export class AdsFunnelService {
     };
   }
 
+  /**
+   * All-source store trial starts for the range (store-trials.ts): RevenueCat INITIAL_PURCHASE rows
+   * whose event time may fall in it (rows without an event time are included by received time so
+   * they can be reported as undated), plus when the newest RevenueCat event of any kind arrived.
+   * A failed load yields status 'unknown', never 0.
+   */
+  static async storeTrialStarts(range: RangeQuery, platform: AdsFunnelPlatform): Promise<StoreTrialStarts> {
+    const { from, to } = storeTrialQueryWindow(range.start, range.end);
+    const [rows, lastReceivedAt] = await Promise.all([
+      selectAll<StoreTrialEventRow>(() =>
+        db()
+          .from('subscription_events')
+          .select('id, user_id, type, store, environment, event_timestamp, processed_at, raw')
+          .eq('type', 'INITIAL_PURCHASE')
+          .or(`and(event_timestamp.gte.${from},event_timestamp.lt.${to}),and(event_timestamp.is.null,processed_at.gte.${from})`)
+          .order('id', { ascending: true })
+      ).catch((e) => {
+        console.warn('[ads/funnel] store trial starts unavailable:', e?.message ?? e);
+        return null;
+      }),
+      Promise.resolve(db().from('subscription_events').select('processed_at').order('processed_at', { ascending: false }).limit(1))
+        .then(({ data, error }: { data: Array<{ processed_at: string | null }> | null; error: { message: string } | null }) => {
+          if (error) throw new Error(error.message);
+          return data?.[0]?.processed_at ?? null;
+        })
+        .catch((e: any) => {
+          console.warn('[ads/funnel] RevenueCat freshness unavailable:', e?.message ?? e);
+          return undefined;
+        }),
+    ]);
+    return buildStoreTrialStarts({
+      rows,
+      lastReceivedAt,
+      start: range.start,
+      end: range.end,
+      today: range.today,
+      timeZone: range.timeZone,
+      platform,
+      now: range.now ?? new Date(),
+    });
+  }
+
   static async report(range: RangeQuery, channel: AdsFunnelChannel, platform: AdsFunnelPlatform): Promise<AdsFunnel> {
-    const [metricRows, entities, cohortResult, status] = await Promise.all([
+    const [metricRows, entities, cohortResult, status, storeTrialStarts] = await Promise.all([
       AdsReportService.loadMetrics(range.start, range.end),
       AdsReportService.loadEntities(),
       AdsReportService.reportCohort(range),
       AdsSyncService.status(),
+      this.storeTrialStarts(range, platform),
     ]);
     const { cohort, excluded } = cohortResult;
     const coreEventUsers = await this.coreEventUsers(cohort, range.includeTest === true);
@@ -125,6 +169,7 @@ export class AdsFunnelService {
       excludedUsers: excluded,
       lastSync: status,
       definitions: CHANNEL_FUNNEL_DEFINITIONS,
+      storeTrialStarts,
     };
   }
 }

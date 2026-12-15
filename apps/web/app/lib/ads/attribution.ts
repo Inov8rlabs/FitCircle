@@ -45,6 +45,12 @@ const META_SOURCES = new Set(['meta', 'facebook', 'instagram', 'fb', 'ig', 'face
 const APPLE_SOURCES = new Set(['apple_search_ads', 'apple_ads', 'asa', 'applesearchads', 'apple search ads', 'search_ads', 'searchads']);
 const GOOGLE_PAID = new Set(['google_ads', 'googleads', 'adwords', 'google_adwords', 'google_ads_ga4']);
 const ORGANIC = new Set(['organic', 'google-play', 'google_play', 'play_store', 'app_store', 'none', '(direct)', 'direct']);
+/**
+ * ChatGPT ads. The ad landing pages tag their Google Play link utm_source=chatgpt (lib/ad-landing/campaigns.ts),
+ * so an Android install through them carries it in the Play install referrer. iPhone installs carry nothing:
+ * the App Store passes no campaign to the app, so they stay organic (see the funnel's ChatGPT upper bound).
+ */
+const OPENAI_SOURCES = new Set(['chatgpt', 'openai', 'openai_ads', 'chatgpt_ads', 'chatgpt.com']);
 
 const norm = (v: unknown) => String(v ?? '').trim().toLowerCase();
 
@@ -75,6 +81,7 @@ export function classifyChannel(source: string, raw?: Record<string, unknown> | 
     const attributed = raw && 'attribution' in raw ? raw.attribution !== false && raw.attribution !== 'false' : true;
     return attributed && campaignId ? 'apple_ads' : 'organic';
   }
+  if (OPENAI_SOURCES.has(s) || OPENAI_SOURCES.has(utmSource)) return 'openai_ads';
   if (GOOGLE_PAID.has(s) || rawGet(raw, 'gclid') || (utmSource === 'google' && ['cpc', 'ppc', 'paid'].includes(utmMedium))) return 'google_ads';
   if (ORGANIC.has(s) || (s === 'google' && (utmMedium === 'organic' || !utmMedium))) return 'organic';
   return 'unknown';

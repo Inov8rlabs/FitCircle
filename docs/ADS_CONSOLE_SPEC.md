@@ -76,10 +76,20 @@ interface AdsConnector {
   conversions) and one row per selected pixel event.
 - **Window**: like the other channels (today−3 … today, first run from the earliest campaign start), except
   conversions re-pull the last 7 days every run (`conversionLookbackDays`): they arrive 24–48 h late.
-- **No attribution.** ChatGPT ads send users to the App Store; nothing ties an install to a click, so no
-  `user_attribution` row is ever `openai_ads` (users, CAC, ROAS for the channel are empty, and PMF scale gates skip it).
-  App Store installs show in App Store Connect under the campaign tokens `ct=chatgpt_newyear` / `ct=chatgpt_foodlog`;
-  importing those is later work.
+- **No iPhone attribution.** ChatGPT ads send users to the App Store; nothing ties an iPhone install to a click, so
+  those users are Organic / unknown (users, CAC, ROAS for the channel are empty, and PMF scale gates skip it). The Funnel
+  shows an upper bound instead (`atMost`, ADS_METRICS_METHODOLOGY.md §12). Only an Android install through the landing
+  page's Play link (`utm_source=chatgpt`) gets an `openai_ads` row; the live campaigns target iPhone only.
+  App Store downloads and subscription metrics show in App Store Connect under the campaign tokens
+  `ct=chatgpt_newyear` / `ct=chatgpt_photofoodlog` (Photo used `ct=chatgpt_foodlog` before Dec 15), aggregate and
+  thresholded (docs/CHATGPT_ADS_IOS_MEASUREMENT.md). The landing page uses the campaign link only for a ChatGPT-tagged visit (exact
+  `utm_source=chatgpt&utm_medium=cpc&utm_campaign=<token>`) **while analytics consent is granted**; server render,
+  no choice, denial, withdrawal and untagged visits get the plain App Store link, and the Smart App Banner is never
+  tagged. Apple's campaign figures are therefore downloads and trials Apple credits (24-hour window, most recent link,
+  thresholds) to links carrying the token; our page adds the token only on tagged visits with consent. A tagged link
+  can be shared or revisited, so the figures are not proof of ad-origin installs. A tap without consent sends no token, so
+  some downloads after ad clicks are probably missing, though Apple may still credit one to an earlier tagged link used
+  within 24 hours. Importing App Store Connect campaign data is later work.
 - **Currency**: stored native (CAD); converted to USD on read — see `docs/ADS_METRICS_METHODOLOGY.md` §11.
 - **Verify**: `/api/admin/ads/verify?channel=openai_ads` compares `fetchTotals` (account insights, `time_granularity=none`)
   with stored campaign rows **in CAD** (spend ±0.01, impressions, taps; installs 0 = 0).
@@ -101,7 +111,7 @@ Revenue is **not** copied: it is read from `subscription_events` (RevenueCat web
 1. **Mobile apps report it** — `POST /api/mobile/attribution` (authenticated) after sign-in, idempotent, first touch wins. Body:
    `{ platform, source, campaignId?, adGroupId?, keywordId?, adId?, clickDate?, country?, raw? }`.
    - iOS sends the stored AdServices result (`AppleSearchAdsAttribution`) once per user. `source = apple_search_ads` → `channel = apple_ads`; organic → `channel = organic`; Apple's mock campaign `1234567890` → `is_test = true`.
-   - Android sends the Play install referrer parse (`AcquisitionAttribution`) and, when present, Meta's deferred deep-link campaign data. `utm_source=meta|facebook|instagram` or `fbclid` → `channel = meta`; `google-play` organic → `organic`.
+   - Android sends the Play install referrer parse (`AcquisitionAttribution`) and, when present, Meta's deferred deep-link campaign data. `utm_source=meta|facebook|instagram` or `fbclid` → `channel = meta`; `utm_source=chatgpt|openai` (the ChatGPT ad landing pages' Play link) → `channel = openai_ads` (no campaign id: `utm_campaign` is our landing token, kept in `raw`); `google-play` organic → `organic`.
 2. **RevenueCat fallback** — when a purchase arrives for a user with no `user_attribution` row, the webhook reads `subscriber_attributes.$mediaSource / $campaign / $adGroup / $keyword` (populated by RevenueCat's Apple Search Ads integration) and inserts a row (`source = revenuecat`).
 3. Users with neither are `channel = unknown` (older app versions); shown as their own row, never folded into organic.
 

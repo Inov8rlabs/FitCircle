@@ -3,6 +3,7 @@
  * the services behind /api/admin/ads/*, and the admin UI (types only — the UI
  * talks to the API, never to Supabase).
  */
+import type { StoreTrialStarts } from './store-trials';
 import type { TestUserReason } from './test-users';
 
 export type AdChannel = 'apple_ads' | 'meta' | 'google_ads' | 'openai_ads';
@@ -851,6 +852,14 @@ export interface AdsFunnelStage {
   incomplete: boolean;
   /** Scope caveat for this stage (e.g. paid-only installs vs all sign-ups), else null. */
   note: string | null;
+  /**
+   * ChatGPT ads only (cohort stages): the most this stage can be. An iPhone install carries nothing that ties it to
+   * the ad, so its users count as Organic / unknown; this adds every Organic / unknown sign-up on a platform the
+   * campaigns target (plus web and unattributed) since the channel's first delivery in the range. An upper bound for
+   * sign-ups in the range, not an estimate; it does not cover later sign-ups, existing accounts or purchases not linked
+   * to an account (docs/ADS_METRICS_METHODOLOGY.md §12). Null for every other channel and stage.
+   */
+  atMost: number | null;
 }
 
 export type AdsFunnelCoreEventKey = 'loggedMeal' | 'checkedIn' | 'loggedWorkout' | 'joinedCircle' | 'circleWithFriend' | 'invitedFriend';
@@ -921,4 +930,10 @@ export interface AdsFunnel {
   excludedUsers: ExcludedUsers;
   lastSync: ChannelSyncStatus[];
   definitions: Record<string, string>;
+  /**
+   * Every free trial RevenueCat reported for the platform's store(s) in the range, from ALL
+   * sources, beside (never inside) the channel funnel: not a channel or campaign conversion count,
+   * and an observed floor, never a total or an upper bound (store-trials.ts).
+   */
+  storeTrialStarts: StoreTrialStarts;
 }

@@ -97,6 +97,8 @@ export const CHANNEL_FUNNEL_DEFINITIONS: Record<string, string> = {
   joinedCircle: 'Was in a non-public, live circle (joined or created) at some point within 7×24 h of sign-up. Public circles incl. the demo circle never count. Same rule as Virality.',
   circleWithFriend: 'In a non-public circle with ≥ 1 other real member at the same time, within 7×24 h of sign-up — Virality’s “socially activated”.',
   invitedFriend: 'Sent an email/SMS invite, or someone joined through their referral link/code or into their non-public circle, within 7×24 h of sign-up — Virality’s “invited”.',
+  atMost:
+    'ChatGPT ads only: the most a cohort stage can be. iPhone installs carry nothing that ties them to the ad, so their users count as Organic / unknown; “at most” = attributed ChatGPT users + every Organic / unknown sign-up in the range on a platform the campaigns target (plus web and no attribution) from the first ChatGPT delivery day. A ceiling, not an estimate (it also holds ordinary organic users). Not covered: sign-ups after the range end, existing accounts, purchases not linked to an account, users another paid channel claims; complete only under All platforms.',
   spend: 'Network-reported spend for days in the range, in USD (ChatGPT ads CAD converted, lib/ads/fx.ts). Same as the overview.',
   perSignUp: 'Spend ÷ sign-ups. All: blended over every sign-up incl. organic; the overview tile (paid-attributed users only) is shown next to it.',
   perTrial: 'Spend ÷ trials.',

@@ -1,10 +1,13 @@
 /**
  * Shared layout of the paid-ad landing pages (/new-year, /photo-food-log, /workouts): one
  * headline, three benefits, real App Store screenshots and one job: get iPhone visitors to the
- * App Store through the page's App Store Connect campaign link.
+ * App Store. Campaign links are attribution: the server renders only untagged store links, the
+ * site's default Smart App Banner (app-id only) and an untagged QR code. On the client, a
+ * ChatGPT-tagged visit (matching UTMs, isChatgptTaggedVisit) switches its store links to the App Store
+ * Connect campaign link only while analytics consent is granted (LandingStoreLink).
  *
- * Static and server-rendered (no data fetching, no auth); the only client code is the tracker
- * and the store links. Copy rules for ad traffic (OpenAI ad policies + our own): general wellness
+ * Server-rendered per request (it reads the query string; no data fetching, no auth, nothing
+ * stored); the only client code is the tracker and the store links. Copy rules for ad traffic (OpenAI ad policies + our own): general wellness
  * only, no medical or weight-loss claims, no body-image pressure, Fitzy is an "AI assistant"
  * (never a coach), and no invented ratings, reviews, user counts or testimonials.
  */
@@ -16,14 +19,7 @@ import Link from 'next/link';
 import { AppleGlyph, PlayGlyph } from '@/components/app-links/glyphs';
 import { QrCode } from '@/components/app-links/QrCode';
 import { Logo } from '@/components/ui/logo';
-import {
-  CHATGPT_CAMPAIGNS,
-  campaignAppStoreUrl,
-  campaignPlayStoreUrl,
-  providerToken,
-  smartBannerContent,
-  type AdLandingPage,
-} from '@/lib/ad-landing/campaigns';
+import { CHATGPT_CAMPAIGNS, classifyLandingUtm, isChatgptTaggedVisit, storeHref, type AdLandingPage, type LandingSearch } from '@/lib/ad-landing/campaigns';
 import { cn } from '@/lib/utils';
 
 import { AdLandingTracker } from './AdLandingTracker';
@@ -49,6 +45,9 @@ export interface AdLandingContent {
   note: string;
   closingHeadline: string;
 }
+
+/** The page's resolved query string (Next's searchParams). */
+export type AdLandingSearchParams = Exclude<LandingSearch, string | URLSearchParams>;
 
 /** App Store screenshots in public/lp are 600 × 1298 (the 6.5" 1284 × 2778 set, resized). */
 const SHOT_W = 600;
@@ -77,18 +76,28 @@ export function adLandingMetadata(page: AdLandingPage, { title, description }: {
     twitter: { card: 'summary_large_image', title, description, images: ['/landing/og.jpg'] },
     robots: campaign.live ? { index: true, follow: true } : { index: false, follow: false, googleBot: { index: false, follow: false } },
   };
-  // Safari's Smart App Banner carries the same campaign, so its installs count toward the ad too.
-  if (providerToken()) {
-    metadata.itunes = null;
-    metadata.other = { 'apple-itunes-app': smartBannerContent(campaign.ct) };
-  }
+  // The Smart App Banner stays the site's default (app-id only, root layout) for every visit: Safari
+  // reads it once at load, the server render must carry no campaign token, so it is never tagged.
   return metadata;
 }
 
-function AppStoreButton({ page, placement, href, className }: { page: AdLandingPage; placement: string; href: string; className?: string }) {
+function AppStoreButton({
+  page,
+  placement,
+  href,
+  tagged,
+  className,
+}: {
+  page: AdLandingPage;
+  placement: string;
+  href: string;
+  tagged: boolean;
+  className?: string;
+}) {
   return (
     <LandingStoreLink
       page={page}
+      tagged={tagged}
       store="app_store"
       placement={placement}
       href={href}
@@ -105,10 +114,11 @@ function AppStoreButton({ page, placement, href, className }: { page: AdLandingP
   );
 }
 
-function PlayLink({ page, placement, href }: { page: AdLandingPage; placement: string; href: string }) {
+function PlayLink({ page, placement, href, tagged }: { page: AdLandingPage; placement: string; href: string; tagged: boolean }) {
   return (
     <LandingStoreLink
       page={page}
+      tagged={tagged}
       store="play_store"
       placement={placement}
       href={href}
@@ -120,17 +130,19 @@ function PlayLink({ page, placement, href }: { page: AdLandingPage; placement: s
   );
 }
 
-export async function AdLanding({ content }: { content: AdLandingContent }) {
+export async function AdLanding({ content, search = {} }: { content: AdLandingContent; search?: AdLandingSearchParams }) {
   const { page, eyebrow, benefits, shots } = content;
   const campaign = CHATGPT_CAMPAIGNS[page];
-  const appStore = campaignAppStoreUrl(campaign.ct);
-  const play = campaignPlayStoreUrl(campaign.ct);
+  const tagged = isChatgptTaggedVisit(campaign, classifyLandingUtm(search));
+  // Server render: untagged links only (no campaign token before consent; LandingStoreLink switches).
+  const appStore = storeHref(campaign, 'app_store', false);
+  const play = storeHref(campaign, 'play_store', false);
   const year = new Date().getFullYear();
   const EyebrowIcon = eyebrow.icon;
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-canvas text-white" data-testid={`ad-landing-${page}`}>
-      <AdLandingTracker page={page} pageName={content.pageName} />
+    <div className="min-h-screen overflow-x-clip bg-canvas text-white" data-testid={`ad-landing-${page}`} data-chatgpt-tagged={tagged ? 'true' : 'false'}>
+      <AdLandingTracker page={page} pageName={content.pageName} tagged={tagged} />
 
       <header className="mx-auto flex h-14 max-w-6xl items-center px-4 sm:h-16 sm:px-6">
         <Link href="/" aria-label="FitCircle home">
@@ -154,8 +166,8 @@ export async function AdLanding({ content }: { content: AdLandingContent }) {
               <p className="mx-auto mt-4 max-w-xl text-pretty text-[17px] leading-[1.5] text-fg-secondary sm:text-[19px] lg:mx-0">{content.lead}</p>
 
               <div className="mx-auto mt-7 flex max-w-md flex-col items-center gap-2 sm:max-w-none lg:items-start">
-                <AppStoreButton page={page} placement="hero" href={appStore} />
-                <PlayLink page={page} placement="hero" href={play} />
+                <AppStoreButton page={page} placement="hero" href={appStore} tagged={tagged} />
+                <PlayLink page={page} placement="hero" href={play} tagged={tagged} />
               </div>
               <p className="mx-auto mt-4 max-w-md text-pretty text-footnote text-fg-tertiary lg:mx-0">{content.note}</p>
             </div>
@@ -205,10 +217,10 @@ export async function AdLanding({ content }: { content: AdLandingContent }) {
             {content.closingHeadline}
           </h2>
           <div className="mx-auto mt-7 flex max-w-md flex-col items-center gap-2">
-            <AppStoreButton page={page} placement="footer" href={appStore} />
-            <PlayLink page={page} placement="footer" href={play} />
+            <AppStoreButton page={page} placement="footer" href={appStore} tagged={tagged} />
+            <PlayLink page={page} placement="footer" href={play} tagged={tagged} />
           </div>
-          {/* Desktop visitors: scan to open the same campaign link on an iPhone. */}
+          {/* Desktop visitors: scan to open the App Store on an iPhone (always the untagged link: server-rendered). */}
           <div className="mt-10 hidden items-center justify-center gap-4 lg:flex">
             <QrCode value={appStore} size={96} label="QR code: scan with your iPhone camera to get FitCircle on the App Store" />
             <p className="max-w-[200px] text-left text-subhead text-fg-secondary">On a computer? Scan with your iPhone camera.</p>
@@ -230,7 +242,7 @@ export async function AdLanding({ content }: { content: AdLandingContent }) {
         </p>
       </footer>
 
-      <StickyStoreBar page={page} href={appStore} />
+      <StickyStoreBar page={page} href={appStore} tagged={tagged} />
     </div>
   );
 }

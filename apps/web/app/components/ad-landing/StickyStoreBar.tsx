@@ -18,7 +18,7 @@ const IN_FLOW_CTA_IDS = ['lp-store-app_store-hero', 'lp-store-app_store-footer']
  * Store button is on screen, so there is never a second button next to the first. It sits above
  * the cookie banner while that is open (the banner publishes its height as --fc-consent-h).
  */
-export function StickyStoreBar({ page, href }: { page: AdLandingPage; href: string }) {
+export function StickyStoreBar({ page, href, tagged }: { page: AdLandingPage; href: string; tagged: boolean }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -51,6 +51,7 @@ export function StickyStoreBar({ page, href }: { page: AdLandingPage; href: stri
     >
       <LandingStoreLink
         page={page}
+        tagged={tagged}
         store="app_store"
         placement="sticky"
         href={href}

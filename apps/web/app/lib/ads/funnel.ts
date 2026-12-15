@@ -79,7 +79,8 @@ export const REASONS = {
   noNetwork: 'No ad network is connected and there is no delivery in this range.',
   openaiInstalls:
     'ChatGPT ads report no installs: the ad opens the App Store and nothing ties an install to the click. App Store Connect campaign installs (ct=chatgpt_*) are future work.',
-  openaiUsers: 'No sign-up is attributed to ChatGPT ads: nothing ties an install to the click, so those users count as Organic / unknown.',
+  openaiUsers:
+    'No sign-up is attributed to ChatGPT ads: an iPhone install carries nothing that ties it to the ad click, so those users count as Organic / unknown. See “at most” for the upper bound.',
   organicCost: 'Organic and unknown sign-ups have no ad spend.',
   noUsersCost: 'No attributed sign-ups, so there is no cost per sign-up, trial or subscriber.',
   sourceUnavailable: 'Could not read this data source; see the server log.',
@@ -147,6 +148,48 @@ interface ChannelFacts {
   usersReason: string | null;
   /** All only: the overview tiles (paid-attributed users). */
   paidTotals: AdsMetrics | null;
+  /** ChatGPT ads only: sign-ups that could have come from the channel (openaiPool), else null. */
+  pool: OpenAiPool | null;
+  /** ChatGPT ads only: metrics of attributed users + the pool = the upper bound of each cohort stage. */
+  mMax: AdsMetrics | null;
+}
+
+/** Sign-ups that could have come from ChatGPT ads although nothing attributes them (see AdsFunnelStage.atMost). */
+export interface OpenAiPool {
+  users: CohortUser[];
+  /** First day in the range with ChatGPT ad delivery (impressions or clicks). */
+  since: string;
+  /** Platforms counted: the delivering campaigns' targeting, plus web and unattributed. */
+  platforms: string[];
+}
+
+/**
+ * The upper-bound pool for ChatGPT ads: Organic / unknown sign-ups (incl. no attribution row) on a platform the
+ * delivering campaigns target, plus web (the ad opens a web page) and unknown, who signed up on or after the
+ * first delivery day in the range. Everything an iPhone ChatGPT user can end up as is in here; so is ordinary
+ * organic traffic, which is why it is a bound and not an estimate. Null when ChatGPT ads delivered nothing.
+ */
+export function openaiPool(input: Pick<ChannelFunnelInput, 'entities'>, slice: Pick<PlatformSlice, 'metricRows' | 'cohort'>): OpenAiPool | null {
+  const campaigns = new Map(input.entities.filter((e) => e.level === 'campaign').map((e) => [`${e.channel}:${e.external_id}`, e]));
+  const delivering = slice.metricRows.filter((r) => r.channel === 'openai_ads' && r.level === 'campaign' && ((Number(r.impressions) || 0) > 0 || (Number(r.taps) || 0) > 0));
+  if (delivering.length === 0) return null;
+  const since = delivering.reduce((min, r) => (r.date < min ? r.date : min), delivering[0].date);
+  const platforms = new Set<string>();
+  for (const r of delivering) {
+    const p = rowPlatform(r, campaigns);
+    if (p === 'ios' || p === 'android') platforms.add(p);
+    else {
+      platforms.add('ios');
+      platforms.add('android');
+    }
+  }
+  platforms.add('web');
+  platforms.add('unknown');
+  const users = slice.cohort.filter((u) => {
+    const bucket = bucketOf(u);
+    return (bucket === 'organic' || bucket === 'unknown') && platforms.has(userPlatform(u)) && u.signupDate >= since;
+  });
+  return { users, since, platforms: [...platforms] };
 }
 
 interface Built {
@@ -194,6 +237,8 @@ function factsFor(channel: AdsFunnelChannel, b: Built, input: ChannelFunnelInput
       usersAvailable: true,
       usersReason: null,
       paidTotals: null,
+      pool: null,
+      mMax: null,
     };
   }
 
@@ -212,6 +257,8 @@ function factsFor(channel: AdsFunnelChannel, b: Built, input: ChannelFunnelInput
       usersAvailable: true,
       usersReason: null,
       paidTotals: b.totals,
+      pool: null,
+      mMax: null,
     };
   }
 
@@ -219,6 +266,9 @@ function factsFor(channel: AdsFunnelChannel, b: Built, input: ChannelFunnelInput
   const connected = !!input.configured[channel] || b.hasDelivery.has(channel);
   const label = CHANNEL_LABEL[channel];
   const usersAvailable = ATTRIBUTED_AD_CHANNELS.includes(channel) || users.length > 0;
+  const pool = channel === 'openai_ads' ? openaiPool(input, b.slice) : null;
+  // Upper bound = attributed users (Android installs through the landing page's Play link) + the pool.
+  const mMax = pool ? computeMetrics(emptyDelivery(), [...users, ...pool.users].map(userOutcome), b.ctx) : null;
   return {
     channel,
     network: connected ? delivery(m, INSTALLS_REPORTED[channel] ? m.taps : 0, INSTALLS_REPORTED[channel] ? 0 : m.taps) : null,
@@ -229,6 +279,8 @@ function factsFor(channel: AdsFunnelChannel, b: Built, input: ChannelFunnelInput
     usersAvailable,
     usersReason: usersAvailable ? null : REASONS.openaiUsers,
     paidTotals: null,
+    pool,
+    mMax,
   };
 }
 
@@ -236,7 +288,8 @@ function stagesOf(f: ChannelFacts, minSignUps: number, incompleteActivated: bool
   const n = f.network;
   const installsAvailable = !!n && !f.installsReason;
   const signUps = f.usersAvailable ? f.m.users : null;
-  const raw: Array<{ key: AdsFunnelStageKey; count: number | null; reason: string | null; prev: number | null; prevScopeNote?: string | null }> = [
+  const max = f.mMax;
+  const raw: Array<{ key: AdsFunnelStageKey; count: number | null; reason: string | null; prev: number | null; atMost?: number | null }> = [
     { key: 'impressions', count: n ? n.impressions : null, reason: n ? null : f.networkReason, prev: null },
     { key: 'clicks', count: n ? n.taps : null, reason: n ? null : f.networkReason, prev: n ? n.impressions : null },
     {
@@ -251,10 +304,11 @@ function stagesOf(f: ChannelFacts, minSignUps: number, incompleteActivated: bool
       count: signUps,
       reason: f.usersAvailable ? null : f.usersReason,
       prev: f.channel === 'all' || !installsAvailable ? null : n!.installs,
+      atMost: max?.users,
     },
-    { key: 'activated', count: f.usersAvailable ? f.m.activated : null, reason: f.usersAvailable ? null : f.usersReason, prev: signUps },
-    { key: 'trials', count: f.usersAvailable ? f.m.trials : null, reason: f.usersAvailable ? null : f.usersReason, prev: f.usersAvailable ? f.m.activated : null },
-    { key: 'subscribed', count: f.usersAvailable ? f.m.payers : null, reason: f.usersAvailable ? null : f.usersReason, prev: f.usersAvailable ? f.m.trials : null },
+    { key: 'activated', count: f.usersAvailable ? f.m.activated : null, reason: f.usersAvailable ? null : f.usersReason, prev: signUps, atMost: max?.activated },
+    { key: 'trials', count: f.usersAvailable ? f.m.trials : null, reason: f.usersAvailable ? null : f.usersReason, prev: f.usersAvailable ? f.m.activated : null, atMost: max?.trials },
+    { key: 'subscribed', count: f.usersAvailable ? f.m.payers : null, reason: f.usersAvailable ? null : f.usersReason, prev: f.usersAvailable ? f.m.trials : null, atMost: max?.payers },
   ];
 
   return raw.map((s) => {
@@ -277,6 +331,7 @@ function stagesOf(f: ChannelFacts, minSignUps: number, incompleteActivated: bool
       },
       incomplete: available && s.key === 'activated' && incompleteActivated,
       note: available ? stageNote(f, s.key, fromPrevious) : null,
+      atMost: s.atMost ?? null,
     };
   });
 }
@@ -391,6 +446,14 @@ export interface ChannelFunnelResult {
 
 const money = (v: number) => `$${v.toFixed(2)}`;
 
+const PLATFORM_WORD: Record<string, string> = { ios: 'iOS', android: 'Android', web: 'web', unknown: 'no attribution' };
+/** ['ios', 'web', 'unknown'] → "iOS, web or no attribution". */
+function platformList(platforms: string[]): string {
+  const order = ['ios', 'android', 'web', 'unknown'];
+  const words = order.filter((p) => platforms.includes(p)).map((p) => PLATFORM_WORD[p]);
+  return words.length <= 1 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}`;
+}
+
 export function scopeText(channel: AdsFunnelChannel): string {
   if (channel === 'all') {
     return 'All channels: impressions, clicks and installs exist only for paid channels (summed over them); sign-ups and every later stage count every sign-up, including organic and unknown.';
@@ -434,7 +497,21 @@ export function buildChannelFunnel(input: ChannelFunnelInput & { channel: AdsFun
   if (input.channel === 'openai_ads' || input.channel === 'all') {
     const openai = built.byChannel.get('openai_ads');
     if (input.channel === 'openai_ads' || (openai && openai.spend > 0)) {
-      notes.push('ChatGPT ads send people to the App Store; nothing ties an install or a sign-up to the click, so those users count as Organic / unknown.');
+      notes.push('ChatGPT ads send people to the App Store; nothing ties an iPhone install or a sign-up to the click, so those users count as Organic / unknown.');
+    }
+    if (input.channel === 'openai_ads') {
+      const r = main.f.channel === 'openai_ads' ? main : null;
+      const pool = r?.f.pool;
+      if (pool && r?.f.mMax) {
+        const m = r.f.mMax;
+        notes.push(
+          `Upper bound (“at most”): sign-ups in this range on ${platformList(pool.platforms)} from ${pool.since} (first day with ChatGPT ad delivery) that no paid channel claims` +
+            `${r.f.users.length ? `, plus ${r.f.users.length} attributed to ChatGPT ads` : ''}: ${m.users} sign-up${m.users === 1 ? '' : 's'}, ${m.trials} with a trial, ${m.payers} subscribed, to date. ` +
+            'No more sign-ups or trials than these can be from ChatGPT ads, but most may be ordinary organic users: a ceiling, not an estimate. ' +
+            'Not covered: sign-ups after the range ends, people who already had an account, purchases not linked to an account (made before signing in), and users another paid channel claims.'
+        );
+        if (input.platform !== 'all') notes.push('The upper bound is complete only under All platforms: sign-ups with no attribution row have no platform, so they are left out here.');
+      }
     }
   }
   if (main.cost.mixedCurrency) notes.push('Some spend could not be converted to USD (no FX rate): spend and cost per stage mix currencies. See Data health on the overview.');

@@ -1,16 +1,23 @@
 /**
  * /photo-food-log: ChatGPT ads theme B (photo food log / calorie tracking), App Store campaign
- * chatgpt_foodlog. (/food-log is the signed-in web food log.) Copy rules: AdLanding.tsx.
+ * chatgpt_photofoodlog, used only for ChatGPT-tagged visits. (/food-log is the signed-in web food log.) Copy rules: AdLanding.tsx.
  */
 import { Camera, PieChart, SquarePen } from 'lucide-react';
 
-import { AdLanding, adLandingMetadata, type AdLandingContent } from '@/components/ad-landing/AdLanding';
+import type { Metadata } from 'next';
 
-export const metadata = adLandingMetadata('food_log', {
+import { AdLanding, adLandingMetadata, type AdLandingContent, type AdLandingSearchParams } from '@/components/ad-landing/AdLanding';
+
+const META = {
   title: 'Log a meal with a photo | FitCircle',
   description:
     'Snap a photo, say what you ate or type it. FitCircle’s AI estimates calories, protein, carbs and fat. Free to download on iPhone.',
-});
+};
+
+type Props = { searchParams: Promise<AdLandingSearchParams> };
+
+/** Static: the Smart App Banner is the site default (app-id only) for every visit; campaign links are client-side and consent-gated. */
+export const metadata: Metadata = adLandingMetadata('food_log', META);
 
 const CONTENT: AdLandingContent = {
   page: 'food_log',
@@ -47,6 +54,6 @@ const CONTENT: AdLandingContent = {
   closingHeadline: 'Your next meal takes one photo.',
 };
 
-export default function PhotoFoodLogLandingPage() {
-  return <AdLanding content={CONTENT} />;
+export default async function PhotoFoodLogLandingPage({ searchParams }: Props) {
+  return <AdLanding content={CONTENT} search={await searchParams} />;
 }

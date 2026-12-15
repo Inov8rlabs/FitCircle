@@ -111,9 +111,15 @@ export type GetAppPageViewedSource = 'get_page' | 'post_signup';
 export type GetAppPageViewedDevicePlatform = 'ios' | 'android' | 'desktop';
 export type AdLandingViewedLandingPage = 'new_year' | 'food_log' | 'workouts';
 export type AdLandingViewedDevicePlatform = 'ios' | 'android' | 'desktop';
+export type AdLandingViewedUtmSourceClass = 'chatgpt' | 'other' | 'none';
+export type AdLandingViewedUtmMediumClass = 'cpc' | 'other' | 'none';
+export type AdLandingViewedUtmCampaignClass = 'chatgpt_newyear' | 'chatgpt_photofoodlog' | 'chatgpt_workouts' | 'other' | 'none';
 export type AdLandingStoreClickedLandingPage = 'new_year' | 'food_log' | 'workouts';
 export type AdLandingStoreClickedStore = 'app_store' | 'play_store';
 export type AdLandingStoreClickedDevicePlatform = 'ios' | 'android' | 'desktop';
+export type AdLandingStoreClickedUtmSourceClass = 'chatgpt' | 'other' | 'none';
+export type AdLandingStoreClickedUtmMediumClass = 'cpc' | 'other' | 'none';
+export type AdLandingStoreClickedUtmCampaignClass = 'chatgpt_newyear' | 'chatgpt_photofoodlog' | 'chatgpt_workouts' | 'other' | 'none';
 export type OpenInAppClickedDevicePlatform = 'ios' | 'android' | 'desktop';
 export type AppBannerDismissedDevicePlatform = 'ios' | 'android' | 'desktop';
 export type AdImpressionFormat = 'banner' | 'interstitial' | 'rewarded' | 'native';
@@ -669,10 +675,10 @@ export const AnalyticsEvents = {
   getAppClicked: (p: { placement: string; device_platform: GetAppClickedDevicePlatform; store: GetAppClickedStore; has_invite: boolean }): AnalyticsEventPayload => ({ name: 'Get App Clicked', properties: clean(p) }),
   /** A web-to-app handoff page rendered: the /get desktop fallback or the post-signup 'get the app' screen. */
   getAppPageViewed: (p: { source: GetAppPageViewedSource; device_platform: GetAppPageViewedDevicePlatform; has_invite: boolean }): AnalyticsEventPayload => ({ name: 'Get App Page Viewed', properties: clean(p) }),
-  /** A paid-ad landing page (/new-year, /photo-food-log, /workouts) was viewed. Sent once per page load, only with analytics consent. */
-  adLandingViewed: (p: { campaign: string; landing_page: AdLandingViewedLandingPage; device_platform: AdLandingViewedDevicePlatform; has_oppref: boolean; utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_content?: string; utm_term?: string }): AnalyticsEventPayload => ({ name: 'Ad Landing Viewed', properties: clean(p) }),
-  /** A store button on a paid-ad landing page was tapped (App Store campaign link or the Google Play link). */
-  adLandingStoreClicked: (p: { campaign: string; landing_page: AdLandingStoreClickedLandingPage; store: AdLandingStoreClickedStore; placement: string; device_platform: AdLandingStoreClickedDevicePlatform; has_oppref: boolean; utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_content?: string; utm_term?: string }): AnalyticsEventPayload => ({ name: 'Ad Landing Store Clicked', properties: clean(p) }),
+  /** A paid-ad landing page (/new-year, /photo-food-log, /workouts) was viewed. Sent once per page load, only with analytics consent. Records no raw query values: UTMs only as fixed categories. */
+  adLandingViewed: (p: { campaign: string; landing_page: AdLandingViewedLandingPage; chatgpt_tagged: boolean; device_platform: AdLandingViewedDevicePlatform; has_oppref: boolean; utm_source_class: AdLandingViewedUtmSourceClass; utm_medium_class: AdLandingViewedUtmMediumClass; utm_campaign_class: AdLandingViewedUtmCampaignClass }): AnalyticsEventPayload => ({ name: 'Ad Landing Viewed', properties: clean(p) }),
+  /** A store button on a paid-ad landing page was tapped (App Store campaign link or the Google Play link). Records no raw query values: UTMs only as fixed categories. */
+  adLandingStoreClicked: (p: { campaign: string; landing_page: AdLandingStoreClickedLandingPage; chatgpt_tagged: boolean; store: AdLandingStoreClickedStore; placement: string; device_platform: AdLandingStoreClickedDevicePlatform; has_oppref: boolean; utm_source_class: AdLandingStoreClickedUtmSourceClass; utm_medium_class: AdLandingStoreClickedUtmMediumClass; utm_campaign_class: AdLandingStoreClickedUtmCampaignClass }): AnalyticsEventPayload => ({ name: 'Ad Landing Store Clicked', properties: clean(p) }),
   /** 'Open in FitCircle' (universal link / Android intent) tapped on a mobile web page. */
   openInAppClicked: (p: { placement: string; device_platform: OpenInAppClickedDevicePlatform }): AnalyticsEventPayload => ({ name: 'Open In App Clicked', properties: clean(p) }),
   /** The sticky mobile 'get the app' banner was closed (hidden for 14 days). */

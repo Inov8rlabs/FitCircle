@@ -1,7 +1,9 @@
 /**
- * Paid-ad landing pages (ChatGPT ads test, docs in the PR): one page per ad theme, each sending
- * iPhone visitors to the App Store through an App Store Connect campaign link so App Analytics
- * counts page views, installs and proceeds per campaign.
+ * Paid-ad landing pages (ChatGPT ads test, docs/CHATGPT_ADS_IOS_MEASUREMENT.md): one page per ad
+ * theme. A visit whose UTMs match the page's ChatGPT ad (see isChatgptTaggedVisit) gets the App
+ * Store Connect campaign link, so App Analytics can count that campaign; every other visit gets the
+ * untagged App Store link, so organic or shared traffic is never credited to the ad. The page path
+ * alone never implies ChatGPT.
  *
  * Pure (no React, no Next imports): used by the pages, the sitemap and the tests.
  */
@@ -27,7 +29,10 @@ export type AdLandingPage = 'new_year' | 'food_log' | 'workouts';
 export interface AdCampaign {
   page: AdLandingPage;
   path: `/${string}`;
-  /** App Store Connect campaign token (`ct`; App Store Connect allows up to 30 characters). */
+  /**
+   * App Store Connect campaign token (`ct`; App Store Connect allows up to 30 characters). Also the
+   * `utm_campaign` the ad's tracking parameters must carry for a visit to count as tagged.
+   */
   ct: string;
   /** Whether the page may be indexed and listed in the sitemap. */
   live: boolean;
@@ -35,8 +40,9 @@ export interface AdCampaign {
 
 export const CHATGPT_CAMPAIGNS: Readonly<Record<AdLandingPage, AdCampaign>> = {
   new_year: { page: 'new_year', path: '/new-year', ct: 'chatgpt_newyear', live: true },
-  // /food-log is the signed-in web food log, so the landing page lives next to it.
-  food_log: { page: 'food_log', path: '/photo-food-log', ct: 'chatgpt_foodlog', live: true },
+  // /food-log is the signed-in web food log, so the landing page lives next to it. Token as generated
+  // in App Store Connect (Dec 15); links before then used chatgpt_foodlog.
+  food_log: { page: 'food_log', path: '/photo-food-log', ct: 'chatgpt_photofoodlog', live: true },
   workouts: { page: 'workouts', path: '/workouts', ct: 'chatgpt_workouts', live: WORKOUTS_LANDING_LIVE },
 };
 
@@ -73,17 +79,112 @@ export function campaignAppStoreUrl(ct: string, pt: string | null = providerToke
   return `https://apps.apple.com/app/apple-store/id${APP_STORE_ID}?${qs.toString()}`;
 }
 
-/** Google Play listing; the install referrer carries utm_source=chatgpt + the campaign. */
+/** Google Play listing; the install referrer carries utm_source=chatgpt + the campaign. Tagged visits only. */
 export function campaignPlayStoreUrl(ct: string): string {
-  return playStoreUrl({ utm: { utm_source: 'chatgpt', utm_medium: 'cpc', utm_campaign: ct } });
+  return playStoreUrl({ utm: { utm_source: CHATGPT_UTM_SOURCE, utm_medium: CHATGPT_UTM_MEDIUM, utm_campaign: ct } });
 }
 
 /**
- * Smart App Banner content (Safari on iPhone). Apple: "add your campaign token and provider token
- * when implementing a Smart App Banner", via `affiliate-data`, so installs through the banner count
- * toward the same campaign. Without a provider token there is nothing to attribute, so plain app-id.
+ * The tracking parameters the ChatGPT ads carry (OpenAI Ads Manager → campaign → tracking
+ * parameters), as confirmed on the New Year campaign: utm_source=chatgpt, utm_medium=cpc,
+ * utm_campaign=<the page's campaign token>, plus utm_content (ignored here).
  */
-export function smartBannerContent(ct: string, pt: string | null = providerToken()): string {
-  const token = clean(pt);
-  return token ? `app-id=${APP_STORE_ID}, affiliate-data=pt=${token}&ct=${ct}` : `app-id=${APP_STORE_ID}`;
+export const CHATGPT_UTM_SOURCE = 'chatgpt';
+export const CHATGPT_UTM_MEDIUM = 'cpc';
+
+/** Our own ChatGPT campaign tokens: the only utm_campaign values recorded as themselves. */
+export const CHATGPT_CAMPAIGN_TOKENS = Object.values(CHATGPT_CAMPAIGNS).map((c) => c.ct);
+
+export type UtmSourceClass = 'chatgpt' | 'other' | 'none';
+export type UtmMediumClass = 'cpc' | 'other' | 'none';
+export type UtmCampaignClass = 'chatgpt_newyear' | 'chatgpt_photofoodlog' | 'chatgpt_workouts' | 'other' | 'none';
+
+/**
+ * The landing URL's UTMs as fixed categories. Query values are untrusted (a link can carry an email
+ * address, a user id or any other string), so no raw value is ever kept or sent: an exact match with
+ * an allow-listed value maps to that value, any other present value to `other`, an absent or empty
+ * one to `none`. utm_content and utm_term are ignored.
+ */
+export interface LandingUtmClasses {
+  utm_source_class: UtmSourceClass;
+  utm_medium_class: UtmMediumClass;
+  utm_campaign_class: UtmCampaignClass;
 }
+
+export type LandingSearch = URLSearchParams | string | Record<string, string | string[] | undefined>;
+
+/** First value of a query key, trimmed; null when absent or blank. */
+function firstParam(search: LandingSearch, key: string): string | null {
+  let v: string | null | undefined;
+  if (typeof search === 'string') v = new URLSearchParams(search).get(key);
+  else if (search instanceof URLSearchParams) v = search.get(key);
+  else {
+    const raw = search[key];
+    v = Array.isArray(raw) ? raw[0] : raw;
+  }
+  const t = typeof v === 'string' ? v.trim() : '';
+  return t ? t : null;
+}
+
+function classify<T extends string>(value: string | null, allowed: readonly T[]): T | 'other' | 'none' {
+  if (value === null) return 'none';
+  return (allowed as readonly string[]).includes(value) ? (value as T) : 'other';
+}
+
+export function classifyLandingUtm(search: LandingSearch): LandingUtmClasses {
+  return {
+    utm_source_class: classify(firstParam(search, 'utm_source'), [CHATGPT_UTM_SOURCE] as const),
+    utm_medium_class: classify(firstParam(search, 'utm_medium'), [CHATGPT_UTM_MEDIUM] as const),
+    utm_campaign_class: classify(firstParam(search, 'utm_campaign'), CHATGPT_CAMPAIGN_TOKENS as UtmCampaignClass[]) as UtmCampaignClass,
+  };
+}
+
+/**
+ * A "ChatGPT-tagged landing visit": the URL carries exactly utm_source=chatgpt, utm_medium=cpc and
+ * utm_campaign=<this page's campaign token> (case-sensitive, surrounding spaces ignored, the first
+ * value wins when a key repeats). It is NOT a verified ad click: tagged links can be shared or
+ * revisited, and Ads Manager counts clicks separately. Absent, malformed, partial or other-campaign
+ * UTMs are untagged, and so is the page path alone.
+ */
+export function isChatgptTaggedVisit(campaign: Pick<AdCampaign, 'ct'>, utm: LandingUtmClasses): boolean {
+  return utm.utm_source_class === 'chatgpt' && utm.utm_medium_class === 'cpc' && utm.utm_campaign_class === campaign.ct;
+}
+
+/** The App Store listing with no campaign token: what untagged visits get. */
+export function untaggedAppStoreUrl(): string {
+  return `https://apps.apple.com/app/id${APP_STORE_ID}`;
+}
+
+export interface LandingLinks {
+  /** isChatgptTaggedVisit for this request. */
+  tagged: boolean;
+  appStore: string;
+  play: string;
+}
+
+/**
+ * Store links for one landing request **if they may be used** (`storeHref` decides that per tap).
+ * Tagged: the App Store Connect campaign link (provider token permitting) and the Play link with the
+ * ChatGPT UTMs. Untagged: the plain App Store listing and the site's default Play link.
+ * Campaign links are attribution, so the page server-renders the untagged ones and switches to these
+ * only while analytics consent is granted (LandingStoreLink). The Smart App Banner is never tagged:
+ * Safari reads it once at load, and the server render must be untagged.
+ */
+export function landingLinks(campaign: AdCampaign, search: LandingSearch, pt: string | null = providerToken()): LandingLinks {
+  const tagged = isChatgptTaggedVisit(campaign, classifyLandingUtm(search));
+  if (!tagged) return { tagged, appStore: untaggedAppStoreUrl(), play: playStoreUrl() };
+  return { tagged, appStore: campaignAppStoreUrl(campaign.ct, pt), play: campaignPlayStoreUrl(campaign.ct) };
+}
+
+export type LandingStore = 'app_store' | 'play_store';
+
+/**
+ * The one store link a landing page may use right now. The campaign link (App Store `pt` + `ct`,
+ * Play `utm_source=chatgpt`) is attribution: only for a ChatGPT-tagged visit **while analytics
+ * consent is granted**. Every other case, and the server render, get the untagged link.
+ */
+export function storeHref(campaign: Pick<AdCampaign, 'ct'>, store: LandingStore, useCampaign: boolean, pt: string | null = providerToken()): string {
+  if (!useCampaign) return store === 'app_store' ? untaggedAppStoreUrl() : playStoreUrl();
+  return store === 'app_store' ? campaignAppStoreUrl(campaign.ct, pt) : campaignPlayStoreUrl(campaign.ct);
+}
+

@@ -4040,13 +4040,13 @@
       "platforms": [
         "web"
       ],
-      "description": "A paid-ad landing page (/new-year, /photo-food-log, /workouts) was viewed. Sent once per page load, only with analytics consent.",
+      "description": "A paid-ad landing page (/new-year, /photo-food-log, /workouts) was viewed. Sent once per page load, only with analytics consent. Records no raw query values: UTMs only as fixed categories.",
       "properties": [
         {
           "name": "campaign",
           "type": "string",
           "required": true,
-          "description": "App Store Connect campaign token (ct) the page links to: chatgpt_newyear, chatgpt_foodlog, chatgpt_workouts …"
+          "description": "App Store Connect campaign token (ct) of the page's ChatGPT ad: chatgpt_newyear, chatgpt_photofoodlog (chatgpt_foodlog before Dec 16), chatgpt_workouts. Identifies the page; it does not mean the visitor came from the ad (see chatgpt_tagged)."
         },
         {
           "name": "landing_page",
@@ -4057,6 +4057,12 @@
             "workouts"
           ],
           "required": true
+        },
+        {
+          "name": "chatgpt_tagged",
+          "type": "bool",
+          "required": true,
+          "description": "ChatGPT-tagged landing visit: the URL had utm_source=chatgpt, utm_medium=cpc and utm_campaign equal to the page's campaign token (only then do the store links carry the campaign). Not a verified ad click: tagged links can be shared or revisited; Ads Manager clicks are counted separately."
         },
         {
           "name": "device_platform",
@@ -4076,34 +4082,39 @@
           "description": "The landing URL carried ChatGPT ads' oppref click id. Only this flag is sent, never the id."
         },
         {
-          "name": "utm_source",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+          "name": "utm_source_class",
+          "type": "enum",
+          "values": [
+            "chatgpt",
+            "other",
+            "none"
+          ],
+          "required": true,
+          "description": "utm_source mapped to a category: chatgpt (exact allow-listed value), other (any other value), none (absent). Never the raw URL value."
         },
         {
-          "name": "utm_medium",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+          "name": "utm_medium_class",
+          "type": "enum",
+          "values": [
+            "cpc",
+            "other",
+            "none"
+          ],
+          "required": true,
+          "description": "utm_medium mapped to a category: cpc (exact allow-listed value), other, none. Never the raw URL value."
         },
         {
-          "name": "utm_campaign",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
-        },
-        {
-          "name": "utm_content",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
-        },
-        {
-          "name": "utm_term",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+          "name": "utm_campaign_class",
+          "type": "enum",
+          "values": [
+            "chatgpt_newyear",
+            "chatgpt_photofoodlog",
+            "chatgpt_workouts",
+            "other",
+            "none"
+          ],
+          "required": true,
+          "description": "utm_campaign mapped to a category: one of our own ChatGPT campaign tokens (exact match), other (any other value, incl. old or mistyped tokens), none. Never the raw URL value. utm_content and utm_term are not recorded."
         }
       ]
     },
@@ -4113,13 +4124,13 @@
       "platforms": [
         "web"
       ],
-      "description": "A store button on a paid-ad landing page was tapped (App Store campaign link or the Google Play link).",
+      "description": "A store button on a paid-ad landing page was tapped (App Store campaign link or the Google Play link). Records no raw query values: UTMs only as fixed categories.",
       "properties": [
         {
           "name": "campaign",
           "type": "string",
           "required": true,
-          "description": "App Store Connect campaign token (ct) the page links to: chatgpt_newyear, chatgpt_foodlog, chatgpt_workouts …"
+          "description": "App Store Connect campaign token (ct) of the page's ChatGPT ad: chatgpt_newyear, chatgpt_photofoodlog (chatgpt_foodlog before Dec 16), chatgpt_workouts. Identifies the page; it does not mean the visitor came from the ad (see chatgpt_tagged)."
         },
         {
           "name": "landing_page",
@@ -4130,6 +4141,12 @@
             "workouts"
           ],
           "required": true
+        },
+        {
+          "name": "chatgpt_tagged",
+          "type": "bool",
+          "required": true,
+          "description": "ChatGPT-tagged landing visit: the URL had utm_source=chatgpt, utm_medium=cpc and utm_campaign equal to the page's campaign token (only then do the store links carry the campaign). Not a verified ad click: tagged links can be shared or revisited; Ads Manager clicks are counted separately."
         },
         {
           "name": "store",
@@ -4164,34 +4181,39 @@
           "description": "The landing URL carried ChatGPT ads' oppref click id. Only this flag is sent, never the id."
         },
         {
-          "name": "utm_source",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+          "name": "utm_source_class",
+          "type": "enum",
+          "values": [
+            "chatgpt",
+            "other",
+            "none"
+          ],
+          "required": true,
+          "description": "utm_source mapped to a category: chatgpt (exact allow-listed value), other (any other value), none (absent). Never the raw URL value."
         },
         {
-          "name": "utm_medium",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+          "name": "utm_medium_class",
+          "type": "enum",
+          "values": [
+            "cpc",
+            "other",
+            "none"
+          ],
+          "required": true,
+          "description": "utm_medium mapped to a category: cpc (exact allow-listed value), other, none. Never the raw URL value."
         },
         {
-          "name": "utm_campaign",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
-        },
-        {
-          "name": "utm_content",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
-        },
-        {
-          "name": "utm_term",
-          "type": "string",
-          "required": false,
-          "description": "From the landing URL (letters, digits, _ . - only; anything else is dropped)."
+          "name": "utm_campaign_class",
+          "type": "enum",
+          "values": [
+            "chatgpt_newyear",
+            "chatgpt_photofoodlog",
+            "chatgpt_workouts",
+            "other",
+            "none"
+          ],
+          "required": true,
+          "description": "utm_campaign mapped to a category: one of our own ChatGPT campaign tokens (exact match), other (any other value, incl. old or mistyped tokens), none. Never the raw URL value. utm_content and utm_term are not recorded."
         }
       ]
     },
