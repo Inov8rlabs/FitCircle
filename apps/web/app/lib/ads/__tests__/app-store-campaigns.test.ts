@@ -421,6 +421,225 @@ describe('sync (stub client)', () => {
   });
 });
 
+describe('retry after a run outlives its caller or is stopped mid-publish (manual import past the proxy timeout)', () => {
+  // i-1 (processed Dec 16) covers Dec 14 + 15; i-2 (processed Dec 17) revises Dec 14 and adds Dec 16.
+  const texts: Record<string, string> = {
+    'i-1': seTsv([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 11), se('2026-12-15', 'Free Trial Starts', 'chatgpt_newyear', 'US', 7)]),
+    'i-2': seTsv([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 12), se('2026-12-16', 'Free Trial Starts', 'chatgpt_newyear', 'US', 5)]),
+  };
+  const downloads: string[] = [];
+  const stub = (ids: string[]) =>
+    ({
+      appId: APP,
+      ongoingRequestId: async () => 'req-1',
+      detailedReportId: async (_r: string, spec: typeof SE) => `rep-${spec.key}`,
+      dailyInstances: async (rep: string) => (rep === 'rep-subscription_event' ? ids.map((id) => inst(id, id === 'i-1' ? '2026-12-16' : '2026-12-17')) : []),
+      instanceTexts: async (id: string) => {
+        downloads.push(id);
+        return [texts[id]];
+      },
+    }) as unknown as AppStoreAnalyticsClient;
+  const at = (min: number) => () => new Date(T0.getTime() + min * MIN);
+  const ny = (d: string) => cell('chatgpt_newyear', d, d);
+  const pointer = (d: string) => db.rows(DAYS_TABLE).find((r) => r.report === 'subscription_event' && r.date === d);
+  beforeEach(() => {
+    downloads.length = 0;
+  });
+
+  it('a run stopped between publish steps keeps its lease (busy) until expiry; the next run resumes from staging without downloading', async () => {
+    await Svc.sync({ client: stub(['i-1']), today: '2026-12-17', clock: at(0) });
+    // Run A: stages i-2, inserts the fresh Dec 16 pointer, then is stopped before updating Dec 14
+    // (as if the function hit maxDuration): its promise never settles, finally never releases the lease.
+    // (The re-check of i-1 also issues a guarded update first; pause on the update after i-2's insert.)
+    let i2Inserted = false;
+    const stop = pauseAt((t, op) => {
+      if (t === DAYS_TABLE && op === 'upsert') i2Inserted = true;
+      return i2Inserted && t === DAYS_TABLE && op === 'update';
+    });
+    const runA = Svc.sync({ client: stub(['i-1', 'i-2']), today: '2026-12-17', clock: at(1), holder: 'A' });
+    await stop.isPaused;
+    expect(pointer('2026-12-16')!.instance_id).toBe('i-2');
+    expect(pointer('2026-12-14')!.instance_id).toBe('i-1'); // not yet revised: readers still see one complete version
+    expect((await ny('2026-12-14')).reportedSum).toBe(11);
+
+    // A retry while the lease is live (A may still be running) does nothing: no duplicate work.
+    downloads.length = 0;
+    const busy = await Svc.sync({ client: stub(['i-1', 'i-2']), today: '2026-12-17', clock: at(5), holder: 'B' });
+    expect(busy.status).toBe('busy');
+    expect(downloads).toEqual([]);
+    expect((await Svc.importStatus(at(5)())).lock?.held).toBe(true);
+
+    // After the lease expires, run C takes over (higher fence) and finishes i-2 from its staged rows.
+    db.beforeRun = null;
+    const c = await Svc.sync({ client: stub(['i-1', 'i-2']), today: '2026-12-17', clock: at(17), holder: 'C' });
+    expect(c.status).toBe('ok');
+    expect(downloads).toEqual([]); // nothing downloaded again
+    expect(c.reports[0].alreadyPublished).toBe(1); // i-1
+    expect(c.reports[0].resumed.map((r) => [r.instanceId, r.datesPublished])).toEqual([['i-2', ['2026-12-14', '2026-12-16']]]);
+    expect((await ny('2026-12-14')).reportedSum).toBe(12);
+    expect((await ny('2026-12-15')).reportedSum).toBe(7); // only i-1 has Dec 15
+    expect((await ny('2026-12-16')).reportedSum).toBe(5);
+
+    // A, resumed late, changes nothing: C already moved Dec 14 to i-2, so A's guarded update matches no
+    // row (no write, so no FK check); a write it did attempt would fail with 23503 (fencing tests above).
+    const before = JSON.stringify([db.rows(DAYS_TABLE), db.rows(COUNTS_TABLE), db.rows(LOCK_TABLE)]);
+    stop.resume();
+    await runA;
+    expect(JSON.stringify([db.rows(DAYS_TABLE), db.rows(COUNTS_TABLE), db.rows(LOCK_TABLE)])).toBe(before);
+    expect((await ny('2026-12-14')).reportedSum).toBe(12);
+    expect(db.rows(COUNTS_TABLE).filter((r) => r.instance_id === 'i-2')).toHaveLength(2); // staged once, not duplicated
+  });
+
+  it('without the resume, the old behaviour would have skipped i-2 for good (guard: the partial state is real)', async () => {
+    await Svc.sync({ client: stub(['i-1']), today: '2026-12-17', clock: at(0) });
+    db.failWhen = (t, op) => t === DAYS_TABLE && op === 'update';
+    const failed = await Svc.sync({ client: stub(['i-1', 'i-2']), today: '2026-12-17', clock: at(1) });
+    db.failWhen = null;
+    expect(failed.status).toBe('failed');
+    // Partial: one i-2 pointer exists, Dec 14 still points at i-1.
+    expect(pointer('2026-12-16')!.instance_id).toBe('i-2');
+    expect(pointer('2026-12-14')!.instance_id).toBe('i-1');
+    downloads.length = 0;
+    const retry = await Svc.sync({ client: stub(['i-1', 'i-2']), today: '2026-12-17', clock: at(2) });
+    expect(retry.status).toBe('ok');
+    expect(downloads).toEqual([]);
+    expect(retry.reports[0].resumed).toHaveLength(1);
+    expect(pointer('2026-12-14')!.instance_id).toBe('i-2');
+  });
+
+  it('a complete earlier import is re-checked without downloads or writes (repeat clicks are no-ops)', async () => {
+    await Svc.sync({ client: stub(['i-1', 'i-2']), today: '2026-12-17', clock: at(0) });
+    // Each run's takeover raises the fence, which ON UPDATE CASCADE copies onto every pointer: by design.
+    const state = () => JSON.stringify([db.rows(DAYS_TABLE).map(({ fence: _f, ...r }) => r), db.rows(COUNTS_TABLE)]);
+    const snapshot = state();
+    downloads.length = 0;
+    for (const m of [1, 2]) {
+      const again = await Svc.sync({ client: stub(['i-1', 'i-2']), today: '2026-12-17', clock: at(m) });
+      expect(again.status).toBe('ok');
+      expect(again.reports[0]).toMatchObject({ alreadyPublished: 2, imported: [], resumed: [] });
+    }
+    expect(downloads).toEqual([]);
+    // Apart from the cascaded fence, counts and pointers are byte-identical.
+    expect(state()).toBe(snapshot);
+  });
+
+  it('two overlapping manual imports: the second is busy and nothing is counted twice', async () => {
+    const hold = pauseAt((t, op) => t === COUNTS_TABLE && op === 'upsert');
+    const first = Svc.sync({ client: stub(['i-1']), today: '2026-12-17', clock: at(0), holder: 'first' });
+    await hold.isPaused;
+    const second = await Svc.sync({ client: stub(['i-1']), today: '2026-12-17', clock: at(1), holder: 'second' });
+    expect(second.status).toBe('busy');
+    hold.resume();
+    expect((await first).status).toBe('ok');
+    expect((await ny('2026-12-14')).reportedSum).toBe(11);
+    expect(db.rows(COUNTS_TABLE).filter((r) => r.instance_id === 'i-1')).toHaveLength(2);
+    expect((await Svc.importStatus(at(2)())).lock?.held).toBe(false); // released at the end
+  });
+});
+
+describe('admin actions: availability (Apple GETs only) and importStatus (database only)', () => {
+  const calls: string[] = [];
+  const stub = (opts: { found?: boolean; fail?: 'request' | 'instances' } = {}) =>
+    ({
+      appId: APP,
+      ongoingRequestId: async () => {
+        calls.push('ongoingRequestId');
+        if (opts.fail === 'request') throw new AscAnalyticsError('no_ongoing_request', 'No active ONGOING request');
+        return 'req-1';
+      },
+      detailedReportId: async (_r: string, spec: typeof SE) => {
+        calls.push(`detailedReportId:${spec.key}`);
+        if (opts.found === false) throw new AscAnalyticsError('report_not_found', 'not listed yet');
+        return `rep-${spec.key}`;
+      },
+      dailyInstances: async (rep: string) => {
+        calls.push(`dailyInstances:${rep}`);
+        if (opts.fail === 'instances') throw new AscAnalyticsError('http', 'HTTP 500');
+        return rep === 'rep-subscription_event' ? [inst('i-2', '2026-12-17'), inst('i-1', '2026-12-16')] : [];
+      },
+      instanceTexts: async () => {
+        calls.push('instanceTexts');
+        throw new Error('availability must not download segments');
+      },
+    }) as unknown as AppStoreAnalyticsClient;
+  beforeEach(() => {
+    calls.length = 0;
+  });
+  const writes = () => db.rows(DAYS_TABLE).length + db.rows(COUNTS_TABLE).length + db.rows(LOCK_TABLE).length;
+
+  it('lists instances oldest first with published flags; downloads nothing, writes nothing, takes no lock', async () => {
+    const f = await lock('importer');
+    await Svc.write(SE, inst('i-1', '2026-12-16'), parsed([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 11)]), f);
+    await Svc.releaseLock('importer', f);
+    const before = JSON.stringify([db.rows(DAYS_TABLE), db.rows(COUNTS_TABLE), db.rows(LOCK_TABLE)]);
+    const a = await Svc.availability({ client: stub(), today: '2026-12-17' });
+    expect(a.status).toBe('ok');
+    expect(a.since).toBe('2026-12-07');
+    const se1 = a.reports.find((r) => r.report === 'subscription_event')!;
+    expect(se1).toMatchObject({ found: true, error: null, reportName: detailedReportName(SE) });
+    expect(se1.instances).toEqual([
+      { processingDate: '2026-12-16', published: true },
+      { processingDate: '2026-12-17', published: false },
+    ]);
+    expect(a.reports.find((r) => r.report === 'app_download')).toMatchObject({ found: true, instances: [] });
+    expect(calls).not.toContain('instanceTexts');
+    expect(JSON.stringify([db.rows(DAYS_TABLE), db.rows(COUNTS_TABLE), db.rows(LOCK_TABLE)])).toBe(before);
+  });
+
+  it('a Detailed report Apple has not listed yet is found:false, not an error', async () => {
+    const a = await Svc.availability({ client: stub({ found: false }), today: '2026-12-17' });
+    expect(a.status).toBe('ok');
+    expect(a.reports.map((r) => [r.report, r.found, r.instances.length, r.error])).toEqual([
+      ['subscription_event', false, 0, null],
+      ['app_download', false, 0, null],
+    ]);
+    expect(writes()).toBe(0);
+  });
+
+  it('request and listing failures are reported as failed; not_configured without a key (no client built)', async () => {
+    expect(await Svc.availability({ client: stub({ fail: 'request' }), today: '2026-12-17' })).toMatchObject({ status: 'failed', error: expect.stringMatching(/^no_ongoing_request/) });
+    const b = await Svc.availability({ client: stub({ fail: 'instances' }), today: '2026-12-17' });
+    expect(b.status).toBe('failed');
+    expect(b.reports.every((r) => r.error?.startsWith('http'))).toBe(true);
+    vi.unstubAllEnvs();
+    expect(await Svc.availability({ today: '2026-12-17' })).toMatchObject({ status: 'not_configured', reports: [] });
+    expect(writes()).toBe(0);
+  });
+
+  it('importStatus: empty before any import; then newest processingDate, published and conflict days, lease state', async () => {
+    const empty = await Svc.importStatus(T0);
+    expect(empty).toMatchObject({ configured: true, error: null, lock: null });
+    expect(empty.reports.map((r) => [r.report, r.lastProcessingDate, r.datesPublished])).toEqual([
+      ['subscription_event', null, 0],
+      ['app_download', null, 0],
+    ]);
+    const f = await lock('importer');
+    await Svc.write(SE, inst('i-1', '2026-12-16'), v1Lines(), f);
+    const held = await Svc.importStatus(T0);
+    expect(held.lock).toMatchObject({ held: true, fence: f });
+    const se1 = held.reports.find((r) => r.report === 'subscription_event')!;
+    expect(se1.lastProcessingDate).toBe('2026-12-16');
+    expect(se1.datesPublished).toBe(2);
+    expect(se1.conflictDays).toBe(0);
+    expect(se1.lastImportedAt).not.toBeNull();
+    await Svc.releaseLock('importer', f);
+    expect((await Svc.importStatus(T0)).lock?.held).toBe(false);
+    expect(writes()).toBeGreaterThan(0);
+  });
+
+  it('importStatus never throws: a database error comes back as error with empty reports', async () => {
+    db.failing.add(DAYS_TABLE);
+    const r = await Svc.importStatus(T0);
+    expect(r.error).toMatch(/unavailable/);
+    expect(r.reports.every((x) => x.lastProcessingDate === null)).toBe(true);
+  });
+
+  it('importStatus without a key reports configured:false and reads nothing', async () => {
+    vi.unstubAllEnvs();
+    expect(await Svc.importStatus(T0)).toMatchObject({ configured: false, error: null, lock: null });
+  });
+});
+
 function v1Lines() {
   return parsed([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 11), se('2026-12-14', 'Free Trial Starts', 'chatgpt_photofoodlog', 'US', 6), se('2026-12-15', 'Paid Offer Starts', '', 'US', 9)]);
 }
