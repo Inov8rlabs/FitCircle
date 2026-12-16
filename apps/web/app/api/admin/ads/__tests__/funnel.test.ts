@@ -160,7 +160,7 @@ describe('GET /api/admin/ads/funnel', () => {
     expect(res.headers.get('cache-control')).toBe('no-store');
     const data = body.data;
     expect(Object.keys(data).sort()).toEqual(
-      ['channel', 'channels', 'compare', 'cost', 'coreEvents', 'definitions', 'excludedUsers', 'incomplete', 'lastSync', 'lowSample', 'minSignUps', 'notes', 'platform', 'range', 'semantics', 'stages', 'storeTrialStarts'].sort()
+      ['appStoreCampaigns', 'channel', 'channels', 'compare', 'cost', 'coreEvents', 'definitions', 'excludedUsers', 'incomplete', 'lastSync', 'lowSample', 'minSignUps', 'notes', 'platform', 'range', 'semantics', 'stages', 'storeTrialStarts'].sort()
     );
     // All-source, beside the funnel. The fake db has no or() filter, so the load fails here and the
     // field must degrade to unknown (count null, never 0) without failing the response.

@@ -67,21 +67,30 @@ function sourceFiles(dir: string): string[] {
 
 type Query = { file: string; line: number; table: string; select: string | null };
 
-/** `.from('table')` calls (not `storage.from('bucket')`) and the select string that follows. */
+/**
+ * `.from('table')` calls (not `storage.from('bucket')`) and the select string that follows.
+ * `.from(SOME_TABLE)` counts too when the same file declares `const SOME_TABLE = 'table'`
+ * (e.g. the App Store campaign importer); other identifiers are not resolved.
+ */
 function queries(): Query[] {
   const out: Query[] = [];
   for (const file of sourceFiles(APP_DIR)) {
     const src = readFileSync(file, 'utf8');
-    const fromRe = /(?<!storage\s*)(?<!storage\??)\.from\(\s*['"`]([a-z_][a-z0-9_]*)['"`]\s*\)/g;
+    const constants = new Map<string, string>();
+    const constRe = /(?:^|\n)\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*['"`]([a-z_][a-z0-9_]*)['"`]\s*;/g;
+    for (let c = constRe.exec(src); c; c = constRe.exec(src)) constants.set(c[1], c[2]);
+    const fromRe = /(?<!storage\s*)(?<!storage\??)\.from\(\s*(?:['"`]([a-z_][a-z0-9_]*)['"`]|([A-Z][A-Z0-9_]*))\s*\)/g;
     for (let m = fromRe.exec(src); m; m = fromRe.exec(src)) {
       const before = src.slice(Math.max(0, m.index - 40), m.index);
       if (/storage\s*\??\s*$/.test(before) || /\.storage\s*$/.test(before)) continue;
+      const table = m[1] ?? constants.get(m[2]);
+      if (!table) continue;
       const after = src.slice(m.index + m[0].length, m.index + m[0].length + 2000);
       const sel = /^\s*\.select\(\s*(['"`])([\s\S]*?)\1/.exec(after);
       out.push({
         file: relative(APP_DIR, file),
         line: src.slice(0, m.index).split('\n').length,
-        table: m[1],
+        table,
         select: sel && !sel[2].includes('${') ? sel[2] : null,
       });
     }
@@ -128,6 +137,21 @@ describe('DB contract (app queries vs production schema)', () => {
       return !(table in relations) || relations[table].includes(column);
     });
     expect(stale).toEqual([]);
+  });
+
+  it('sees the App Store campaign importer queries (table-name constants) and their selected columns exist', () => {
+    const importer = all.filter((q) => q.file.endsWith('app-store-campaign-service.ts'));
+    expect(new Set(importer.map((q) => q.table))).toEqual(
+      new Set(['app_store_report_days', 'app_store_campaign_daily', 'app_store_import_lock']),
+    );
+    const badColumns = importer.flatMap((q) =>
+      (q.select ?? '')
+        .split(',')
+        .map((c) => c.trim())
+        .filter((c) => c && !(relations[q.table] ?? []).includes(c))
+        .map((c) => `${q.file}:${q.line} ${q.table}.${c}`),
+    );
+    expect(badColumns).toEqual([]);
   });
 
   it('every .from() table exists', () => {

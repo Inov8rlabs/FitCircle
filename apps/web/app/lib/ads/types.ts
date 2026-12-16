@@ -3,6 +3,7 @@
  * the services behind /api/admin/ads/*, and the admin UI (types only — the UI
  * talks to the API, never to Supabase).
  */
+import type { AppStoreCampaignReport } from './app-store-campaigns';
 import type { StoreTrialStarts } from './store-trials';
 import type { TestUserReason } from './test-users';
 
@@ -979,4 +980,9 @@ export interface AdsFunnel {
    * and an observed floor, never a total or an upper bound (store-trials.ts).
    */
   storeTrialStarts: StoreTrialStarts;
+  /**
+   * Apple's aggregate campaign-token counts (app-store-campaigns.ts): a separate source, not part of
+   * the stages, cost or storeTrialStarts, and never merged or deduplicated with them. Null for Android.
+   */
+  appStoreCampaigns: AppStoreCampaignReport | null;
 }

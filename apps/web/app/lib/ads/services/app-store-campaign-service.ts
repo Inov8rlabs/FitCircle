@@ -1,0 +1,374 @@
+/**
+ * Import and read App Store Connect campaign reports (app-store-campaigns.ts; migration 148).
+ * docs/CHATGPT_ADS_IOS_MEASUREMENT.md §10.
+ *
+ * Import (daily cron, read-only against Apple): for each report, the DAILY instances processed in
+ * the last LOOKBACK_DAYS that are not published yet, oldest first. An instance is used whole (every
+ * segment downloaded, checked and parsed) or not at all. For each Date in it, a strictly newer
+ * processingDate replaces the published one (Apple: "Instances from a more recent processingDate
+ * overwrite instances with an earlier processingDate"; never merge a Date across instances).
+ *
+ * Consistency, without stored procedures:
+ * - Stage, then publish. Count rows carry their instance id. Readers count only rows from each
+ *   Date's published instance, and publishing a Date is one row change. So a reader sees one whole
+ *   instance per Date, whatever fails or is interrupted.
+ * - Staging is immutable: INSERT … ON CONFLICT DO NOTHING, then the staged rows are read back and
+ *   must equal the parsed instance exactly before anything is published. A retry with different
+ *   content for the same instance id aborts.
+ * - Nothing is ever deleted. Superseded snapshots stay (a few rows per day), so a reader holding a
+ *   previous pointer always finds its rows, and there is no destructive write to authorize.
+ * - Publish is authorized atomically by the CURRENT lock: each pointer row has a composite foreign
+ *   key (lock_name, fence) → app_store_import_lock(name, fence) ON UPDATE CASCADE, and every takeover
+ *   bumps the lock's fence. PostgreSQL checks the FK inside the publishing statement (with a key-share
+ *   lock on the lock row), so once a takeover has committed, a stale holder's INSERT or UPDATE of any
+ *   Date (even one the new holder never touched) fails with 23503, and a takeover waits for an
+ *   in-flight publish. Freshness: the UPDATE is `WHERE processing_date < P`, so a Date only moves
+ *   forward.
+ * - Two different instances with the SAME processingDate (Apple's docs neither rule this out nor
+ *   order them): if their staged contents differ for a Date, the Date is marked `conflict` and shown
+ *   as unverified, never as either version. Identical contents are a no-op.
+ * - The lease itself (expiry) is only for efficiency: a run that finds it held does nothing ('busy').
+ *
+ * Verified here against an in-memory fake that models these semantics. NOT run against a real
+ * PostgreSQL (no server is available locally): check docs/CHATGPT_ADS_IOS_MEASUREMENT.md §10 before
+ * applying migration 148.
+ *
+ * Nothing here joins these counts to users, sign-ups, RevenueCat or ad spend.
+ */
+import { addDays } from '../dates';
+import {
+  ASC_CAMPAIGN_REPORTS,
+  buildAppStoreCampaignReport,
+  parseCampaignCounts,
+  type AppStoreCampaignReport,
+  type AscCampaignReportKey,
+  type AscCampaignReportSpec,
+  type AscCampaignRow,
+  type AscDayRow,
+  type ParsedCampaignCounts,
+} from '../app-store-campaigns';
+import { AppStoreAnalyticsClient, AscAnalyticsError, ascAnalyticsConfig, type AscInstance } from '../connectors/app-store-analytics';
+import { chunk, db, selectAll } from './db';
+
+export const DAYS_TABLE = 'app_store_report_days';
+export const COUNTS_TABLE = 'app_store_campaign_daily';
+export const LOCK_TABLE = 'app_store_import_lock';
+export const LOCK_NAME = 'campaign_reports';
+/** Longer than the cron function's maxDuration (300 s). Expiry only lets a later run take over. */
+export const LOCK_LEASE_MS = 15 * 60 * 1000;
+export const LOOKBACK_DAYS = 10;
+
+export interface AscImportedInstance {
+  instanceId: string;
+  processingDate: string;
+  datesPublished: string[];
+  datesKeptNewer: string[];
+  /** Dates where another instance with the same processingDate has different content: marked unverified. */
+  datesConflicting: string[];
+  rowsMatched: number;
+}
+export interface AscReportSyncResult {
+  report: AscCampaignReportKey;
+  ok: boolean;
+  instancesSeen: number;
+  alreadyPublished: number;
+  imported: AscImportedInstance[];
+  errors: string[];
+}
+export interface AscSyncResult {
+  status: 'ok' | 'not_configured' | 'failed' | 'busy';
+  error: string | null;
+  reports: AscReportSyncResult[];
+}
+
+export class StagingMismatchError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StagingMismatchError';
+  }
+}
+
+/** Merge the segments of one instance (segments partition an instance, so counts add). */
+export function mergeSegments(parts: ParsedCampaignCounts[]): ParsedCampaignCounts {
+  const dates = new Set<string>();
+  const sums = new Map<string, number>();
+  let rowsRead = 0;
+  let rowsMatched = 0;
+  let rowsOtherApp = 0;
+  for (const p of parts) {
+    p.dates.forEach((d) => dates.add(d));
+    for (const r of p.rows) sums.set(`${r.date}\t${r.campaign}`, (sums.get(`${r.date}\t${r.campaign}`) ?? 0) + r.value);
+    rowsRead += p.rowsRead;
+    rowsMatched += p.rowsMatched;
+    rowsOtherApp += p.rowsOtherApp;
+  }
+  return {
+    dates: [...dates].sort(),
+    rows: [...sums].map(([k, value]) => ({ date: k.split('\t')[0], campaign: k.split('\t')[1], value })),
+    rowsRead,
+    rowsMatched,
+    rowsOtherApp,
+  };
+}
+
+const errText = (e: unknown) => String((e as any)?.message ?? e).slice(0, 300);
+const rowKey = (date: string, campaign: string) => `${date}\t${campaign}`;
+const fkText = (error: { code?: string; message: string }) => (error.code === '23503' ? 'lock no longer held (fence superseded)' : error.message);
+
+export class AppStoreCampaignService {
+  static async sync(opts: { client?: AppStoreAnalyticsClient | null; today: string; holder?: string; clock?: () => Date }): Promise<AscSyncResult> {
+    let client = opts.client ?? null;
+    if (!client) {
+      const cfg = ascAnalyticsConfig();
+      if (!cfg) return { status: 'not_configured', error: 'ASC_ANALYTICS_KEY_ID / ASC_ANALYTICS_PRIVATE_KEY not set', reports: [] };
+      client = new AppStoreAnalyticsClient(cfg);
+    }
+    const holder = opts.holder ?? `run-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const clock = opts.clock ?? (() => new Date());
+    let fence: number | null;
+    try {
+      fence = await this.acquireLock(holder, clock());
+    } catch (e) {
+      return { status: 'failed', error: `lock: ${errText(e)}`, reports: [] };
+    }
+    if (fence === null) return { status: 'busy', error: 'Another import holds the lock', reports: [] };
+    try {
+      let requestId: string;
+      try {
+        requestId = await client.ongoingRequestId();
+      } catch (e) {
+        return { status: 'failed', error: e instanceof AscAnalyticsError ? `${e.code}: ${e.message}` : errText(e), reports: [] };
+      }
+      const since = addDays(opts.today, -LOOKBACK_DAYS);
+      const reports: AscReportSyncResult[] = [];
+      for (const spec of ASC_CAMPAIGN_REPORTS) reports.push(await this.syncReport(client, requestId, spec, since, fence));
+      return { status: reports.every((r) => r.ok) ? 'ok' : 'failed', error: null, reports };
+    } finally {
+      await this.releaseLock(holder, fence).catch((e) => console.warn('[ads/app-store-campaigns] lock release failed:', errText(e)));
+    }
+  }
+
+  /**
+   * Take the lease and a fencing token. First ever: INSERT fence 1 (fails on conflict). Otherwise:
+   * compare-and-swap an expired lease, `UPDATE … SET fence = old + 1 WHERE fence = old AND
+   * expires_at < now` (one statement; one winner per old fence). The FK cascade moves every pointer
+   * to the new fence in the same statement, which is what makes older fences unauthorized.
+   * Returns the fence, or null when the lease is held.
+   */
+  static async acquireLock(holder: string, now: Date = new Date()): Promise<number | null> {
+    const expires = new Date(now.getTime() + LOCK_LEASE_MS).toISOString();
+    const { error } = await db().from(LOCK_TABLE).insert({ name: LOCK_NAME, holder, expires_at: expires, fence: 1 });
+    if (!error) return 1;
+    if (error.code !== '23505') throw new Error(error.message);
+    const { data: cur, error: readErr } = await db().from(LOCK_TABLE).select('fence, expires_at').eq('name', LOCK_NAME).maybeSingle();
+    if (readErr) throw new Error(readErr.message);
+    if (!cur || !(Date.parse(cur.expires_at) < now.getTime())) return null;
+    const fence = Number(cur.fence) + 1;
+    const { data, error: upErr } = await db()
+      .from(LOCK_TABLE)
+      .update({ holder, expires_at: expires, fence })
+      .eq('name', LOCK_NAME)
+      .eq('fence', cur.fence)
+      .lt('expires_at', now.toISOString())
+      .select('fence');
+    if (upErr) throw new Error(upErr.message);
+    return (data ?? []).length === 1 ? fence : null;
+  }
+
+  /** Release: expire the caller's own lease now (holder and fence must match). The fence stays. */
+  static async releaseLock(holder: string, fence: number): Promise<void> {
+    const { error } = await db().from(LOCK_TABLE).update({ expires_at: new Date(0).toISOString() }).eq('name', LOCK_NAME).eq('holder', holder).eq('fence', fence);
+    if (error) throw new Error(error.message);
+  }
+
+  private static async syncReport(client: AppStoreAnalyticsClient, requestId: string, spec: AscCampaignReportSpec, since: string, fence: number): Promise<AscReportSyncResult> {
+    const out: AscReportSyncResult = { report: spec.key, ok: true, instancesSeen: 0, alreadyPublished: 0, imported: [], errors: [] };
+    let instances: AscInstance[];
+    let done: Set<string>;
+    try {
+      const reportId = await client.detailedReportId(requestId, spec);
+      instances = await client.dailyInstances(reportId, since);
+      // Published instances are done. One staged but never published is imported again.
+      const seen = await selectAll<{ instance_id: string; date: string }>(() =>
+        db().from(DAYS_TABLE).select('instance_id, date').eq('report', spec.key).gte('processing_date', since).order('date', { ascending: true })
+      );
+      done = new Set(seen.map((r) => r.instance_id));
+    } catch (e) {
+      return { ...out, ok: false, errors: [e instanceof AscAnalyticsError ? `${e.code}: ${e.message}` : errText(e)] };
+    }
+    out.instancesSeen = instances.length;
+    for (const inst of instances) {
+      if (done.has(inst.id)) {
+        out.alreadyPublished++;
+        continue;
+      }
+      try {
+        const texts = await client.instanceTexts(inst.id);
+        const parsed = mergeSegments(texts.map((t) => parseCampaignCounts(spec, t, client.appId)));
+        out.imported.push(await this.write(spec, inst, parsed, fence));
+      } catch (e) {
+        out.ok = false;
+        out.errors.push(`${inst.processingDate}: ${e instanceof AscAnalyticsError ? `${e.code}: ${e.message}` : errText(e)}`);
+      }
+    }
+    return out;
+  }
+
+  /** Stage (immutable, verified), then publish under the current lock. A failure leaves the previous snapshot. */
+  static async write(spec: AscCampaignReportSpec, inst: AscInstance, parsed: ParsedCampaignCounts, fence: number): Promise<AscImportedInstance> {
+    const result: AscImportedInstance = { instanceId: inst.id, processingDate: inst.processingDate, datesPublished: [], datesKeptNewer: [], datesConflicting: [], rowsMatched: parsed.rowsMatched };
+    if (parsed.dates.length === 0) return result;
+    await this.stage(spec, inst, parsed);
+    Object.assign(result, await this.publish(spec, inst, parsed.dates, fence));
+    return result;
+  }
+
+  /**
+   * Stage: INSERT … ON CONFLICT DO NOTHING (never overwrites a staged row), then read the instance's
+   * rows back and require exactly the parsed set. Retries are idempotent; different content for the
+   * same instance id throws StagingMismatchError and nothing is published.
+   */
+  static async stage(spec: AscCampaignReportSpec, inst: AscInstance, parsed: ParsedCampaignCounts): Promise<void> {
+    const now = new Date().toISOString();
+    for (const part of chunk(parsed.rows, 500)) {
+      const { error } = await db()
+        .from(COUNTS_TABLE)
+        .upsert(
+          part.map((r) => ({ report: spec.key, metric: spec.metric, date: r.date, campaign: r.campaign, instance_id: inst.id, value: r.value, processing_date: inst.processingDate, synced_at: now })),
+          { onConflict: 'report,metric,date,campaign,instance_id', ignoreDuplicates: true }
+        );
+      if (error) throw new Error(`stage: ${error.message}`);
+    }
+    const staged = await this.stagedRows(spec, inst.id, parsed.dates);
+    const want = new Map(parsed.rows.map((r) => [rowKey(r.date, r.campaign), r.value]));
+    const got = new Map(staged.map((r) => [rowKey(r.date, r.campaign), r.value]));
+    const same = want.size === got.size && [...want].every(([k, v]) => got.get(k) === v);
+    if (!same) throw new StagingMismatchError(`stage: instance ${inst.processingDate} differs from the rows already staged for it; not publishing`);
+  }
+
+  private static async stagedRows(spec: AscCampaignReportSpec, instanceId: string, dates: string[]): Promise<Array<{ date: string; campaign: string; value: number }>> {
+    const { data, error } = await db().from(COUNTS_TABLE).select('date, campaign, value').eq('report', spec.key).eq('metric', spec.metric).eq('instance_id', instanceId).in('date', dates);
+    if (error) throw new Error(`stage: ${error.message}`);
+    return (data ?? []) as Array<{ date: string; campaign: string; value: number }>;
+  }
+
+  /**
+   * Publish under the current lock (FK on (lock_name, fence)) with a freshness guard:
+   * - Dates with no pointer: one INSERT … ON CONFLICT DO NOTHING (a Date another run inserted
+   *   meanwhile is skipped here and decided by the guarded UPDATE).
+   * - Every Date: one UPDATE … WHERE processing_date < P (only older pointers move).
+   * - Dates whose pointer has the same processingDate but another instance: compare staged contents;
+   *   different → one UPDATE … SET conflict = true (also FK-checked).
+   * Every write here is a single statement whose FK check runs against the current lock row.
+   * Returns where this instance is published (re-read, so a retry counts as published).
+   */
+  static async publish(
+    spec: AscCampaignReportSpec,
+    inst: AscInstance,
+    dates: string[],
+    fence: number
+  ): Promise<{ datesPublished: string[]; datesKeptNewer: string[]; datesConflicting: string[] }> {
+    const now = new Date().toISOString();
+    const pointer = (date: string) => ({ report: spec.key, date, processing_date: inst.processingDate, instance_id: inst.id, imported_at: now, lock_name: LOCK_NAME, fence, conflict: false });
+    const readPointers = async () => {
+      const { data, error } = await db().from(DAYS_TABLE).select('date, instance_id, processing_date, conflict').eq('report', spec.key).in('date', dates);
+      if (error) throw new Error(`publish: ${error.message}`);
+      return new Map(((data ?? []) as Array<{ date: string; instance_id: string; processing_date: string; conflict: boolean }>).map((r) => [r.date, r]));
+    };
+    const before = await readPointers();
+    const fresh = dates.filter((d) => !before.has(d));
+    if (fresh.length) {
+      const { error } = await db().from(DAYS_TABLE).upsert(fresh.map(pointer), { onConflict: 'report,date', ignoreDuplicates: true });
+      if (error) throw new Error(`publish: ${fkText(error)}`);
+    }
+    {
+      const { error } = await db()
+        .from(DAYS_TABLE)
+        .update({ processing_date: inst.processingDate, instance_id: inst.id, imported_at: now, lock_name: LOCK_NAME, fence, conflict: false })
+        .eq('report', spec.key)
+        .in('date', dates)
+        .lt('processing_date', inst.processingDate);
+      if (error) throw new Error(`publish: ${fkText(error)}`);
+    }
+
+    // Same processingDate, different instance: unverifiable unless the contents are identical.
+    const after = await readPointers();
+    const ties = dates.filter((d) => {
+      const p = after.get(d);
+      return p && p.processing_date === inst.processingDate && p.instance_id !== inst.id && !p.conflict;
+    });
+    for (const d of ties) {
+      const other = after.get(d)!.instance_id;
+      const [mine, theirs] = await Promise.all([this.stagedRows(spec, inst.id, [d]), this.stagedRows(spec, other, [d])]);
+      const a = new Map(mine.map((r) => [r.campaign, r.value]));
+      const b = new Map(theirs.map((r) => [r.campaign, r.value]));
+      if (a.size === b.size && [...a].every(([k, v]) => b.get(k) === v)) continue;
+      const { error } = await db()
+        .from(DAYS_TABLE)
+        .update({ conflict: true, lock_name: LOCK_NAME, fence })
+        .eq('report', spec.key)
+        .eq('date', d)
+        .eq('processing_date', inst.processingDate)
+        .eq('instance_id', other);
+      if (error) throw new Error(`publish: ${fkText(error)}`);
+    }
+    const final = await readPointers();
+    const isMine = (d: string) => final.get(d)?.instance_id === inst.id && final.get(d)?.conflict !== true;
+    const isConflict = (d: string) => final.get(d)?.conflict === true;
+    return {
+      datesPublished: dates.filter(isMine),
+      datesKeptNewer: dates.filter((d) => !isMine(d) && !isConflict(d)),
+      datesConflicting: dates.filter(isConflict),
+    };
+  }
+
+  /** Read side for the funnel. Never throws: a failed load is status 'load_failed' (unknown), never zeros. */
+  static async report(range: { start: string; end: string }): Promise<AppStoreCampaignReport> {
+    // Disabled until the Sales and Reports key is set: no database read (migration 148 may not exist yet).
+    if (ascAnalyticsConfig() === null) {
+      return buildAppStoreCampaignReport({
+        start: range.start,
+        end: range.end,
+        status: 'not_configured',
+        statusReason: 'Not enabled: needs migration 148, a Sales and Reports key (ASC_ANALYTICS_*) and an ONGOING report request created once with an Admin key.',
+        days: [],
+        rows: [],
+        lastProcessingDate: {},
+      });
+    }
+    try {
+      const days = await selectAll<AscDayRow>(() =>
+        db().from(DAYS_TABLE).select('report, date, processing_date, instance_id, conflict').gte('date', range.start).lte('date', range.end).order('report').order('date')
+      );
+      // Rows are read after the pointers. Snapshots are never deleted, so every pointer read above
+      // still finds all of its rows here, even if a publish happened in between.
+      const rows = await selectAll<AscCampaignRow>(() =>
+        db()
+          .from(COUNTS_TABLE)
+          .select('report, metric, date, campaign, value, instance_id')
+          .gte('date', range.start)
+          .lte('date', range.end)
+          .order('report')
+          .order('metric')
+          .order('date')
+          .order('campaign')
+          .order('instance_id')
+      );
+      const last = await Promise.all(
+        ASC_CAMPAIGN_REPORTS.map(async (spec) => {
+          const { data, error } = await db().from(DAYS_TABLE).select('processing_date').eq('report', spec.key).order('processing_date', { ascending: false }).limit(1);
+          if (error) throw new Error(error.message);
+          return [spec.key, (data?.[0]?.processing_date as string | undefined) ?? null] as const;
+        })
+      );
+      const lastProcessingDate = Object.fromEntries(last) as Record<AscCampaignReportKey, string | null>;
+      const anyImport = last.some(([, d]) => d !== null);
+      const status = anyImport ? 'ok' : 'not_imported';
+      const statusReason = status === 'not_imported' ? 'No report instance imported yet (Apple delivers the first reports 1–2 days after the request).' : null;
+      return buildAppStoreCampaignReport({ start: range.start, end: range.end, status, statusReason, days, rows, lastProcessingDate });
+    } catch (e) {
+      console.warn('[ads/app-store-campaigns] load failed:', errText(e));
+      return buildAppStoreCampaignReport({ start: range.start, end: range.end, status: 'load_failed', statusReason: 'Could not load the stored App Store campaign reports.', days: [], rows: [], lastProcessingDate: {} });
+    }
+  }
+}

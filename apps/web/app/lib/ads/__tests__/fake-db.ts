@@ -16,16 +16,35 @@ const PK: Record<string, string[]> = {
   profiles: ['id'],
   subscription_events: ['id'],
   ad_revenue_daily: ['source', 'date', 'ad_unit_id', 'country'],
+  app_store_report_days: ['report', 'date'],
+  app_store_campaign_daily: ['report', 'metric', 'date', 'campaign', 'instance_id'],
+  app_store_import_lock: ['name'],
 };
 
 /** Column defaults the real tables have (releases: jsonb/array defaults). */
 const DEFAULTS: Record<string, () => Row> = {
   releases: () => ({ commits: [], migrations: [], links: {} }),
+  app_store_report_days: () => ({ conflict: false, lock_name: 'campaign_reports' }),
 };
+
+/**
+ * Composite foreign keys, modelled like PostgreSQL: checked on INSERT, and on UPDATE only when the
+ * key columns change (RI skips an unchanged key); the parent key change cascades (ON UPDATE CASCADE).
+ */
+const FOREIGN_KEYS: Array<{ table: string; cols: string[]; ref: string; refCols: string[] }> = [
+  { table: 'app_store_report_days', cols: ['lock_name', 'fence'], ref: 'app_store_import_lock', refCols: ['name', 'fence'] },
+];
 
 export class AdsFakeDb {
   tables: Record<string, Row[]> = {};
   failing = new Set<string>();
+  /** Fail one kind of statement only (e.g. the publish upsert), to test partial failures. */
+  failWhen: ((table: string, op: 'select' | 'insert' | 'update' | 'upsert' | 'delete') => boolean) | null = null;
+  /**
+   * Awaited before a statement runs (then() only): lets a test pause one caller between two of its
+   * statements and run another caller in between (interleaving).
+   */
+  beforeRun: ((table: string, op: 'select' | 'insert' | 'update' | 'upsert' | 'delete') => Promise<void> | void) | null = null;
   /**
    * Columns a table does not have yet (a migration not applied): selecting one fails like Postgres
    * ("column t.c does not exist"), writing one fails like PostgREST ("Could not find the 'c' column").
@@ -64,6 +83,7 @@ class FakeQuery implements PromiseLike<any> {
   private lim: number | null = null;
   private rng: [number, number] | null = null;
   private conflict: string[] | null = null;
+  private ignoreDuplicates = false;
 
   constructor(
     private db: AdsFakeDb,
@@ -91,7 +111,8 @@ class FakeQuery implements PromiseLike<any> {
     this.op = 'delete';
     return this;
   }
-  upsert(rows: Row | Row[], opts?: { onConflict?: string }) {
+  upsert(rows: Row | Row[], opts?: { onConflict?: string; ignoreDuplicates?: boolean }) {
+    this.ignoreDuplicates = opts?.ignoreDuplicates === true;
     this.op = 'upsert';
     this.payload = rows;
     this.conflict = opts?.onConflict ? opts.onConflict.split(',').map((s) => s.trim()) : (PK[this.table] ?? ['id']);
@@ -141,12 +162,26 @@ class FakeQuery implements PromiseLike<any> {
 
   private matches = (r: Row) => this.filters.every((f) => f(r));
 
+  /** 23503 if any candidate row of this table references a parent key that does not exist. */
+  private fkViolation(candidates: Row[]): { data: null; error: { code: string; message: string } } | null {
+    for (const fk of FOREIGN_KEYS.filter((f) => f.table === this.table)) {
+      const parents = this.db.rows(fk.ref);
+      for (const c of candidates) {
+        if (fk.cols.some((col) => c[col] === null || c[col] === undefined)) continue;
+        if (!parents.some((p) => fk.refCols.every((rc, i) => p[rc] === c[fk.cols[i]]))) {
+          return { data: null, error: { code: '23503', message: `insert or update on table "${this.table}" violates foreign key constraint` } };
+        }
+      }
+    }
+    return null;
+  }
+
   private keyOf(r: Row, cols: string[]) {
     return cols.map((c) => String(r[c])).join('|');
   }
 
   private run(): { data: any; error: any } {
-    if (this.db.failing.has(this.table)) return { data: null, error: { message: `${this.table} unavailable` } };
+    if (this.db.failing.has(this.table) || this.db.failWhen?.(this.table, this.op)) return { data: null, error: { message: `${this.table} unavailable` } };
     const missing = this.db.missingColumns[this.table];
     if (missing?.size) {
       if (this.op === 'select' && this.selected) {
@@ -165,18 +200,26 @@ class FakeQuery implements PromiseLike<any> {
       const list = (Array.isArray(this.payload) ? this.payload : [this.payload]) as Row[];
       const pk = PK[this.table] ?? ['id'];
       const out: Row[] = [];
+      // One statement: validate every row first, then apply all or nothing (like PostgreSQL).
       for (const r of list) {
         const row = { ...(DEFAULTS[this.table]?.() ?? {}), ...(pk.includes('id') ? { id: r.id ?? this.db.nextId() } : {}), created_at: r.created_at ?? now, ...r };
-        if (rows.some((x) => this.keyOf(x, pk) === this.keyOf(row, pk))) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
-        rows.push(row);
+        if ([...rows, ...out].some((x) => this.keyOf(x, pk) === this.keyOf(row, pk))) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
         out.push(row);
       }
+      const fk = this.fkViolation(out);
+      if (fk) return fk;
+      rows.push(...out);
       return { data: this.returning ? out : null, error: null };
     }
     if (this.op === 'upsert') {
       const list = (Array.isArray(this.payload) ? this.payload : [this.payload]) as Row[];
+      // FK is checked only for rows actually written (a DO NOTHING skip writes nothing).
+      const written = list.filter((r) => !(this.ignoreDuplicates && rows.some((x) => this.keyOf(x, this.conflict!) === this.keyOf(r, this.conflict!))));
+      const fk = this.fkViolation(written.map((r) => ({ ...(DEFAULTS[this.table]?.() ?? {}), ...r })));
+      if (fk) return fk;
       for (const r of list) {
         const hit = rows.find((x) => this.keyOf(x, this.conflict!) === this.keyOf(r, this.conflict!));
+        if (hit && this.ignoreDuplicates) continue; // ON CONFLICT DO NOTHING
         if (hit) Object.assign(hit, r);
         else rows.push({ ...(DEFAULTS[this.table]?.() ?? {}), id: this.db.nextId(), ...r });
       }
@@ -189,6 +232,22 @@ class FakeQuery implements PromiseLike<any> {
     }
     if (this.op === 'update') {
       const hit = rows.filter(this.matches);
+      // FK check only for rows whose key columns change (PostgreSQL skips an unchanged key).
+      for (const fk of FOREIGN_KEYS.filter((f) => f.table === this.table)) {
+        const changed = hit.map((r) => ({ ...r, ...(this.payload as Row) })).filter((n, i) => fk.cols.some((c) => n[c] !== hit[i][c]));
+        const bad = this.fkViolation(changed);
+        if (bad) return bad;
+      }
+      // ON UPDATE CASCADE from a parent key change.
+      for (const fk of FOREIGN_KEYS.filter((f) => f.ref === this.table)) {
+        for (const parent of hit) {
+          const next = { ...parent, ...(this.payload as Row) };
+          if (!fk.refCols.some((c) => next[c] !== parent[c])) continue;
+          for (const child of this.db.rows(fk.table)) {
+            if (fk.cols.every((c, i) => child[c] === parent[fk.refCols[i]])) fk.cols.forEach((c, i) => (child[c] = next[fk.refCols[i]]));
+          }
+        }
+      }
       for (const r of hit) Object.assign(r, this.payload);
       return { data: this.returning ? hit : null, error: null };
     }
@@ -229,7 +288,8 @@ class FakeQuery implements PromiseLike<any> {
   }
 
   then<A = any, B = never>(ok?: ((v: any) => A | PromiseLike<A>) | null, ko?: ((e: any) => B | PromiseLike<B>) | null): Promise<A | B> {
-    return Promise.resolve(this.run()).then(ok, ko);
+    const hook = this.db.beforeRun;
+    return (hook ? Promise.resolve(hook(this.table, this.op)).then(() => this.run()) : Promise.resolve(this.run())).then(ok, ko);
   }
 }
 

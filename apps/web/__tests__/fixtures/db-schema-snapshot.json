@@ -34,6 +34,15 @@
     },
     {
       "columns": [
+        "lock_name",
+        "fence"
+      ],
+      "name": "app_store_report_days_lock_name_fence_fkey",
+      "ref": "app_store_import_lock",
+      "table": "app_store_report_days"
+    },
+    {
+      "columns": [
         "user_id"
       ],
       "name": "apple_auth_tokens_user_id_fkey",
@@ -2052,6 +2061,32 @@
       "timezone",
       "app_version",
       "source"
+    ],
+    "app_store_campaign_daily": [
+      "report",
+      "metric",
+      "date",
+      "campaign",
+      "instance_id",
+      "value",
+      "processing_date",
+      "synced_at"
+    ],
+    "app_store_import_lock": [
+      "name",
+      "holder",
+      "expires_at",
+      "fence"
+    ],
+    "app_store_report_days": [
+      "report",
+      "date",
+      "processing_date",
+      "instance_id",
+      "imported_at",
+      "conflict",
+      "lock_name",
+      "fence"
     ],
     "apple_auth_tokens": [
       "user_id",

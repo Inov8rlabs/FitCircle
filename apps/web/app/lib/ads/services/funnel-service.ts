@@ -11,6 +11,7 @@ import { completedOnly, withWorkoutSessionColumns } from '@/lib/workouts/session
 import { CHANNEL_FUNNEL_DEFINITIONS } from '../definitions';
 import { buildChannelFunnel, type LoadedCoreEventKey } from '../funnel';
 import { ACTIVATION_DAYS, type CohortUser } from '../metrics';
+import { AppStoreCampaignService } from './app-store-campaign-service';
 import { buildStoreTrialStarts, storeTrialQueryWindow, type StoreTrialEventRow, type StoreTrialStarts } from '../store-trials';
 import { ADS_FUNNEL_CHANNELS, ADS_FUNNEL_PLATFORMS, type AdChannel, type AdsFunnel, type AdsFunnelChannel, type AdsFunnelPlatform } from '../types';
 import { type ViralityOutcome, viralityOutcomes } from '../virality';
@@ -150,12 +151,14 @@ export class AdsFunnelService {
   }
 
   static async report(range: RangeQuery, channel: AdsFunnelChannel, platform: AdsFunnelPlatform): Promise<AdsFunnel> {
-    const [metricRows, entities, cohortResult, status, storeTrialStarts] = await Promise.all([
+    const [metricRows, entities, cohortResult, status, storeTrialStarts, appStoreCampaigns] = await Promise.all([
       AdsReportService.loadMetrics(range.start, range.end),
       AdsReportService.loadEntities(),
       AdsReportService.reportCohort(range),
       AdsSyncService.status(),
       this.storeTrialStarts(range, platform),
+      // iOS-only source; its own block (never merged into the stages or the RevenueCat panel).
+      platform === 'android' ? Promise.resolve(null) : AppStoreCampaignService.report({ start: range.start, end: range.end }),
     ]);
     const { cohort, excluded } = cohortResult;
     const coreEventUsers = await this.coreEventUsers(cohort, range.includeTest === true);
@@ -170,6 +173,7 @@ export class AdsFunnelService {
       lastSync: status,
       definitions: CHANNEL_FUNNEL_DEFINITIONS,
       storeTrialStarts,
+      appStoreCampaigns,
     };
   }
 }
