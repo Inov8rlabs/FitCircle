@@ -5,7 +5,7 @@
  *
  * Path (Apple docs): /v1/apps/{id}/analyticsReportRequests (filter[accessType]=ONGOING)
  *   → /v1/analyticsReportRequests/{id}/reports (filter[name]) → /v1/analyticsReports/{id}/instances
- *   (filter[granularity]=DAILY) → /v1/analyticsReportInstances/{id}/segments → segment url (gzip TSV).
+ *   (filter[granularity]=DAILY or WEEKLY) → /v1/analyticsReportInstances/{id}/segments → segment url (gzip TSV).
  *
  * Key: a dedicated "Sales and Reports" key (Apple: Admin, Sales and Reports or Finance can read
  * reports; the existing App Manager key cannot):
@@ -18,7 +18,7 @@ import { gunzipSync } from 'node:zlib';
 
 import { ASC_BASE, ascToken, DEFAULT_ASC_APP_ID, type AscConfig } from '@/lib/campaigns/app-store';
 
-import { detailedReportName, type AscCampaignReportSpec } from '../app-store-campaigns';
+import { detailedReportName, type AscCampaignReportSpec, type AscGranularity } from '../app-store-campaigns';
 
 export interface AscAnalyticsConfig extends AscConfig {
   requestId: string | null;
@@ -47,6 +47,8 @@ export class AscAnalyticsError extends Error {
 export interface AscInstance {
   id: string;
   processingDate: string;
+  /** DAILY, or WEEKLY (Monday to Sunday; its Date column is the Monday). */
+  granularity: AscGranularity;
 }
 
 type Json = Record<string, any>;
@@ -120,15 +122,15 @@ export class AppStoreAnalyticsClient {
     return exact[0].id as string;
   }
 
-  /** DAILY instances processed on or after `since`, oldest first. */
-  async dailyInstances(reportId: string, since: string): Promise<AscInstance[]> {
+  /** Instances of one granularity processed on or after `since`, oldest first. Others are dropped. */
+  async instances(reportId: string, since: string, granularity: AscGranularity): Promise<AscInstance[]> {
     const list = await this.all(
-      `/v1/analyticsReports/${encodeURIComponent(reportId)}/instances?filter[granularity]=DAILY&fields[analyticsReportInstances]=granularity,processingDate&limit=200`
+      `/v1/analyticsReports/${encodeURIComponent(reportId)}/instances?filter[granularity]=${granularity}&fields[analyticsReportInstances]=granularity,processingDate&limit=200`
     );
     return list
       .map((i) => ({ id: String(i.id), processingDate: String(i.attributes?.processingDate ?? ''), granularity: i.attributes?.granularity }))
-      .filter((i) => i.granularity === 'DAILY' && /^\d{4}-\d{2}-\d{2}$/.test(i.processingDate) && i.processingDate >= since)
-      .map(({ id, processingDate }) => ({ id, processingDate }))
+      .filter((i) => i.granularity === granularity && /^\d{4}-\d{2}-\d{2}$/.test(i.processingDate) && i.processingDate >= since)
+      .map(({ id, processingDate }) => ({ id, processingDate, granularity }))
       .sort((a, b) => a.processingDate.localeCompare(b.processingDate) || a.id.localeCompare(b.id));
   }
 

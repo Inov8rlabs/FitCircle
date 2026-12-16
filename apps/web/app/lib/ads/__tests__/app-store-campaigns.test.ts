@@ -29,7 +29,7 @@ const se = (date: string, sub: string, campaign: string, territory: string, coun
   [date, 'FitCircle', app, sub, 'Offer Starts', 'Web referrer', campaign, territory, 'iPhone', String(counts)].join('\t');
 const seTsv = (lines: string[]) => [SE_HEADER.join('\t'), ...lines].join('\n');
 const parsed = (lines: string[]) => parseCampaignCounts(SE, seTsv(lines), APP);
-const inst = (id: string, processingDate: string) => ({ id, processingDate });
+const inst = (id: string, processingDate: string, granularity: 'DAILY' | 'WEEKLY' = 'DAILY') => ({ id, processingDate, granularity });
 const T0 = new Date('2026-12-16T14:40:00Z');
 const MIN = 60_000;
 
@@ -178,7 +178,7 @@ describe('connector: read-only App Store Connect calls (mocked)', () => {
     return { f, calls };
   }
 
-  it('request → detailed report → DAILY instances (paged) → verified segments; GET only, no auth on segment URLs', async () => {
+  it('request → detailed report → instances of one granularity (paged) → verified segments; GET only, no auth on segment URLs', async () => {
     const a = gz(seTsv([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 6)]));
     const b = gz(seTsv([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'CA', 5)]));
     const { f, calls } = mockFetch([
@@ -205,7 +205,11 @@ describe('connector: read-only App Store Connect calls (mocked)', () => {
     const req = await c.ongoingRequestId();
     const rep = await c.detailedReportId(req, SE);
     expect([req, rep]).toEqual(['req-1', 'rep-det']);
-    expect(await c.dailyInstances(rep, '2026-12-06')).toEqual([inst('i-1', '2026-12-15'), inst('i-2', '2026-12-16')]);
+    expect(await c.instances(rep, '2026-12-06', 'DAILY')).toEqual([inst('i-1', '2026-12-15'), inst('i-2', '2026-12-16')]);
+    // The WEEKLY listing asks Apple for WEEKLY and keeps only WEEKLY instances (never a daily one).
+    expect(await c.instances(rep, '2026-12-06', 'WEEKLY')).toEqual([inst('i-w', '2026-12-14', 'WEEKLY')]);
+    const listings = calls.filter((x) => /analyticsReports\/rep-det\/instances\?filter/.test(x.url)).map((x) => new URL(x.url).searchParams.get('filter[granularity]'));
+    expect(listings).toEqual(['DAILY', 'WEEKLY']);
     const texts = await c.instanceTexts('i-1');
     expect(mergeTotal(texts)).toBe(11);
     expect(calls.every((x) => (x.init?.method ?? 'GET') === 'GET')).toBe(true);
@@ -235,7 +239,7 @@ describe('connector: read-only App Store Connect calls (mocked)', () => {
     const plain = Buffer.from('not gzip');
     expect(await code(segClient(seg('s', plain), plain).instanceTexts('i'))).toBe('segment');
     const foreign = mockFetch([[/./, () => json({ data: [], links: { next: 'https://evil.example/x' } })]]).f;
-    expect(await code(new AppStoreAnalyticsClient(cfg(), foreign).dailyInstances('r', '2026-12-01'))).toBe('http');
+    expect(await code(new AppStoreAnalyticsClient(cfg(), foreign).instances('r', '2026-12-01', 'DAILY'))).toBe('http');
   });
 });
 
@@ -393,7 +397,7 @@ describe('sync (stub client)', () => {
       appId: APP,
       ongoingRequestId: async () => 'req-1',
       detailedReportId: async (_r: string, spec: typeof SE) => `rep-${spec.key}`,
-      dailyInstances: async (rep: string) => (rep === 'rep-subscription_event' ? [inst('i-1', '2026-12-16'), inst('i-2', '2026-12-17')] : []),
+      instances: async (rep: string, _since: string, g: string) => (g === 'DAILY' && rep === 'rep-subscription_event' ? [inst('i-1', '2026-12-16'), inst('i-2', '2026-12-17')] : []),
       instanceTexts: async (id: string) => {
         if (fail.has(id)) throw new AscAnalyticsError('segment', 'Segment MD5 checksum mismatch');
         return [texts[id]];
@@ -433,7 +437,8 @@ describe('retry after a run outlives its caller or is stopped mid-publish (manua
       appId: APP,
       ongoingRequestId: async () => 'req-1',
       detailedReportId: async (_r: string, spec: typeof SE) => `rep-${spec.key}`,
-      dailyInstances: async (rep: string) => (rep === 'rep-subscription_event' ? ids.map((id) => inst(id, id === 'i-1' ? '2026-12-16' : '2026-12-17')) : []),
+      instances: async (rep: string, _since: string, g: string) =>
+        g === 'DAILY' && rep === 'rep-subscription_event' ? ids.map((id) => inst(id, id === 'i-1' ? '2026-12-16' : '2026-12-17')) : [],
       instanceTexts: async (id: string) => {
         downloads.push(id);
         return [texts[id]];
@@ -552,10 +557,10 @@ describe('admin actions: availability (Apple GETs only) and importStatus (databa
         if (opts.found === false) throw new AscAnalyticsError('report_not_found', 'not listed yet');
         return `rep-${spec.key}`;
       },
-      dailyInstances: async (rep: string) => {
-        calls.push(`dailyInstances:${rep}`);
+      instances: async (rep: string, _since: string, g: string) => {
+        calls.push(`instances:${rep}:${g}`);
         if (opts.fail === 'instances') throw new AscAnalyticsError('http', 'HTTP 500');
-        return rep === 'rep-subscription_event' ? [inst('i-2', '2026-12-17'), inst('i-1', '2026-12-16')] : [];
+        return g === 'DAILY' && rep === 'rep-subscription_event' ? [inst('i-2', '2026-12-17'), inst('i-1', '2026-12-16')] : [];
       },
       instanceTexts: async () => {
         calls.push('instanceTexts');
@@ -574,12 +579,19 @@ describe('admin actions: availability (Apple GETs only) and importStatus (databa
     const before = JSON.stringify([db.rows(DAYS_TABLE), db.rows(COUNTS_TABLE), db.rows(LOCK_TABLE)]);
     const a = await Svc.availability({ client: stub(), today: '2026-12-17' });
     expect(a.status).toBe('ok');
-    expect(a.since).toBe('2026-12-07');
+    expect([a.since, a.weeklySince]).toEqual(['2026-12-07', '2026-11-26']);
     const se1 = a.reports.find((r) => r.report === 'subscription_event')!;
     expect(se1).toMatchObject({ found: true, error: null, reportName: detailedReportName(SE) });
     expect(se1.instances).toEqual([
-      { processingDate: '2026-12-16', published: true },
-      { processingDate: '2026-12-17', published: false },
+      { processingDate: '2026-12-16', granularity: 'DAILY', published: true },
+      { processingDate: '2026-12-17', granularity: 'DAILY', published: false },
+    ]);
+    // Both granularities are listed for each report (GETs only).
+    expect(calls.filter((c) => c.startsWith('instances:'))).toEqual([
+      'instances:rep-subscription_event:DAILY',
+      'instances:rep-subscription_event:WEEKLY',
+      'instances:rep-app_download:DAILY',
+      'instances:rep-app_download:WEEKLY',
     ]);
     expect(a.reports.find((r) => r.report === 'app_download')).toMatchObject({ found: true, instances: [] });
     expect(calls).not.toContain('instanceTexts');
@@ -637,6 +649,158 @@ describe('admin actions: availability (Apple GETs only) and importStatus (databa
   it('importStatus without a key reports configured:false and reads nothing', async () => {
     vi.unstubAllEnvs();
     expect(await Svc.importStatus(T0)).toMatchObject({ configured: false, error: null, lock: null });
+  });
+});
+
+describe('weekly reports: a separate aggregate, never mixed with daily', () => {
+  // Weekly instance: Monday–Sunday, Date = the Monday (2026-12-14 is a Monday), published the next Friday.
+  const weekly = (lines: string[]) => parseCampaignCounts(SE, seTsv(lines), APP, 'WEEKLY');
+  const weekCell = async (token: string, start = '2026-12-14', end = '2026-12-16') =>
+    (await Svc.report({ start, end })).metrics.find((m) => m.metric === 'free_trial_starts')!.campaigns.find((c) => c.campaign === token)!;
+
+  it('parse: every Date in a weekly file must be a Monday; daily files are unchanged', () => {
+    expect(weekly([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 40)]).rows).toEqual([{ date: '2026-12-14', campaign: 'chatgpt_newyear', value: 40 }]);
+    expect(() => weekly([se('2026-12-15', 'Free Trial Starts', 'chatgpt_newyear', 'US', 40)])).toThrow(/not a Monday/);
+    expect(() => weekly([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 4), se('2026-12-20', 'Paid Offer Starts', '', 'US', 9)])).toThrow(AscReportFormatError);
+    expect(parsed([se('2026-12-15', 'Free Trial Starts', 'chatgpt_newyear', 'US', 4)]).rows).toHaveLength(1); // daily: any date
+  });
+
+  it('read side: whole weeks overlapping the range, kept apart from the daily value; unknown stays unknown', () => {
+    const days = [
+      { report: 'subscription_event' as const, date: '2026-12-14', processing_date: '2026-12-17', instance_id: 'd-1', conflict: false },
+      { report: 'subscription_event' as const, granularity: 'WEEKLY' as const, date: '2026-12-14', processing_date: '2026-12-25', instance_id: 'w-1', conflict: false },
+      { report: 'subscription_event' as const, granularity: 'WEEKLY' as const, date: '2026-11-30', processing_date: '2026-12-04', instance_id: 'w-0', conflict: true },
+    ];
+    const row = (date: string, campaign: string, value: number, instance_id: string) => ({ report: 'subscription_event' as const, metric: 'free_trial_starts' as const, date, campaign, value, instance_id });
+    const r = buildAppStoreCampaignReport({
+      start: '2026-12-03', // a Thursday: its week starts Monday Nov 30
+      end: '2026-12-16',
+      status: 'ok',
+      days,
+      rows: [row('2026-12-14', 'chatgpt_newyear', 11, 'd-1'), row('2026-12-14', 'chatgpt_newyear', 40, 'w-1'), row('2026-12-14', 'chatgpt_newyear', 99, 'w-unpublished'), row('2026-11-30', 'chatgpt_newyear', 7, 'w-0')],
+      lastProcessingDate: { subscription_event: '2026-12-17' },
+      lastWeeklyProcessingDate: { subscription_event: '2026-12-25' },
+    });
+    const m = r.metrics.find((x) => x.metric === 'free_trial_starts')!;
+    expect(m.weekly.span).toEqual({ start: '2026-11-30', end: '2026-12-20' }); // can extend past the range
+    expect(m.weekly.weeks).toEqual([
+      { start: '2026-11-30', end: '2026-12-06', state: 'conflict' },
+      { start: '2026-12-07', end: '2026-12-13', state: 'not_available' },
+      { start: '2026-12-14', end: '2026-12-20', state: 'imported' },
+    ]);
+    expect([m.weekly.lastProcessingDate, m.weekly.conflictWeeks]).toEqual(['2026-12-25', 1]);
+    const ny = m.campaigns.find((c) => c.campaign === 'chatgpt_newyear')!;
+    expect(ny.reportedSum).toBe(11); // daily: the weekly row on the same Monday is not added
+    expect(ny.weekly).toMatchObject({ reportedSum: 40, weeksReported: 1, weeksNotReported: 0, weeksPending: 2 }); // conflict week = pending, never its 7
+    expect(ny.weekly.label).toMatch(/^≈ 40 visible over 1 week \(Apple weekly aggregate, noised; more may be suppressed; 2 weeks not available\)$/);
+    const photo = m.campaigns.find((c) => c.campaign === 'chatgpt_photofoodlog')!;
+    expect(photo.weekly).toMatchObject({ reportedSum: null, weeksNotReported: 1, weeksPending: 2 });
+    expect(photo.weekly.label).toMatch(/^Not reported \/ unknown; may be suppressed; 2 weeks not available$/);
+    const dl = r.metrics.find((x) => x.metric === 'first_time_downloads')!;
+    expect(dl.weekly.weeks.every((w) => w.state === 'not_available')).toBe(true);
+    expect(dl.campaigns[0].weekly.label).toBe('Not available (no weekly report imported for these weeks yet)');
+    for (const c of [...m.campaigns, ...dl.campaigns]) expect(c.weekly.label).not.toMatch(/fewer than 5|^0\b| 0 visible/);
+    expect(r.caveats.join(' ')).toMatch(/never add them to the daily numbers/);
+  });
+
+  it('import: a weekly pointer for a Monday never replaces the daily one (or the reverse), even with a later processingDate', async () => {
+    const f = await lock('importer');
+    await Svc.write(SE, inst('d-1', '2026-12-16'), v1Lines(), f); // daily 2026-12-14 (11) and 2026-12-15
+    const w = await Svc.write(SE, inst('w-1', '2026-12-25', 'WEEKLY'), weekly([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 40)]), f);
+    expect(w.datesPublished).toEqual(['2026-12-14']);
+    const pointers = db.rows(DAYS_TABLE).map((r) => [r.granularity, r.date, r.instance_id]).sort();
+    expect(pointers).toEqual([
+      ['DAILY', '2026-12-14', 'd-1'],
+      ['DAILY', '2026-12-15', 'd-1'],
+      ['WEEKLY', '2026-12-14', 'w-1'],
+    ]);
+    expect(db.rows(COUNTS_TABLE).filter((r) => r.instance_id === 'w-1').every((r) => r.granularity === 'WEEKLY')).toBe(true);
+    expect(db.rows(COUNTS_TABLE).filter((r) => r.instance_id === 'd-1').every((r) => r.granularity === 'DAILY')).toBe(true);
+    // A later daily revision moves only the daily pointer.
+    await Svc.write(SE, inst('d-2', '2026-12-27'), v2Lines(), f);
+    const c = await weekCell('chatgpt_newyear');
+    expect(c.reportedSum).toBe(12);
+    expect(c.weekly.reportedSum).toBe(40);
+    // A later weekly revision replaces the week whole; the daily value is untouched.
+    await Svc.write(SE, inst('w-2', '2026-12-26', 'WEEKLY'), weekly([se('2026-12-14', 'Free Trial Starts', 'chatgpt_photofoodlog', 'US', 8)]), f);
+    const after = await weekCell('chatgpt_newyear');
+    expect([after.reportedSum, after.weekly.reportedSum, after.weekly.weeksNotReported]).toEqual([12, null, 1]); // missing from the revision: unknown, not 40
+    expect((await weekCell('chatgpt_photofoodlog')).weekly.reportedSum).toBe(8);
+    // An older weekly instance never moves the week back.
+    await Svc.write(SE, inst('w-old', '2026-12-25', 'WEEKLY'), weekly([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 3)]), f);
+    expect(db.rows(DAYS_TABLE).find((r) => r.granularity === 'WEEKLY')!.instance_id).toBe('w-2');
+  });
+
+  it('fencing covers weekly publishes: a paused stale holder cannot publish a week after a takeover', async () => {
+    const fa = await lock('A');
+    await Svc.write(SE, inst('d-1', '2026-12-16'), v1Lines(), fa);
+    const p = pauseAt((t, op) => t === DAYS_TABLE && (op === 'upsert' || op === 'insert'));
+    const stale = Svc.write(SE, inst('w-1', '2026-12-25', 'WEEKLY'), weekly([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 40)]), fa);
+    await p.isPaused;
+    expect(await Svc.acquireLock('B', new Date(T0.getTime() + 16 * MIN))).toBe(2);
+    p.resume();
+    await expect(stale).rejects.toThrow(/lock no longer held/);
+    expect(db.rows(DAYS_TABLE).some((r) => r.granularity === 'WEEKLY')).toBe(false);
+    expect((await weekCell('chatgpt_newyear')).weekly.reportedSum).toBeNull();
+  });
+
+  it('sync: imports daily and weekly per report, with the weekly lookback; a bad weekly file fails alone', async () => {
+    const asked: Array<[string, string, string]> = [];
+    const texts: Record<string, string> = {
+      'd-1': seTsv([se('2026-12-14', 'Free Trial Starts', 'chatgpt_newyear', 'US', 11)]),
+      'w-1': seTsv([se('2026-12-07', 'Free Trial Starts', 'chatgpt_newyear', 'US', 30)]),
+      'w-2': seTsv([se('2026-12-15', 'Free Trial Starts', 'chatgpt_newyear', 'US', 5)]), // not a Monday: rejected
+    };
+    const stub = {
+      appId: APP,
+      ongoingRequestId: async () => 'req-1',
+      detailedReportId: async (_r: string, spec: typeof SE) => `rep-${spec.key}`,
+      instances: async (rep: string, since: string, g: string) => {
+        asked.push([rep, g, since]);
+        if (rep !== 'rep-subscription_event') return [];
+        return g === 'DAILY' ? [inst('d-1', '2026-12-16')] : [inst('w-1', '2026-12-11', 'WEEKLY'), inst('w-2', '2026-12-18', 'WEEKLY')];
+      },
+      instanceTexts: async (id: string) => [texts[id]],
+    } as unknown as AppStoreAnalyticsClient;
+    const r = await Svc.sync({ client: stub, today: '2026-12-18', clock: () => T0 });
+    expect(asked).toEqual([
+      ['rep-subscription_event', 'DAILY', '2026-12-08'],
+      ['rep-subscription_event', 'WEEKLY', '2026-11-27'],
+      ['rep-app_download', 'DAILY', '2026-12-08'],
+      ['rep-app_download', 'WEEKLY', '2026-11-27'],
+    ]);
+    expect(r.reports.map((x) => [x.report, x.granularity, x.ok, x.imported.length])).toEqual([
+      ['subscription_event', 'DAILY', true, 1],
+      ['subscription_event', 'WEEKLY', false, 1],
+      ['app_download', 'DAILY', true, 0],
+      ['app_download', 'WEEKLY', true, 0],
+    ]);
+    expect(r.status).toBe('failed');
+    expect(r.reports[1].errors[0]).toMatch(/^2026-12-18: .*not a Monday/);
+    const c = await weekCell('chatgpt_newyear', '2026-12-07', '2026-12-14');
+    expect([c.reportedSum, c.weekly.reportedSum]).toEqual([11, 30]);
+    // A repeat run re-checks the published weekly instance without downloading it again.
+    const again = await Svc.sync({ client: { ...stub, instanceTexts: async (id: string) => (id === 'w-2' ? [texts[id]] : Promise.reject(new Error(`downloaded ${id} again`))) } as unknown as AppStoreAnalyticsClient, today: '2026-12-18', clock: () => new Date(T0.getTime() + MIN) });
+    expect(again.reports[1]).toMatchObject({ alreadyPublished: 1, imported: [] });
+    expect(again.reports[0]).toMatchObject({ alreadyPublished: 1 });
+  });
+
+  it('report() reads a weekly pointer dated before range.start; weekly-only import is status ok; importStatus counts weeks apart', async () => {
+    const f = await lock('importer');
+    await Svc.write(SE, inst('w-1', '2026-12-11', 'WEEKLY'), weekly([se('2026-12-07', 'Free Trial Starts', 'chatgpt_newyear', 'US', 30)]), f);
+    await Svc.releaseLock('importer', f);
+    const rep = await Svc.report({ start: '2026-12-10', end: '2026-12-12' }); // Thu–Sat of the week of Dec 7
+    expect(rep.status).toBe('ok');
+    const m = rep.metrics.find((x) => x.metric === 'free_trial_starts')!;
+    expect(m.lastProcessingDate).toBeNull();
+    expect(m.weekly.lastProcessingDate).toBe('2026-12-11');
+    const ny = m.campaigns.find((c) => c.campaign === 'chatgpt_newyear')!;
+    expect(ny.daysReported + ny.daysNotReported).toBe(0); // no daily file: every day unknown
+    expect(ny.weekly.reportedSum).toBe(30);
+    const st = await Svc.importStatus(T0);
+    const se1 = st.reports.find((r) => r.report === 'subscription_event')!;
+    expect([se1.lastProcessingDate, se1.datesPublished]).toEqual([null, 0]);
+    expect(se1.weekly).toMatchObject({ lastProcessingDate: '2026-12-11', weeksPublished: 1, conflictWeeks: 0 });
   });
 });
 

@@ -139,7 +139,7 @@ describe('with the key set (service spied, no network)', () => {
   });
 
   it('check calls availability only (never sync); import calls sync once and returns fresh status', async () => {
-    const avail = vi.spyOn(AppStoreCampaignService, 'availability').mockResolvedValue({ status: 'ok', error: null, since: '2026-12-07', reports: [] });
+    const avail = vi.spyOn(AppStoreCampaignService, 'availability').mockResolvedValue({ status: 'ok', error: null, since: '2026-12-07', weeklySince: '2026-11-26', reports: [] });
     const sync = vi.spyOn(AppStoreCampaignService, 'sync').mockResolvedValue({ status: 'ok', error: null, reports: [] });
     const c = await (await post({ action: 'check' })).json();
     expect(c.data.availability.status).toBe('ok');

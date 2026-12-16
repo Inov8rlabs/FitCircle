@@ -27,12 +27,20 @@
  *   token. It is not proof of an ad click.
  * - Dates are Apple's `Event Date` / `Date`. Apple's docs don't state the time zone. They are not
  *   converted to the report time zone.
+ *
+ * Granularity (Apple docs, read 2026-12-16): each instance is DAILY, WEEKLY or MONTHLY. Weekly
+ * (detailed reports only) is published every Friday for the previous Monday–Sunday, is complete when
+ * published, and its Date column is the Monday. Apple applies the same privacy measures to every
+ * granularity, so a weekly row covers more people and is hidden less often. Daily and weekly are
+ * separate aggregates: they are stored and shown apart and never added together. Monthly is not used.
  */
 import { CHATGPT_CAMPAIGNS } from '@/lib/ad-landing/campaigns';
 
 import { addDays, eachDay } from './dates';
 
 export type AscCampaignReportKey = 'subscription_event' | 'app_download';
+export type AscGranularity = 'DAILY' | 'WEEKLY';
+export const ASC_GRANULARITIES: readonly AscGranularity[] = ['DAILY', 'WEEKLY'];
 export type AscCampaignMetric = 'free_trial_starts' | 'first_time_downloads';
 
 export interface AscCampaignReportSpec {
@@ -110,14 +118,22 @@ export interface ParsedCampaignCounts {
 }
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
+/** True when a YYYY-MM-DD date is a Monday (the Date of a weekly instance). */
+export const isMonday = (ymd: string) => new Date(`${ymd}T00:00:00Z`).getUTCDay() === 1;
+/** The Monday that starts the Monday–Sunday week containing `ymd`. */
+export function mondayOf(ymd: string): string {
+  const dow = new Date(`${ymd}T00:00:00Z`).getUTCDay();
+  return addDays(ymd, -((dow + 6) % 7));
+}
 const INT = /^\d+$/;
 const cell = (v: string | undefined) => (v ?? '').replace(/\r$/, '').replace(/^"(.*)"$/, '$1').trim();
 
 /**
  * Parse one report segment (tab-delimited text, header row first). Fails closed: a missing required
- * column, a bad date or a non-integer count throws, and nothing from the file is used.
+ * column, a bad date or a non-integer count throws, and nothing from the file is used. In a WEEKLY
+ * file every Date must be a Monday (Apple: the Date is the first day of the week).
  */
-export function parseCampaignCounts(spec: AscCampaignReportSpec, tsv: string, appId: string): ParsedCampaignCounts {
+export function parseCampaignCounts(spec: AscCampaignReportSpec, tsv: string, appId: string, granularity: AscGranularity = 'DAILY'): ParsedCampaignCounts {
   const lines = tsv.split('\n').filter((l) => l.replace(/\r$/, '').trim() !== '');
   if (lines.length === 0) throw new AscReportFormatError(`${spec.title}: empty file (no header row)`);
   const header = lines[0].split('\t').map((h) => cell(h));
@@ -135,6 +151,9 @@ export function parseCampaignCounts(spec: AscCampaignReportSpec, tsv: string, ap
     const f = lines[n].split('\t');
     const date = cell(f[di]);
     if (!YMD.test(date)) throw new AscReportFormatError(`${spec.title}: row ${n + 1} has an invalid ${spec.dateColumn}`);
+    if (granularity === 'WEEKLY' && !isMonday(date)) {
+      throw new AscReportFormatError(`${spec.title}: weekly file, row ${n + 1} has a ${spec.dateColumn} that is not a Monday; not used`);
+    }
     if (ai >= 0 && cell(f[ai]) !== '' && cell(f[ai]) !== appId) {
       rowsOtherApp++;
       continue;
@@ -169,6 +188,8 @@ export interface AscDayRow {
   instance_id: string;
   /** Two instances with the same processingDate disagree for this Date: unverified, not shown. */
   conflict?: boolean;
+  /** Absent means DAILY (rows from before migration 149). A WEEKLY Date is the week's Monday. */
+  granularity?: AscGranularity;
 }
 /** A staged count row. Readers count it only if its instance is the Date's published one. */
 export interface AscCampaignRow {
@@ -203,6 +224,32 @@ export interface AscCampaignCell {
   preliminary: number;
   /** Plain-language value for display; never "0" for an unreported token. */
   label: string;
+  /** Apple's separate weekly report for the weeks in `AscCampaignMetricBlock.weekly.span`. Never added to the daily value. */
+  weekly: AscWeeklyCell;
+}
+
+/**
+ * One token in Apple's weekly report, over whole Monday–Sunday weeks. Same rules as the daily cell:
+ * reported = a visible row that week; notReported = the week's file was imported but has no visible
+ * row for the token (unknown, never zero); pending = no weekly file imported for the week yet, the
+ * week has not ended, or two files with the same processingDate disagree. Weekly files are complete
+ * when Apple publishes them, so nothing is preliminary.
+ */
+export interface AscWeeklyCell {
+  reportedSum: number | null;
+  weeksReported: number;
+  weeksNotReported: number;
+  weeksPending: number;
+  label: string;
+}
+
+export interface AscWeeklyBlock {
+  /** The whole weeks (Monday to Sunday) that overlap the selected range: can start before it and end after it. */
+  span: { start: string; end: string };
+  weeks: Array<{ start: string; end: string; state: 'imported' | 'not_available' | 'conflict' }>;
+  /** Newest weekly processingDate imported (null: none). */
+  lastProcessingDate: string | null;
+  conflictWeeks: number;
 }
 
 export interface AscCampaignMetricBlock {
@@ -216,6 +263,8 @@ export interface AscCampaignMetricBlock {
   /** Dates in range where Apple instances with the same processingDate disagree (counted as not available). */
   conflictDays: number;
   campaigns: AscCampaignCell[];
+  /** Apple's weekly report (a separate aggregate; see AscWeeklyCell). */
+  weekly: AscWeeklyBlock;
 }
 
 export interface AppStoreCampaignReport {
@@ -238,7 +287,8 @@ export const ASC_CAVEATS: readonly string[] = [
   'Apple adds noise (about ±2 per value) and hides each row (one territory, device, source and so on) from fewer than 5 users or devices. A reported number sums the visible rows only, so it is approximate and more may be suppressed.',
   '"Not reported" is unknown: the token may have suppressed rows, and several can add up to more than 5, or none. It is never zero and has no upper bound.',
   'Apple credits a first-time download to a campaign link used in the previous 24 hours (the most recent link wins). Shared or repeated tagged links carry the same token, so a token is not proof of an ad click.',
-  'Recent days stay preliminary until Apple’s completeness window passes (trials 3 days, downloads 2 days). Weekly and monthly reports are not used.',
+  'Recent days stay preliminary until Apple’s completeness window passes (trials 3 days, downloads 2 days).',
+  'Weekly numbers come from Apple’s separate weekly report (Monday to Sunday, published each Friday, complete when published). Apple hides small rows there too, but each row covers a whole week, so fewer are hidden. They are a different aggregate: never add them to the daily numbers. A week can start before or end after the selected dates. Monthly reports are not used.',
   'Do not compute a cost per trial or ROAS from these numbers: they are noised, thresholded and partial.',
 ];
 
@@ -254,8 +304,13 @@ export function buildAppStoreCampaignReport(input: {
   days: AscDayRow[];
   rows: AscCampaignRow[];
   lastProcessingDate: Partial<Record<AscCampaignReportKey, string | null>>;
+  /** Newest WEEKLY processingDate per report (absent: none imported). */
+  lastWeeklyProcessingDate?: Partial<Record<AscCampaignReportKey, string | null>>;
 }): AppStoreCampaignReport {
   const range = eachDay(input.start, input.end);
+  const weekStarts: string[] = [];
+  for (let m = mondayOf(input.start); m <= input.end; m = addDays(m, 7)) weekStarts.push(m);
+  const span = { start: weekStarts[0], end: addDays(weekStarts[weekStarts.length - 1], 6) };
   const metrics: AscCampaignMetricBlock[] = ASC_CAMPAIGN_REPORTS.map((spec) => {
     const last = input.status === 'ok' ? input.lastProcessingDate[spec.key] ?? null : null;
     // Apple: an instance processed on P has full data for P-1 and earlier days, back to the window.
@@ -264,7 +319,13 @@ export function buildAppStoreCampaignReport(input: {
     // Only rows from each Date's published instance count. Rows staged by an instance that was never
     // published (failed or interrupted import), or left by a replaced one, are ignored, so readers
     // never see a mix of two instances.
-    const specDays = input.days.filter((d) => d.report === spec.key);
+    const specDays = input.days.filter((d) => d.report === spec.key && (d.granularity ?? 'DAILY') === 'DAILY');
+    const weekDays = input.days.filter((d) => d.report === spec.key && d.granularity === 'WEEKLY' && weekStarts.includes(d.date));
+    const weekPublished = new Map(weekDays.filter((d) => !d.conflict).map((d) => [d.date, d.instance_id]));
+    const weekConflict = new Set(weekDays.filter((d) => d.conflict).map((d) => d.date));
+    const weekRows = input.rows.filter(
+      (r) => r.report === spec.key && r.metric === spec.metric && weekPublished.has(r.date) && weekPublished.get(r.date) === r.instance_id
+    );
     // A conflicting Date is neither version: it is treated as not available (unverified).
     const published = new Map(specDays.filter((d) => !d.conflict).map((d) => [d.date, d.instance_id]));
     const conflictDays = specDays.filter((d) => d.conflict).length;
@@ -303,9 +364,20 @@ export function buildAppStoreCampaignReport(input: {
         daysPending: pending,
         preliminary,
         label: cellLabel(reported, sum, notReported, pending, preliminary),
+        weekly: weeklyCell(
+          weekStarts,
+          new Map(weekRows.filter((r) => r.campaign === campaign).map((r) => [r.date, r.value])),
+          weekPublished
+        ),
       };
     });
-    return { metric: spec.metric, report: spec.key, reportName: detailedReportName(spec), lastProcessingDate: last, completeThrough, conflictDays, campaigns };
+    const weekly: AscWeeklyBlock = {
+      span,
+      weeks: weekStarts.map((w) => ({ start: w, end: addDays(w, 6), state: weekPublished.has(w) ? 'imported' : weekConflict.has(w) ? 'conflict' : 'not_available' })),
+      lastProcessingDate: input.status === 'ok' ? input.lastWeeklyProcessingDate?.[spec.key] ?? null : null,
+      conflictWeeks: weekConflict.size,
+    };
+    return { metric: spec.metric, report: spec.key, reportName: detailedReportName(spec), lastProcessingDate: last, completeThrough, conflictDays, campaigns, weekly };
   });
   return {
     source: 'app_store_connect_analytics',
@@ -317,6 +389,34 @@ export function buildAppStoreCampaignReport(input: {
     metrics,
     caveats: [...ASC_CAVEATS],
   };
+}
+
+function weeklyCell(weekStarts: string[], byWeek: Map<string, number>, imported: Map<string, string>): AscWeeklyCell {
+  let sum = 0;
+  let reported = 0;
+  let notReported = 0;
+  let pending = 0;
+  for (const w of weekStarts) {
+    if (byWeek.has(w)) {
+      reported++;
+      sum += byWeek.get(w)!;
+    } else if (imported.has(w)) notReported++;
+    else pending++;
+  }
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  let label: string;
+  if (reported === 0) {
+    label =
+      notReported === 0
+        ? 'Not available (no weekly report imported for these weeks yet)'
+        : `Not reported / unknown; may be suppressed${pending ? `; ${plural(pending, 'week')} not available` : ''}`;
+  } else {
+    const tail: string[] = [];
+    if (notReported) tail.push(`${plural(notReported, 'week')} not reported / unknown`);
+    if (pending) tail.push(`${plural(pending, 'week')} not available`);
+    label = `≈ ${sum} visible over ${plural(reported, 'week')} (Apple weekly aggregate, noised; more may be suppressed${tail.length ? `; ${tail.join('; ')}` : ''})`;
+  }
+  return { reportedSum: reported > 0 ? sum : null, weeksReported: reported, weeksNotReported: notReported, weeksPending: pending, label };
 }
 
 function cellLabel(reported: number, sum: number, notReported: number, pending: number, preliminary: number): string {

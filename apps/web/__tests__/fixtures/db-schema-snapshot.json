@@ -2070,7 +2070,8 @@
       "instance_id",
       "value",
       "processing_date",
-      "synced_at"
+      "synced_at",
+      "granularity"
     ],
     "app_store_import_lock": [
       "name",
@@ -2086,7 +2087,8 @@
       "imported_at",
       "conflict",
       "lock_name",
-      "fence"
+      "fence",
+      "granularity"
     ],
     "apple_auth_tokens": [
       "user_id",

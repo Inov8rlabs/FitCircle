@@ -16,7 +16,7 @@ const PK: Record<string, string[]> = {
   profiles: ['id'],
   subscription_events: ['id'],
   ad_revenue_daily: ['source', 'date', 'ad_unit_id', 'country'],
-  app_store_report_days: ['report', 'date'],
+  app_store_report_days: ['report', 'granularity', 'date'],
   app_store_campaign_daily: ['report', 'metric', 'date', 'campaign', 'instance_id'],
   app_store_import_lock: ['name'],
 };
@@ -24,7 +24,8 @@ const PK: Record<string, string[]> = {
 /** Column defaults the real tables have (releases: jsonb/array defaults). */
 const DEFAULTS: Record<string, () => Row> = {
   releases: () => ({ commits: [], migrations: [], links: {} }),
-  app_store_report_days: () => ({ conflict: false, lock_name: 'campaign_reports' }),
+  app_store_report_days: () => ({ conflict: false, lock_name: 'campaign_reports', granularity: 'DAILY' }),
+  app_store_campaign_daily: () => ({ granularity: 'DAILY' }),
 };
 
 /**

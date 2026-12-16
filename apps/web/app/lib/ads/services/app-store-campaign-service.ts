@@ -2,8 +2,10 @@
  * Import and read App Store Connect campaign reports (app-store-campaigns.ts; migration 148).
  * docs/CHATGPT_ADS_IOS_MEASUREMENT.md §10.
  *
- * Import (daily cron, read-only against Apple): for each report, the DAILY instances processed in
- * the last LOOKBACK_DAYS that are not published yet, oldest first. An instance is used whole (every
+ * Import (daily cron, read-only against Apple): for each report and granularity, the DAILY instances
+ * processed in the last LOOKBACK_DAYS and the WEEKLY instances processed in the last
+ * WEEKLY_LOOKBACK_DAYS that are not published yet, oldest first. Daily and weekly are separate
+ * snapshots (pointer key: report, granularity, Date; migration 149) and never replace each other. An instance is used whole (every
  * segment downloaded, checked and parsed) or not at all. For each Date in it, a strictly newer
  * processingDate replaces the published one (Apple: "Instances from a more recent processingDate
  * overwrite instances with an earlier processingDate"; never merge a Date across instances).
@@ -37,14 +39,17 @@
 import { addDays } from '../dates';
 import {
   ASC_CAMPAIGN_REPORTS,
+  ASC_GRANULARITIES,
   buildAppStoreCampaignReport,
   detailedReportName,
+  mondayOf,
   parseCampaignCounts,
   type AppStoreCampaignReport,
   type AscCampaignReportKey,
   type AscCampaignReportSpec,
   type AscCampaignRow,
   type AscDayRow,
+  type AscGranularity,
   type ParsedCampaignCounts,
 } from '../app-store-campaigns';
 import { AppStoreAnalyticsClient, AscAnalyticsError, ascAnalyticsConfig, type AscInstance } from '../connectors/app-store-analytics';
@@ -57,6 +62,9 @@ export const LOCK_NAME = 'campaign_reports';
 /** Longer than the cron function's maxDuration (300 s). Expiry only lets a later run take over. */
 export const LOCK_LEASE_MS = 15 * 60 * 1000;
 export const LOOKBACK_DAYS = 10;
+/** Weekly instances arrive once a week (Fridays): three weeks back tolerates a missed run or two. */
+export const WEEKLY_LOOKBACK_DAYS = 21;
+export const lookbackSince = (today: string, granularity: AscGranularity) => addDays(today, -(granularity === 'WEEKLY' ? WEEKLY_LOOKBACK_DAYS : LOOKBACK_DAYS));
 
 export interface AscImportedInstance {
   instanceId: string;
@@ -69,6 +77,7 @@ export interface AscImportedInstance {
 }
 export interface AscReportSyncResult {
   report: AscCampaignReportKey;
+  granularity: AscGranularity;
   ok: boolean;
   instancesSeen: number;
   /** Instances an earlier run had published (re-checked from staging; not downloaded again). */
@@ -93,14 +102,18 @@ export interface AscAvailabilityReport {
   reportName: string;
   /** Apple lists the Detailed report under the ONGOING request. */
   found: boolean;
-  /** Daily instances since `since`, oldest first; `published` = an import already chose it (sync skips it). */
-  instances: Array<{ processingDate: string; published: boolean }>;
+  /**
+   * Daily instances since `since` and weekly ones since `weeklySince`, oldest first within each
+   * granularity; `published` = an import already chose it (sync re-checks it without downloading).
+   */
+  instances: Array<{ processingDate: string; granularity: AscGranularity; published: boolean }>;
   error: string | null;
 }
 export interface AscAvailability {
   status: 'ok' | 'not_configured' | 'failed';
   error: string | null;
   since: string;
+  weeklySince: string;
   reports: AscAvailabilityReport[];
 }
 
@@ -115,6 +128,8 @@ export interface AscImportStatus {
     lastImportedAt: string | null;
     datesPublished: number;
     conflictDays: number;
+    /** Apple's weekly report (separate snapshots; Date = the week's Monday). */
+    weekly: { lastProcessingDate: string | null; lastImportedAt: string | null; weeksPublished: number; conflictWeeks: number };
   }>;
   lock: { held: boolean; expiresAt: string; fence: number } | null;
 }
@@ -177,9 +192,10 @@ export class AppStoreCampaignService {
       } catch (e) {
         return { status: 'failed', error: e instanceof AscAnalyticsError ? `${e.code}: ${e.message}` : errText(e), reports: [] };
       }
-      const since = addDays(opts.today, -LOOKBACK_DAYS);
       const reports: AscReportSyncResult[] = [];
-      for (const spec of ASC_CAMPAIGN_REPORTS) reports.push(await this.syncReport(client, requestId, spec, since, fence));
+      for (const spec of ASC_CAMPAIGN_REPORTS) {
+        for (const g of ASC_GRANULARITIES) reports.push(await this.syncReport(client, requestId, spec, lookbackSince(opts.today, g), fence, g));
+      }
       return { status: reports.every((r) => r.ok) ? 'ok' : 'failed', error: null, reports };
     } finally {
       await this.releaseLock(holder, fence).catch((e) => console.warn('[ads/app-store-campaigns] lock release failed:', errText(e)));
@@ -192,18 +208,19 @@ export class AppStoreCampaignService {
    * Apple has not listed yet is `found: false` (not an error).
    */
   static async availability(opts: { client?: AppStoreAnalyticsClient | null; today: string }): Promise<AscAvailability> {
-    const since = addDays(opts.today, -LOOKBACK_DAYS);
+    const since = lookbackSince(opts.today, 'DAILY');
+    const weeklySince = lookbackSince(opts.today, 'WEEKLY');
     let client = opts.client ?? null;
     if (!client) {
       const cfg = ascAnalyticsConfig();
-      if (!cfg) return { status: 'not_configured', error: 'ASC_ANALYTICS_KEY_ID / ASC_ANALYTICS_PRIVATE_KEY not set', since, reports: [] };
+      if (!cfg) return { status: 'not_configured', error: 'ASC_ANALYTICS_KEY_ID / ASC_ANALYTICS_PRIVATE_KEY not set', since, weeklySince, reports: [] };
       client = new AppStoreAnalyticsClient(cfg);
     }
     let requestId: string;
     try {
       requestId = await client.ongoingRequestId();
     } catch (e) {
-      return { status: 'failed', error: e instanceof AscAnalyticsError ? `${e.code}: ${e.message}` : errText(e), since, reports: [] };
+      return { status: 'failed', error: e instanceof AscAnalyticsError ? `${e.code}: ${e.message}` : errText(e), since, weeklySince, reports: [] };
     }
     const reports: AscAvailabilityReport[] = [];
     for (const spec of ASC_CAMPAIGN_REPORTS) {
@@ -220,20 +237,25 @@ export class AppStoreCampaignService {
           throw e;
         }
         out.found = true;
-        const instances = await client.dailyInstances(reportId, since);
-        const seen = await selectAll<{ instance_id: string }>(() =>
-          db().from(DAYS_TABLE).select('instance_id').eq('report', spec.key).gte('processing_date', since).order('date', { ascending: true })
-        );
-        const published = new Set(seen.map((r) => r.instance_id));
-        out.instances = [...instances]
-          .sort((a, b) => a.processingDate.localeCompare(b.processingDate))
-          .map((i) => ({ processingDate: i.processingDate, published: published.has(i.id) }));
+        for (const g of ASC_GRANULARITIES) {
+          const from = lookbackSince(opts.today, g);
+          const instances = await client.instances(reportId, from, g);
+          const seen = await selectAll<{ instance_id: string }>(() =>
+            db().from(DAYS_TABLE).select('instance_id').eq('report', spec.key).eq('granularity', g).gte('processing_date', from).order('date', { ascending: true })
+          );
+          const published = new Set(seen.map((r) => r.instance_id));
+          out.instances.push(
+            ...[...instances]
+              .sort((a, b) => a.processingDate.localeCompare(b.processingDate))
+              .map((i) => ({ processingDate: i.processingDate, granularity: g, published: published.has(i.id) }))
+          );
+        }
       } catch (e) {
         out.error = e instanceof AscAnalyticsError ? `${e.code}: ${e.message}` : errText(e);
       }
       reports.push(out);
     }
-    return { status: reports.some((r) => r.error) ? 'failed' : 'ok', error: null, since, reports };
+    return { status: reports.some((r) => r.error) ? 'failed' : 'ok', error: null, since, weeklySince, reports };
   }
 
   /** Import health from the database only: newest imported instance per report and the lease. Never throws. */
@@ -246,21 +268,29 @@ export class AppStoreCampaignService {
       lastImportedAt: null as string | null,
       datesPublished: 0,
       conflictDays: 0,
+      weekly: { lastProcessingDate: null as string | null, lastImportedAt: null as string | null, weeksPublished: 0, conflictWeeks: 0 },
     }));
     if (!configured) return { configured, error: null, reports: empty, lock: null };
     try {
-      const days = await selectAll<{ report: AscCampaignReportKey; processing_date: string; imported_at: string; conflict: boolean }>(() =>
-        db().from(DAYS_TABLE).select('report, processing_date, imported_at, conflict').order('report').order('date')
+      const days = await selectAll<{ report: AscCampaignReportKey; granularity: AscGranularity; processing_date: string; imported_at: string; conflict: boolean }>(() =>
+        db().from(DAYS_TABLE).select('report, granularity, processing_date, imported_at, conflict').order('report').order('granularity').order('date')
       );
+      const maxOf = (xs: string[]) => (xs.length ? xs.reduce((a, b) => (b > a ? b : a)) : null);
       const reports = empty.map((r) => {
-        const mine = days.filter((d) => d.report === r.report);
-        const maxOf = (xs: string[]) => (xs.length ? xs.reduce((a, b) => (b > a ? b : a)) : null);
+        const daily = days.filter((d) => d.report === r.report && (d.granularity ?? 'DAILY') === 'DAILY');
+        const weekly = days.filter((d) => d.report === r.report && d.granularity === 'WEEKLY');
         return {
           ...r,
-          lastProcessingDate: maxOf(mine.map((d) => String(d.processing_date).slice(0, 10))),
-          lastImportedAt: maxOf(mine.map((d) => String(d.imported_at))),
-          datesPublished: mine.filter((d) => !d.conflict).length,
-          conflictDays: mine.filter((d) => d.conflict).length,
+          lastProcessingDate: maxOf(daily.map((d) => String(d.processing_date).slice(0, 10))),
+          lastImportedAt: maxOf(daily.map((d) => String(d.imported_at))),
+          datesPublished: daily.filter((d) => !d.conflict).length,
+          conflictDays: daily.filter((d) => d.conflict).length,
+          weekly: {
+            lastProcessingDate: maxOf(weekly.map((d) => String(d.processing_date).slice(0, 10))),
+            lastImportedAt: maxOf(weekly.map((d) => String(d.imported_at))),
+            weeksPublished: weekly.filter((d) => !d.conflict).length,
+            conflictWeeks: weekly.filter((d) => d.conflict).length,
+          },
         };
       });
       const { data: lockRow, error } = await db().from(LOCK_TABLE).select('fence, expires_at').eq('name', LOCK_NAME).maybeSingle();
@@ -307,15 +337,28 @@ export class AppStoreCampaignService {
     if (error) throw new Error(error.message);
   }
 
-  private static async syncReport(client: AppStoreAnalyticsClient, requestId: string, spec: AscCampaignReportSpec, since: string, fence: number): Promise<AscReportSyncResult> {
-    const out: AscReportSyncResult = { report: spec.key, ok: true, instancesSeen: 0, alreadyPublished: 0, imported: [], resumed: [], errors: [] };
+  private static async syncReport(
+    client: AppStoreAnalyticsClient,
+    requestId: string,
+    spec: AscCampaignReportSpec,
+    since: string,
+    fence: number,
+    granularity: AscGranularity
+  ): Promise<AscReportSyncResult> {
+    const out: AscReportSyncResult = { report: spec.key, granularity, ok: true, instancesSeen: 0, alreadyPublished: 0, imported: [], resumed: [], errors: [] };
     let instances: AscInstance[];
     let seen: Array<{ instance_id: string; date: string }>;
     try {
       const reportId = await client.detailedReportId(requestId, spec);
-      instances = await client.dailyInstances(reportId, since);
+      instances = await client.instances(reportId, since, granularity);
       seen = await selectAll<{ instance_id: string; date: string }>(() =>
-        db().from(DAYS_TABLE).select('instance_id, date').eq('report', spec.key).gte('processing_date', since).order('date', { ascending: true })
+        db()
+          .from(DAYS_TABLE)
+          .select('instance_id, date')
+          .eq('report', spec.key)
+          .eq('granularity', granularity)
+          .gte('processing_date', since)
+          .order('date', { ascending: true })
       );
     } catch (e) {
       return { ...out, ok: false, errors: [e instanceof AscAnalyticsError ? `${e.code}: ${e.message}` : errText(e)] };
@@ -343,7 +386,7 @@ export class AppStoreCampaignService {
       }
       try {
         const texts = await client.instanceTexts(inst.id);
-        const parsed = mergeSegments(texts.map((t) => parseCampaignCounts(spec, t, client.appId)));
+        const parsed = mergeSegments(texts.map((t) => parseCampaignCounts(spec, t, client.appId, inst.granularity)));
         out.imported.push(await this.write(spec, inst, parsed, fence));
       } catch (e) {
         out.ok = false;
@@ -373,7 +416,17 @@ export class AppStoreCampaignService {
       const { error } = await db()
         .from(COUNTS_TABLE)
         .upsert(
-          part.map((r) => ({ report: spec.key, metric: spec.metric, date: r.date, campaign: r.campaign, instance_id: inst.id, value: r.value, processing_date: inst.processingDate, synced_at: now })),
+          part.map((r) => ({
+            report: spec.key,
+            metric: spec.metric,
+            granularity: inst.granularity,
+            date: r.date,
+            campaign: r.campaign,
+            instance_id: inst.id,
+            value: r.value,
+            processing_date: inst.processingDate,
+            synced_at: now,
+          })),
           { onConflict: 'report,metric,date,campaign,instance_id', ignoreDuplicates: true }
         );
       if (error) throw new Error(`stage: ${error.message}`);
@@ -415,16 +468,27 @@ export class AppStoreCampaignService {
     fence: number
   ): Promise<{ datesPublished: string[]; datesKeptNewer: string[]; datesConflicting: string[] }> {
     const now = new Date().toISOString();
-    const pointer = (date: string) => ({ report: spec.key, date, processing_date: inst.processingDate, instance_id: inst.id, imported_at: now, lock_name: LOCK_NAME, fence, conflict: false });
+    const g = inst.granularity;
+    const pointer = (date: string) => ({
+      report: spec.key,
+      granularity: g,
+      date,
+      processing_date: inst.processingDate,
+      instance_id: inst.id,
+      imported_at: now,
+      lock_name: LOCK_NAME,
+      fence,
+      conflict: false,
+    });
     const readPointers = async () => {
-      const { data, error } = await db().from(DAYS_TABLE).select('date, instance_id, processing_date, conflict').eq('report', spec.key).in('date', dates);
+      const { data, error } = await db().from(DAYS_TABLE).select('date, instance_id, processing_date, conflict').eq('report', spec.key).eq('granularity', g).in('date', dates);
       if (error) throw new Error(`publish: ${error.message}`);
       return new Map(((data ?? []) as Array<{ date: string; instance_id: string; processing_date: string; conflict: boolean }>).map((r) => [r.date, r]));
     };
     const before = await readPointers();
     const fresh = dates.filter((d) => !before.has(d));
     if (fresh.length) {
-      const { error } = await db().from(DAYS_TABLE).upsert(fresh.map(pointer), { onConflict: 'report,date', ignoreDuplicates: true });
+      const { error } = await db().from(DAYS_TABLE).upsert(fresh.map(pointer), { onConflict: 'report,granularity,date', ignoreDuplicates: true });
       if (error) throw new Error(`publish: ${fkText(error)}`);
     }
     {
@@ -432,6 +496,7 @@ export class AppStoreCampaignService {
         .from(DAYS_TABLE)
         .update({ processing_date: inst.processingDate, instance_id: inst.id, imported_at: now, lock_name: LOCK_NAME, fence, conflict: false })
         .eq('report', spec.key)
+        .eq('granularity', g)
         .in('date', dates)
         .lt('processing_date', inst.processingDate);
       if (error) throw new Error(`publish: ${fkText(error)}`);
@@ -453,6 +518,7 @@ export class AppStoreCampaignService {
         .from(DAYS_TABLE)
         .update({ conflict: true, lock_name: LOCK_NAME, fence })
         .eq('report', spec.key)
+        .eq('granularity', g)
         .eq('date', d)
         .eq('processing_date', inst.processingDate)
         .eq('instance_id', other);
@@ -482,9 +548,18 @@ export class AppStoreCampaignService {
         lastProcessingDate: {},
       });
     }
+    // Weekly pointers are dated the Monday of their week, which can fall before range.start.
+    const from = mondayOf(range.start);
     try {
       const days = await selectAll<AscDayRow>(() =>
-        db().from(DAYS_TABLE).select('report, date, processing_date, instance_id, conflict').gte('date', range.start).lte('date', range.end).order('report').order('date')
+        db()
+          .from(DAYS_TABLE)
+          .select('report, granularity, date, processing_date, instance_id, conflict')
+          .gte('date', from)
+          .lte('date', range.end)
+          .order('report')
+          .order('granularity')
+          .order('date')
       );
       // Rows are read after the pointers. Snapshots are never deleted, so every pointer read above
       // still finds all of its rows here, even if a publish happened in between.
@@ -492,7 +567,7 @@ export class AppStoreCampaignService {
         db()
           .from(COUNTS_TABLE)
           .select('report, metric, date, campaign, value, instance_id')
-          .gte('date', range.start)
+          .gte('date', from)
           .lte('date', range.end)
           .order('report')
           .order('metric')
@@ -500,18 +575,28 @@ export class AppStoreCampaignService {
           .order('campaign')
           .order('instance_id')
       );
-      const last = await Promise.all(
-        ASC_CAMPAIGN_REPORTS.map(async (spec) => {
-          const { data, error } = await db().from(DAYS_TABLE).select('processing_date').eq('report', spec.key).order('processing_date', { ascending: false }).limit(1);
-          if (error) throw new Error(error.message);
-          return [spec.key, (data?.[0]?.processing_date as string | undefined) ?? null] as const;
-        })
-      );
+      const newest = async (granularity: AscGranularity) =>
+        Promise.all(
+          ASC_CAMPAIGN_REPORTS.map(async (spec) => {
+            const { data, error } = await db()
+              .from(DAYS_TABLE)
+              .select('processing_date')
+              .eq('report', spec.key)
+              .eq('granularity', granularity)
+              .order('processing_date', { ascending: false })
+              .limit(1);
+            if (error) throw new Error(error.message);
+            return [spec.key, (data?.[0]?.processing_date as string | undefined) ?? null] as const;
+          })
+        );
+      const last = await newest('DAILY');
+      const lastWeekly = await newest('WEEKLY');
       const lastProcessingDate = Object.fromEntries(last) as Record<AscCampaignReportKey, string | null>;
-      const anyImport = last.some(([, d]) => d !== null);
+      const lastWeeklyProcessingDate = Object.fromEntries(lastWeekly) as Record<AscCampaignReportKey, string | null>;
+      const anyImport = [...last, ...lastWeekly].some(([, d]) => d !== null);
       const status = anyImport ? 'ok' : 'not_imported';
       const statusReason = status === 'not_imported' ? 'No report instance imported yet (Apple delivers the first reports 1–2 days after the request).' : null;
-      return buildAppStoreCampaignReport({ start: range.start, end: range.end, status, statusReason, days, rows, lastProcessingDate });
+      return buildAppStoreCampaignReport({ start: range.start, end: range.end, status, statusReason, days, rows, lastProcessingDate, lastWeeklyProcessingDate });
     } catch (e) {
       console.warn('[ads/app-store-campaigns] load failed:', errText(e));
       return buildAppStoreCampaignReport({ start: range.start, end: range.end, status: 'load_failed', statusReason: 'Could not load the stored App Store campaign reports.', days: [], rows: [], lastProcessingDate: {} });
