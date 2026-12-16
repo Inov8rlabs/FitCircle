@@ -45,6 +45,7 @@ export function funnelMetrics(m: AdsMetrics, paywall: number, minSignUps = MIN_S
     spend: m.spend,
     currency: m.currency,
     mixedCurrency: m.mixedCurrency,
+    spendIncomplete: m.spendIncomplete,
     impressions: m.impressions,
     taps: m.taps,
     installs: m.installs,

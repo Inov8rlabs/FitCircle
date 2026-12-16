@@ -74,6 +74,11 @@ export interface AdDailyMetricInput {
   campaignExternalId: string | null;
   date: string; // YYYY-MM-DD in the network's report time zone
   spend: number;
+  /**
+   * False when the network returned delivery for the row but no spend (stored as 0, migration 147).
+   * Omitted = reported: connectors that always receive a spend number leave it out.
+   */
+  spendReported?: boolean;
   currency: string;
   impressions: number;
   taps: number;
@@ -170,6 +175,11 @@ export interface AdMetricRow {
   campaign_external_id: string | null;
   date: string;
   spend: number | string;
+  /**
+   * ad_metrics_daily.spend_reported (migration 147): true reported, false delivery without spend yet,
+   * null / absent unknown (written before 147, or read before it is applied). See lib/ads/spend-status.ts.
+   */
+  spend_reported?: boolean | null;
   currency: string;
   impressions: number;
   taps: number;
@@ -214,6 +224,18 @@ export interface AdsMetrics {
    * (ChatGPT ads CAD → USD, lib/ads/fx.ts) does not set this.
    */
   mixedCurrency: boolean;
+  /**
+   * Some spend in this slice is not confirmed as reported by the network (lib/ads/spend-status.ts):
+   * `spend` is then a lower bound, and every spend-based ratio (cost per tap, install, sign-up,
+   * activated user, trial, subscriber; ROAS) is null instead of a misleading number.
+   */
+  spendIncomplete: boolean;
+  /**
+   * No stored delivery row at all for a ChatGPT ads slice in range (spend-status.ts): `spend` is 0 by
+   * absence, not reported. OpenAI cannot tell "no delivery" from "not processed yet", so it is shown as
+   * unverified, never as a confirmed $0; spend-based ratios are null.
+   */
+  spendUnverified: boolean;
   impressions: number;
   taps: number;
   installs: number;
@@ -344,7 +366,7 @@ export type HealthStatus = 'ok' | 'warn' | 'error';
 
 /** One line of the "Data health" panel. */
 export interface HealthCheck {
-  key: 'sync' | 'spend_reconciliation' | 'attribution' | 'revenue' | 'currency';
+  key: 'sync' | 'spend_reconciliation' | 'spend_completeness' | 'attribution' | 'revenue' | 'currency';
   label: string;
   status: HealthStatus;
   /** Human-readable reasons (first one is the headline). */
@@ -522,7 +544,15 @@ export interface CampaignDetailEntity extends AdEntityView {
   editability: Editability;
   metrics: AdsMetrics;
   todaySpend: number;
+  /**
+   * reported: every row for today is network-reported (a genuine $0 included).
+   * lower_bound: a row for today has delivery but spend not reported yet; `todaySpend` is a lower bound.
+   * unverified: ChatGPT ads entity with no row for today: no delivery or not processed yet, cannot tell; not a confirmed $0.
+   */
+  todaySpendStatus: TodaySpendStatus;
 }
+
+export type TodaySpendStatus = 'reported' | 'lower_bound' | 'unverified';
 
 export interface CampaignDetail {
   range: { start: string; end: string; timeZone: string };
@@ -544,8 +574,10 @@ export interface TimeseriesPoint {
   activated: number;
   payers: number;
   revenue: number;
-  /** Cumulative to-date ROAS of the range so far (null while spend is 0). */
+  /** Cumulative to-date ROAS of the range so far (null while spend is 0, and from the first day with unconfirmed spend on). */
   cumulativeRoas: number | null;
+  /** Some of this day's spend is not confirmed by the network yet (spend-status.ts): `spend` is a lower bound. */
+  spendIncomplete: boolean;
 }
 
 export interface AdsTimeseries {
@@ -672,6 +704,8 @@ export interface ViralityMetrics {
   /** Friends (7-day window) those paid users brought in. */
   paidFriends: number;
   /** spend ÷ (paidUsers + paidFriends); null without spend. */
+  /** Spend is a lower bound (spend-status.ts); blendedCac and costPerPaidUser are then null. */
+  spendIncomplete: boolean;
   blendedCac: number | null;
   /** spend ÷ paidUsers (for comparison); null without spend. */
   costPerPaidUser: number | null;
@@ -739,6 +773,8 @@ export interface FunnelMetrics {
   spend: number;
   currency: string;
   mixedCurrency: boolean;
+  /** Spend is a lower bound (spend-status.ts); every cost and ROAS figure is then null. */
+  spendIncomplete: boolean;
   impressions: number;
   taps: number;
   installs: number;
@@ -890,6 +926,13 @@ export interface AdsFunnelCost extends AdsFunnelCostBasis {
   /** USD (non-USD networks converted, lib/ads/fx.ts); null when the channel has no ad spend (organic). */
   spend: number | null;
   mixedCurrency: boolean;
+  /**
+   * Some of the spend is not confirmed as network-reported (lib/ads/spend-status.ts): `spend` is a
+   * lower bound (show it as ≥) and every cost per figure, including `paidAttributed`, is null.
+   */
+  spendIncomplete: boolean;
+  /** ChatGPT ads selected and no ChatGPT ads row in range: spend 0 by absence, unverified (not a reported $0). */
+  spendUnverified: boolean;
   /** 'channel' = spend ÷ this channel's users; 'blended' = all spend ÷ all sign-ups incl. organic (All). */
   basis: 'channel' | 'blended' | null;
   /** All only: spend ÷ paid-attributed users — the Overview tiles' cost per user / trial / payer. */

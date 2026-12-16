@@ -283,8 +283,8 @@ describe('mapping', () => {
       { start: '2026-12-01', end: '2026-12-31' }
     );
     expect(rows).toEqual([
-      { channel: 'openai_ads', level: 'campaign', externalId: 'C', campaignExternalId: 'C', date: '2026-12-12', spend: 3.33, currency: 'CAD', impressions: 15, taps: 3, installs: 0, newDownloads: 0, redownloads: 0 },
-      { channel: 'openai_ads', level: 'campaign', externalId: 'C', campaignExternalId: 'C', date: '2026-12-13', spend: 0.33, currency: 'CAD', impressions: 1, taps: 0, installs: 0, newDownloads: 0, redownloads: 0 },
+      { channel: 'openai_ads', level: 'campaign', externalId: 'C', campaignExternalId: 'C', date: '2026-12-12', spend: 3.33, spendReported: true, currency: 'CAD', impressions: 15, taps: 3, installs: 0, newDownloads: 0, redownloads: 0 },
+      { channel: 'openai_ads', level: 'campaign', externalId: 'C', campaignExternalId: 'C', date: '2026-12-13', spend: 0.33, spendReported: true, currency: 'CAD', impressions: 1, taps: 0, installs: 0, newDownloads: 0, redownloads: 0 },
     ]);
   });
 

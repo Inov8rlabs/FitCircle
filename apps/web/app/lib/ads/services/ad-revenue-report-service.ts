@@ -38,6 +38,7 @@ import { AD_CHANNELS, type AdChannel, type AdsMetrics, CHANNEL_LABEL, type Exclu
 import { AdRevenueSyncService, type AdRevenueSyncStatus } from './ad-revenue-sync-service';
 import { chunk, db, selectAll } from './db';
 import { AdsReportService, type RangeQuery } from './report-service';
+import { unconfirmedSpendDays, unconfirmedSpendNote } from '../spend-status';
 
 export type RevenuePlatform = 'ios' | 'android';
 
@@ -69,8 +70,10 @@ export interface ChannelReturn {
   totalRevenue: number;
   /** subscriptionRevenue ÷ spend. */
   roasSubscriptions: number | null;
-  /** totalRevenue ÷ spend (includes the ad revenue estimate). */
+  /** totalRevenue ÷ spend (includes the ad revenue estimate); null with unconfirmed spend. */
   roas: number | null;
+  /** Some spend is not confirmed by the network yet (spend-status.ts): `spend` is a lower bound, cost and ROAS figures null. */
+  spendIncomplete: boolean;
 }
 
 export interface BlendedReturn {
@@ -85,8 +88,10 @@ export interface BlendedReturn {
   /** Paid subscription charges (purchases and renewals) in the range. */
   subscriptionCharges: number;
   totalRevenue: number;
-  /** totalRevenue ÷ spend (subscriptions only while AdMob is not connected). */
+  /** totalRevenue ÷ spend (subscriptions only while AdMob is not connected); null with unconfirmed spend. */
   roas: number | null;
+  /** Some spend in the range is not confirmed by the network yet: `spend` is a lower bound. */
+  spendIncomplete: boolean;
 }
 
 export interface AdsRevenueReport {
@@ -297,7 +302,16 @@ export class AdRevenueReportService {
     // Revenue vs spend per day.
     const spendByDay = new Map<string, number>();
     for (const r of metricRows) if (r.level === 'campaign') spendByDay.set(r.date, round2((spendByDay.get(r.date) ?? 0) + (Number(r.spend) || 0)));
-    const days = revenueDays(range.start, range.end, { revenueRows: revenue, dau, subscriptionByDay: platform ? new Map() : subsByDay, spendByDay: platform ? new Map() : spendByDay, adConnected });
+    const unconfirmed = unconfirmedSpendDays(metricRows);
+    const unconfirmedDays = new Set(unconfirmed.map((d) => d.date));
+    const days = revenueDays(range.start, range.end, {
+      revenueRows: revenue,
+      dau,
+      subscriptionByDay: platform ? new Map() : subsByDay,
+      spendByDay: platform ? new Map() : spendByDay,
+      adConnected,
+      unconfirmedSpendDays: platform ? new Set() : unconfirmedDays,
+    });
 
     // Returns per paid channel (cohort basis).
     const { cohort, excluded } = cohortResult;
@@ -345,11 +359,12 @@ export class AdRevenueReportService {
         adRevenue: ad,
         totalRevenue: total,
         roasSubscriptions: m.roasToDate,
-        roas: ratio(total, m.spend),
+        roas: m.spendIncomplete ? null : ratio(total, m.spend),
+        spendIncomplete: m.spendIncomplete,
       };
     };
     const rows = channelRows
-      .filter((r) => r.channel && (AD_CHANNELS as string[]).includes(r.channel) && (r.metrics.spend > 0 || r.metrics.users > 0))
+      .filter((r) => r.channel && (AD_CHANNELS as string[]).includes(r.channel) && (r.metrics.spend > 0 || r.metrics.users > 0 || r.metrics.spendIncomplete))
       .map((r) => toReturn(r.channel as AdChannel, CHANNEL_LABEL[r.channel as AdChannel], r.metrics, cohortByChannel.get(r.channel as string) ?? []))
       .sort((a, b) => b.spend - a.spend);
     const paid = toReturn('total', 'All paid channels', buildTotals(input).metrics, [...paidIds]);
@@ -366,7 +381,8 @@ export class AdRevenueReportService {
       subscriptionGross: subsGrossRange,
       subscriptionCharges: subsCharges,
       totalRevenue: round2(adRange + subsRange),
-      roas: ratio(adRange + subsRange, spendRange),
+      roas: unconfirmed.length > 0 ? null : ratio(adRange + subsRange, spendRange),
+      spendIncomplete: unconfirmed.length > 0,
     };
 
     const dates = revenue.map((r) => r.date).sort();
@@ -376,6 +392,8 @@ export class AdRevenueReportService {
       'DAU counts signed-in, non-test users whose app loaded the Home feed (home_feed_decisions, kept 90 days). Ads show only on Home, so this is the audience that can see them.',
       'Per-channel ad revenue is an allocation (active days × platform ARPDAU), not a measurement: AdMob does not report revenue per user.',
     ];
+    const spendNote = unconfirmedSpendNote(unconfirmed);
+    if (spendNote) notes.push(spendNote);
     if (!status.configured) notes.unshift('AdMob is not connected yet (ADMOB_OAUTH_* env vars missing). Ad revenue shows as — until the first sync.');
     if (platform) notes.push(`Filtered to ${platform === 'ios' ? 'iOS' : 'Android'}: ad revenue, DAU and breakdowns are for that platform only; spend and subscription revenue are hidden from the daily chart, and channel returns stay all-platform.`);
 

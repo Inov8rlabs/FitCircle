@@ -5,10 +5,10 @@
  */
 import type { AdsMetrics } from './types';
 
-type MetricKey = Exclude<keyof AdsMetrics, 'currency' | 'mixedCurrency' | 'incomplete' | 'attributionCoverageBasis'>;
+type MetricKey = Exclude<keyof AdsMetrics, 'currency' | 'mixedCurrency' | 'spendIncomplete' | 'spendUnverified' | 'incomplete' | 'attributionCoverageBasis'>;
 
 export const METRIC_DEFINITIONS: Record<MetricKey, string> = {
-  spend: 'Network-reported spend for days in the range (Apple: localSpend, org time zone), campaign level, summed in the account currency.',
+  spend: 'Network-reported spend for days in the range (Apple: localSpend, org time zone), campaign level, summed in the account currency. Marked ≥ (a lower bound) when a day’s spend is not yet confirmed (ChatGPT ads report spend after impressions and clicks); spend-based costs and ROAS are then hidden.',
   impressions: 'Network-reported ad impressions for days in the range.',
   taps: 'Network-reported taps (Apple) / clicks (Meta, all clicks) for days in the range.',
   installs: 'Network-reported installs on days in the range. Apple: totalInstalls = tap- + view-through, new downloads + redownloads.',

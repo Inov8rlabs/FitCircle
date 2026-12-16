@@ -28,10 +28,12 @@ import type {
   AttributionRow,
   CampaignDetail,
   CampaignDetailEntity,
+  TodaySpendStatus,
   ExcludedUsers,
   GroupBy,
 } from '../types';
 import { AD_CHANNELS, GROUP_BYS } from '../types';
+import { isMissingSpendReportedColumn, todaySpendStatusOf } from '../spend-status';
 
 import { chunk, db, selectAll } from './db';
 import { AdsSyncService } from './sync-service';
@@ -92,17 +94,27 @@ export class AdsReportService {
 
   static async loadStoredMetrics(start: string, end: string): Promise<AdMetricRow[]> {
     // Unique order (the table's PK) so offset pagination never skips or repeats a row.
-    return selectAll<AdMetricRow>(() =>
-      db()
-        .from('ad_metrics_daily')
-        .select('channel, level, external_id, campaign_external_id, date, spend, currency, impressions, taps, installs')
-        .gte('date', start)
-        .lte('date', end)
-        .order('date', { ascending: true })
-        .order('channel', { ascending: true })
-        .order('level', { ascending: true })
-        .order('external_id', { ascending: true })
-    );
+    const load = (columns: string) =>
+      selectAll<AdMetricRow>(() =>
+        db()
+          .from('ad_metrics_daily')
+          .select(columns)
+          .gte('date', start)
+          .lte('date', end)
+          .order('date', { ascending: true })
+          .order('channel', { ascending: true })
+          .order('level', { ascending: true })
+          .order('external_id', { ascending: true })
+      );
+    const base = 'channel, level, external_id, campaign_external_id, date, spend, currency, impressions, taps, installs';
+    try {
+      return await load(`${base}, spend_reported`);
+    } catch (e: any) {
+      // Before migration 147: no flag, so every ChatGPT-ads zero reads as unconfirmed (spend-status.ts).
+      if (!isMissingSpendReportedColumn(e?.message)) throw e;
+      console.warn('[ads/report] ad_metrics_daily.spend_reported missing (migration 147 not applied): spend status unknown');
+      return load(base);
+    }
   }
 
   /**
@@ -361,8 +373,11 @@ export class AdsReportService {
     const input: SliceInput = { metricRows, entities, cohort, conversionRows, rangeEnd: range.end, today: range.today, filter: { channel, campaignExternalId: externalId } };
     const sync = status.find((s) => s.channel === channel) ?? { channel, configured: false, writeEnabled: writeEnabled(channel), finishedAt: null, startedAt: null, ok: null, error: null };
     const access = { configured: getConnector(channel)?.isConfigured() ?? false, writeEnabled: writeEnabled(channel) };
-    const todaySpend = (level: string, id: string) =>
-      Math.round(todayRows.filter((r) => r.channel === channel && r.level === level && r.external_id === id).reduce((s, r) => s + (Number(r.spend) || 0), 0) * 100) / 100;
+    const todayOf = (level: string, id: string) => todayRows.filter((r) => r.channel === channel && r.level === level && r.external_id === id);
+    const todaySpend = (level: string, id: string) => Math.round(todayOf(level, id).reduce((s, r) => s + (Number(r.spend) || 0), 0) * 100) / 100;
+    // ChatGPT ads: today's spend arrives after impressions and clicks, and a day with no row at all cannot be
+    // told apart from no delivery (spend-status.ts), so an empty set is never a confirmed $0 for ChatGPT ads.
+    const todaySpendStatus = (level: string, id: string): TodaySpendStatus => todaySpendStatusOf(channel, todayOf(level, id));
 
     const withMetrics = (groupBy: 'campaign' | 'ad_group' | 'keyword' | 'ad'): { list: CampaignDetailEntity[]; unplaced: CampaignDetail['unplaced']['adGroup'] } => {
       const rows = buildRows(groupBy, input);
@@ -376,6 +391,7 @@ export class AdsReportService {
             editability: editability(e, access),
             metrics: row?.metrics ?? computeMetrics(emptyDelivery(), [], { rangeEnd: range.end, today: range.today }),
             todaySpend: todaySpend(level, e.external_id),
+            todaySpendStatus: todaySpendStatus(level, e.external_id),
           } as CampaignDetailEntity;
         })
         .sort((a, b) => b.metrics.spend - a.metrics.spend || (a.name ?? '').localeCompare(b.name ?? ''));
@@ -389,7 +405,7 @@ export class AdsReportService {
     const ads = withMetrics('ad');
     return {
       range: { start: range.start, end: range.end, timeZone: range.timeZone },
-      campaign: camp.list[0] ?? { ...entityView(campaignRow), editability: editability(campaignRow, access), metrics: buildTotals(input).metrics, todaySpend: todaySpend('campaign', externalId) },
+      campaign: camp.list[0] ?? { ...entityView(campaignRow), editability: editability(campaignRow, access), metrics: buildTotals(input).metrics, todaySpend: todaySpend('campaign', externalId), todaySpendStatus: todaySpendStatus('campaign', externalId) },
       adGroups: groups.list,
       keywords: keywords.list,
       ads: ads.list,

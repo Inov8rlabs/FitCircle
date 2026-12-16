@@ -1,6 +1,6 @@
 # ChatGPT ads on iPhone: what we can measure, and what we can't
 
-Status: 2026-12-15. Applies to the two live ChatGPT campaigns ("New Year - friends & streaks", "Photo food log").
+Status: 2026-12-15, updated 2026-12-16 (Photo alias §2, spend completeness §8). Applies to the two live ChatGPT campaigns ("New Year - friends & streaks", "Photo food log").
 In Ads Manager both target **iOS app and iOS web only**. Android changes, such as Play-referrer attribution to
 `openai_ads`, do not affect these campaigns.
 
@@ -9,7 +9,7 @@ In Ads Manager both target **iOS app and iOS web only**. Android changes, such a
 | Step | Where it is recorded | What it can say | What it cannot say |
 |---|---|---|---|
 | Impression, click | OpenAI reporting API → Ads Console (`openai_ads`, hourly sync) | Counts per campaign / ad group / ad, as OpenAI reports them | Who clicked |
-| Landing visit | Our page (`/new-year`, `/photo-food-log`) | **Tagged landing visit**: the URL has exactly `utm_source=chatgpt`, `utm_medium=cpc` and `utm_campaign=<the page's token>` | That it was an ad click: links get shared, pages get reloaded and bookmarked. Visits are not de-duplicated into people. Keep Ads Manager's click count separate. |
+| Landing visit | Our page (`/new-year`, `/photo-food-log`) | **Tagged landing visit**: the URL has exactly `utm_source=chatgpt`, `utm_medium=cpc` and `utm_campaign=<the page's token>` (or, for Photo, the live ad's value `chatgpt_foodlog`, recorded as the canonical token) | That it was an ad click: links get shared, pages get reloaded and bookmarked. Visits are not de-duplicated into people. Keep Ads Manager's click count separate. |
 | App Store tap | Vercel Web Analytics `Store Tap`: cookie-free, every visitor, `{campaign, store, placement}`; it adds `tagged` only with analytics consent. Amplitude `Ad Landing Store Clicked` (analytics consent). OpenAI pixel `contents_viewed` (marketing consent) | Taps per page (campaign token), placement and store; for consented taps, whether the visit was tagged | Whether the App Store page then led to a download; that a tagged tap came from an ad click |
 | Download | App Store Connect only, as campaign totals (§3) | First-time downloads per `ct` token, once Apple's thresholds are met | Anything per person. The App Store passes nothing to the app: no UTM, no `ct`, no click id. |
 | Sign-up | Our database. iOS attribution comes only from Apple AdServices. | That a sign-up happened | That it came from ChatGPT. AdServices only knows Apple Ads, so these sign-ups appear as Organic / unknown. |
@@ -37,7 +37,7 @@ App Store. The only campaign-level figures past the landing page are Apple's agg
   - another source or medium;
   - the other ad's campaign;
   - different capitals;
-  - the old Photo token;
+  - near-misses of the Photo alias (`Chatgpt_foodlog`, `chatgpt_foodlog2`, `chatgpt_food`, encoded separators);
   - identifier-like values.
 
   So **untagged** traffic never gets a campaign token: organic visits, the bare page path, and other sources.
@@ -49,7 +49,12 @@ App Store. The only campaign-level figures past the landing page are Apple's agg
     - in jsdom: pointer down, focus, drag.
   - **Not tested:** iOS Safari's long-press preview and "Copy link", and ChatGPT's in-app browser. Both rely on the same href correction, which happens at pointer down.
 - **Why the banner and QR code are never tagged:** Safari reads the Smart App Banner once, at load, from server markup, so it can't follow a later consent choice. The QR code is server-rendered.
-- **Tokens:** `chatgpt_newyear`, and `chatgpt_photofoodlog` (generated in App Store Connect on Dec 15). Photo links from Dec 14 until this deploys used `ct=chatgpt_foodlog`, so read both tokens for Photo.
+- **Tokens:** `chatgpt_newyear`, and `chatgpt_photofoodlog` (generated in App Store Connect on Dec 15). Photo links from Dec 14 until 763afd33 used `ct=chatgpt_foodlog`, so read both tokens for Photo.
+- **Photo alias (2026-12-16, local, not deployed):**
+  - **The mismatch:** the synced Photo template sends `utm_campaign=chatgpt_foodlog` (campaign and ad-group level; see CHATGPT_PHOTO_AD_TRACKING_CHANGE.md), while the deployed page expects `chatgpt_photofoodlog`. A Photo visit that arrives with `chatgpt_foodlog` is therefore treated as untagged: no campaign link, no tagged events.
+  - **Not observed:** real clicks' query strings. How many Photo visits arrived that way is not known.
+  - **The alias:** accepts exactly `chatgpt_foodlog` as Photo, still with the exact source and medium, and records and links it as `chatgpt_photofoodlog`.
+  - **Until it deploys:** Photo downloads from such visits carry no `ct`, so Photo's "Not Enough Data" or zero in App Store Connect says little about Photo's performance.
 - **What analytics records about the URL:** only fixed categories:
   - `utm_source_class`: `chatgpt` | `other` | `none`
   - `utm_medium_class`: `cpc` | `other` | `none`
@@ -195,7 +200,7 @@ A ChatGPT ad click can't be simulated. These steps check every link we control.
      - **After Reject** (new private tab): it must stay untagged.
    - The Smart App Banner never carries `pt`/`ct`, in any of these.
    - Open `https://fitcircle.ai/new-year` with no query and accept. Its links must stay `https://apps.apple.com/app/id6811432467`.
-   - Do the same for `/photo-food-log` with `utm_campaign=chatgpt_photofoodlog`.
+   - Do the same for `/photo-food-log` with `utm_campaign=chatgpt_foodlog` (the live ad's value, via the alias) and with `chatgpt_photofoodlog`: both must link `ct=chatgpt_photofoodlog` after Accept.
 2. **Counts:** Vercel Web Analytics → Events:
    - `Store Tap` for every tap, with `campaign`, `store` and `placement`;
    - `tagged=true` / `false` only on taps made with analytics consent;
@@ -214,7 +219,74 @@ A ChatGPT ad click can't be simulated. These steps check every link we control.
 
 ## 7. External setup still needed (not done, needs approval)
 
-- **Photo ad tracking parameters** (separate doc: `CHATGPT_PHOTO_AD_TRACKING_CHANGE.md`). Until they're added, Photo clicks arrive untagged and get the plain App Store link after this deploys.
+- **Photo tracking parameters: no Ads Manager change needed.** The ads already send `chatgpt_foodlog`; the landing-page alias (local, needs deploy approval) accepts it. Optional later cleanup in `CHATGPT_PHOTO_AD_TRACKING_CHANGE.md`.
 - **A conversion event on the campaigns:** neither campaign had one attached on Dec 15. The pixel's `contents_viewed` on App Store taps is the available signal; attaching it is an Ads Manager change.
 - **App Store Connect Analytics Reports API keys** to import campaign downloads and trials per token (aggregate, still thresholded): an Admin key once to turn on the reports, then a Sales and Reports key.
 - **RevenueCat webhook delivery log:** check it, because no event of any kind has arrived since Dec 13 17:45 ET.
+
+## 8. Spend completeness in the Ads Console (local, not deployed; needs migration 147)
+
+OpenAI reports impressions and clicks within minutes, and spend later. A reported `null` means unavailable, not zero, and recent days can still change (OpenAI reporting docs, "Data Freshness & Retention").
+
+**The bug.** The connector stored a missing spend as `0`. A preliminary day then read as "$0 spent", and inflated every cost-per figure and ROAS. Dec 16 at 09:20 ET: our sync had New Year 3,139 impressions / 17 clicks and Photo 2,742 / 19, both with spend 0.00. Ads Manager later showed CA$39.37 and CA$58.41 for that day.
+
+**What changes:**
+- **Migration 147** adds `ad_metrics_daily.spend_reported` (nullable, no default):
+  - `true`: network-reported, a genuine $0 included;
+  - `false`: delivery reported, spend not yet (stored as 0);
+  - `null`: unknown (rows written before 147). A legacy ChatGPT ads zero is therefore unconfirmed, never a reported zero. A legacy non-zero amount is reported. Apple and Google legacy rows keep their old meaning.
+- **Lower bounds.** Every place that adds spend carries the flag: Overview tiles and breakdowns, campaign detail, keywords, daily chart, funnel cost and compare, P&L (days, channel returns, paid and blended), virality CAC, the email report. Affected spend shows as **"≥ $X"**. Every ratio built on it shows **"—"**: cost per tap, install, sign-up, activated, trial and subscriber, CAC, and ROAS (including the cumulative daily ROAS from the first affected day on). A note lists the dated days. No profit or margin figure exists in the console or email.
+- **No row at all** (ChatGPT ads only): a campaign-day OpenAI never returned is indistinguishable from no delivery. A ChatGPT slice with no row in range shows **"Unverified"**, not $0.00, with ratios hidden:
+  - Overview and breakdown rows (channel or entity);
+  - campaign detail "Today's spend";
+  - the funnel's ChatGPT cost tile;
+  - the email's per-campaign windows.
+
+  The email's no-spend alert for such a campaign says no rows were reported and delivery and spend are unverified. It never says "spent $0".
+- **The blind spot that remains.** In totals that mix channels, or a ChatGPT range where some days have rows and some don't, the missing days cannot be detected or flagged (the API gives no "complete through" marker). The funnel notes, Data health ("Spend completeness", kept at *warn* whenever ChatGPT ads are configured or have rows) and email notes say so. That caveat is kept separate from the dated "not reported yet" note.
+- **Not affected:** Apple Ads and Google Ads spend (`spend_reported` written `true`, and legacy rows read as reported), and anything that doesn't use spend.
+
+**Rollout order:**
+1. **Migrate first.** Old code never names the column.
+2. **Deploy.** If deployed before the migration: the sync retries without the column and the console reads without it, so ChatGPT zeros show as unconfirmed until the migration is applied. Any other error still fails the sync.
+3. **Refresh the DB contract snapshot** after applying 147.
+4. **The next sync** (it re-reads the last 7 days) rewrites recent ChatGPT rows with an authoritative flag. Older ChatGPT zeros stay "unconfirmed" by design.
+5. **Rollback caveat.** Pre-147 code writing new amounts can leave a stale `false` beside them. A non-zero amount always reads as reported, and the next current-code sync rewrites both.
+
+**Reconciliation (Dec 14–16, CAD → USD at 0.72):**
+- Dec 14–15 matched Ads Manager exactly: CA$245.65 = $176.87.
+- Dec 16 preliminary figures differed between reads, both in Ads Manager and against our sync. OpenAI documents that recent values change. I did not call that a sync defect.
+- **Budget:** the campaigns' daily limit reads CA$31.25 (API `daily_spend_limit_micros` 31,250,000), while daily spend reached about CA$70. OpenAI's docs say nothing about overdelivery. Unexplained; no setting changed.
+
+## 9. Linking a ChatGPT click to a trial on iPhone: what exists, and the options
+
+**What the shipped iOS app has** (read from `FitCircle-iOS` origin/main, 2026-12-16):
+- **SDKs:** Amplitude, Facebook (Meta), Firebase, Sentry, Google Sign-In, Google Mobile Ads + UMP, RevenueCat, Supabase and PostHog. **No mobile measurement partner**: none of Adjust, Airbridge, AppsFlyer, Branch, Kochava, Singular or Tenjin. `docs/REFERRALS_SPEC.md` records a past decision not to use Branch or AppsFlyer.
+- **Attribution code:**
+  - Apple AdServices (`AppleSearchAdsAttribution`): Apple Ads only.
+  - Meta (Facebook SDK).
+  - Firebase conversions.
+  - SKAdNetwork conversion values (`SKANConversionProvider`): these only reach ad networks that sign their impressions for SKAdNetwork or AdAttributionKit. Whether OpenAI does is not known; nothing found says so.
+  - `AttributionReporter` posts the resolved source to `/api/mobile/attribution`. Nothing in it can identify ChatGPT.
+- **Deferred link pattern:** for circle invites only. `InvitePasteboard`: the web page copies an invite link, and the app checks once per install with `detectPatterns`. iOS then shows "Allow Paste".
+- **Universal links:** `fitcircle.ai` serves `/i/*`, `/join/*`, `/c/*` and `/open*`. These only open an **installed** app; they don't survive an install.
+
+**So today the chain is:** ChatGPT click → landing visit (tagged, consented) → App Store (`ct` token only with consent) → install → app.
+- At install, nothing passes from the App Store to the app.
+- The only campaign figures past the landing page are Apple's aggregate, thresholded `ct` metrics (§3), including Free Trial Starts filtered by Campaign.
+- RevenueCat trials (§5) are all-source.
+- **No method in place links one person's click to their trial.** Unknown-source trials must not be read as ChatGPT.
+
+**Options to link trials, without fingerprinting and within the current consent model:**
+
+| Option | What it would link | Prerequisites | Privacy / consent | Limits | Cost |
+|---|---|---|---|---|---|
+| **A. App Store Connect Analytics Reports API import** (recommended next) | Downloads, sessions and trial starts **per `ct` token**, aggregate | You create an Admin key once (to request reports), then a Sales and Reports key; then an import job and console card (code) | Aggregate only; nothing per person | Apple's thresholds (≥ 5 per metric), 24 h / most-recent-link rules, UTC days, 1–2 day lag; only covers consented tagged taps | Free |
+| **B. Mobile measurement partner** (one OpenAI supports) | Click → install → in-app events, **per person only when matched deterministically** | Partner contract and SDK in the iOS app (an app release); partner click links in the ChatGPT ads (Ads Manager change); event sharing to OpenAI; privacy policy, App Privacy label and consent updates | On iOS without ATT consent there's no IDFA. Deterministic matching then needs the partner's own link-to-app hand-off. The partners' probabilistic or "modelled" matching **must be off**; it counts as fingerprinting. | With matching off, most iOS installs stay unmatched; coverage unknown until tested. ChatGPT clicks would need to go through the partner's redirect, not our consent-gated landing page, or the landing page would need a consent-gated hand-off | Partner pricing not checked; usually paid by attributed conversions |
+| **C. Consent-gated deferred link (first-party)**, using the invite pattern | Per person, only for those who consented on the landing page **and** tap "Allow Paste" | Landing page copies a short campaign link only after analytics consent; app reads it once (like `InvitePasteboard`) and reports `channel=openai_ads, campaign=<token>` to `/api/mobile/attribution`; iOS app release; privacy policy update | Opt-in twice (cookie consent + iOS paste prompt); no device signals | Low coverage (people decline paste, switch devices, copy something else); shared links are credited too; Apple review of the use | Engineering only |
+| **D. Web-first sign-up on the landing page** | Per person: the account is created on the web with the tagged visit, then signs in in the app | Email / Sign in with Apple on the landing page; account linking (exists); funnel change | First-party, consented, disclosed | Adds a step before the App Store; changes the funnel being measured | Engineering only |
+| **E. ChatGPT-only offer (custom product page or offer code)** | Trials that redeem that offer, per person | App Store Connect custom product page or subscription offer codes; RevenueCat records the offer | No tracking at all | Only people who use the offer; changes the offer | Store setup only |
+
+**Not on the table:** fingerprinting, IP and device matching, reading the pasteboard without the system prompt, and treating unknown-source trials as ChatGPT.
+
+**Recommendation:** A now. It is aggregate but free and needs no app change. Then C or E if per-person linking is needed at this spend level. B only if ChatGPT spend grows enough to justify a partner, and only with probabilistic matching off.

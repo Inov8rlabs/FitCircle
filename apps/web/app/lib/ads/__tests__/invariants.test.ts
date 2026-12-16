@@ -238,6 +238,9 @@ const RATIOS: Array<[keyof AdsMetrics, keyof AdsMetrics]> = [
   ['userToPayer', 'users'],
 ];
 
+/** Ratios built on spend: null whenever the slice's spend is unconfirmed (computeMetrics). */
+const SPEND_RATIOS = new Set<keyof AdsMetrics>(['cpt', 'cpi', 'costPerUser', 'costPerActivated', 'costPerPayer', 'roasD7', 'roasD30', 'roasToDate']);
+
 function allMetrics(input: SliceInput): AdsMetrics[] {
   return [...GROUP_BYS.flatMap((g) => buildRows(g, input).map((r) => r.metrics)), buildTotals(input).metrics];
 }
@@ -323,20 +326,25 @@ describe('invariants (200 seeded random worlds each)', { timeout: 60_000 }, () =
     }
   });
 
-  it('no NaN / Infinity anywhere; ratios are null exactly when the denominator is 0', () => {
+  it('no NaN / Infinity anywhere; ratios are null exactly when the denominator is 0 (or, for spend-based ratios, the spend is unconfirmed)', () => {
+    let unconfirmedSlices = 0;
     for (const seed of SEEDS) {
       const { input } = world(seed);
       for (const m of allMetrics(input)) {
         for (const [k, v] of Object.entries(m)) {
           if (typeof v === 'number') expect(Number.isFinite(v), `seed ${seed} ${k}=${v}`).toBe(true);
         }
+        if (m.spendIncomplete) unconfirmedSlices += 1;
         for (const [ratio, denom] of RATIOS) {
-          if (Number(m[denom]) === 0) expect(m[ratio], `seed ${seed} ${ratio}`).toBeNull();
+          // spend-status.ts: a slice with unconfirmed spend (a ChatGPT ads zero without spend_reported) hides every spend-based ratio.
+          if (Number(m[denom]) === 0 || (m.spendIncomplete && SPEND_RATIOS.has(ratio))) expect(m[ratio], `seed ${seed} ${ratio}`).toBeNull();
           else expect(Number.isFinite(m[ratio] as number), `seed ${seed} ${ratio}`).toBe(true);
         }
       }
       for (const p of buildTimeseries(START, END, input)) for (const v of Object.values(p)) if (typeof v === 'number') expect(Number.isFinite(v)).toBe(true);
     }
+    // The random worlds do contain unconfirmed ChatGPT ads spend, so the rule above is exercised.
+    expect(unconfirmedSlices).toBeGreaterThan(0);
   });
 
   it('excluding test users never increases any count (rows and totals)', () => {

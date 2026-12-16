@@ -4,6 +4,7 @@ import {
   AD_LANDING_PATHS,
   ASC_PROVIDER_TOKEN,
   CHATGPT_CAMPAIGNS,
+  UTM_CAMPAIGN_CANONICAL,
   WORKOUTS_LANDING_LIVE,
   campaignAppStoreUrl,
   campaignPlayStoreUrl,
@@ -129,8 +130,41 @@ describe('ChatGPT-tagged landing visits (landingLinks)', () => {
     expect(new URLSearchParams(new URL(l.play).searchParams.get('referrer') ?? '').get('utm_source')).not.toBe('chatgpt');
   });
 
-  it('Photo’s old token is not accepted on the Photo page', () => {
-    expect(landingLinks(PHOTO, 'utm_source=chatgpt&utm_medium=cpc&utm_campaign=chatgpt_foodlog', '1').tagged).toBe(false);
+  it('Photo’s live ad value (utm_campaign=chatgpt_foodlog) tags the Photo page, with the canonical App Store token', () => {
+    const live = 'utm_source=chatgpt&utm_medium=cpc&utm_campaign=chatgpt_foodlog&utm_content=probe-123';
+    const l = landingLinks(PHOTO, live, '128939460');
+    expect(l.tagged).toBe(true);
+    expect(l.appStore).toBe('https://apps.apple.com/app/apple-store/id6811432467?pt=128939460&ct=chatgpt_photofoodlog&mt=8');
+    expect(l.appStore).not.toContain('chatgpt_foodlog');
+    expect(new URLSearchParams(new URL(l.play).searchParams.get('referrer') ?? '').get('utm_campaign')).toBe('chatgpt_photofoodlog');
+    // The alias belongs to Photo only: on the New Year page it is another campaign.
+    expect(landingLinks(NY, live, '1').tagged).toBe(false);
+  });
+
+  it.each([
+    ['different case', 'Chatgpt_foodlog'],
+    ['a longer value', 'chatgpt_foodlog2'],
+    ['a prefix', 'chatgpt_food'],
+    ['an encoded separator', 'chatgpt_foodlog%26x%3D1'],
+  ])('Photo alias near-misses stay untagged: %s', (_label, value) => {
+    expect(landingLinks(PHOTO, `utm_source=chatgpt&utm_medium=cpc&utm_campaign=${value}`, '1').tagged).toBe(false);
+  });
+
+  it('the alias still needs the ChatGPT source and medium; the path alone never tags', () => {
+    expect(landingLinks(PHOTO, 'utm_campaign=chatgpt_foodlog', '1').tagged).toBe(false);
+    expect(landingLinks(PHOTO, 'utm_source=google&utm_medium=cpc&utm_campaign=chatgpt_foodlog', '1').tagged).toBe(false);
+    expect(landingLinks(PHOTO, '', '1').tagged).toBe(false);
+  });
+
+  it('every accepted utm_campaign value belongs to exactly one page', () => {
+    const all = Object.values(CHATGPT_CAMPAIGNS).flatMap((c) => [c.ct, ...(c.utmCampaignAliases ?? [])]);
+    expect(new Set(all).size).toBe(all.length);
+    expect([...UTM_CAMPAIGN_CANONICAL.entries()]).toEqual([
+      ['chatgpt_newyear', 'chatgpt_newyear'],
+      ['chatgpt_photofoodlog', 'chatgpt_photofoodlog'],
+      ['chatgpt_foodlog', 'chatgpt_photofoodlog'],
+      ['chatgpt_workouts', 'chatgpt_workouts'],
+    ]);
   });
 
   it('surrounding spaces are ignored; everything else must match exactly', () => {
@@ -153,11 +187,16 @@ describe('classifyLandingUtm (what analytics may record)', () => {
     expect(classifyLandingUtm(TAGGED_PHOTO)).toEqual({ utm_source_class: 'chatgpt', utm_medium_class: 'cpc', utm_campaign_class: 'chatgpt_photofoodlog' });
   });
 
+  it('records a campaign alias as its canonical token, never the raw value', () => {
+    expect(classifyLandingUtm('utm_source=chatgpt&utm_medium=cpc&utm_campaign=chatgpt_foodlog').utm_campaign_class).toBe('chatgpt_photofoodlog');
+    expect(classifyLandingUtm('utm_campaign=CHATGPT_FOODLOG').utm_campaign_class).toBe('other');
+  });
+
   it('absent or blank → none; anything else (identifiers, typos, other campaigns) → other', () => {
     expect(classifyLandingUtm('')).toEqual({ utm_source_class: 'none', utm_medium_class: 'none', utm_campaign_class: 'none' });
     expect(classifyLandingUtm('utm_source=%20&utm_medium=')).toEqual({ utm_source_class: 'none', utm_medium_class: 'none', utm_campaign_class: 'none' });
     expect(
-      classifyLandingUtm('utm_source=jane.doe%40example.com&utm_medium=uid_8812731&utm_campaign=chatgpt_foodlog')
+      classifyLandingUtm('utm_source=jane.doe%40example.com&utm_medium=uid_8812731&utm_campaign=chatgpt_foodlog_jane')
     ).toEqual({ utm_source_class: 'other', utm_medium_class: 'other', utm_campaign_class: 'other' });
     expect(classifyLandingUtm(`utm_campaign=${'x'.repeat(500)}`).utm_campaign_class).toBe('other');
   });

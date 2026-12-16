@@ -229,14 +229,16 @@ export interface RevenueDayPoint {
   subscriptionRevenue: number;
   /** Paid-ad spend (campaign level, network report day). */
   spend: number;
-  /** (adRevenue + subscriptionRevenue) ÷ spend for the day; null without spend (ad revenue counts as 0 only in this sum when unknown). */
+  /** (adRevenue + subscriptionRevenue) ÷ spend for the day; null without spend or with unconfirmed spend (ad revenue counts as 0 only in this sum when unknown). */
   roas: number | null;
+  /** Some of the day's spend is not confirmed by the network yet (spend-status.ts): `spend` is a lower bound. */
+  spendIncomplete: boolean;
 }
 
 export function revenueDays(
   start: string,
   end: string,
-  input: { revenueRows: AdRevenueRow[]; dau: Map<string, number>; subscriptionByDay: Map<string, number>; spendByDay: Map<string, number>; adConnected?: boolean }
+  input: { revenueRows: AdRevenueRow[]; dau: Map<string, number>; subscriptionByDay: Map<string, number>; spendByDay: Map<string, number>; adConnected?: boolean; unconfirmedSpendDays?: ReadonlySet<string> }
 ): RevenueDayPoint[] {
   const connected = input.adConnected !== false;
   const ad = new Map<string, { e: number; i: number }>();
@@ -256,6 +258,7 @@ export function revenueDays(
     const dau = dauDay.has(date) ? dauDay.get(date)! : null;
     const subs = round2(input.subscriptionByDay.get(date) ?? 0);
     const spend = round2(input.spendByDay.get(date) ?? 0);
+    const spendIncomplete = input.unconfirmedSpendDays?.has(date) === true;
     return {
       date,
       adRevenue: connected ? round6(a.e) : null,
@@ -264,7 +267,8 @@ export function revenueDays(
       arpdau: connected && dau ? a.e / dau : null,
       subscriptionRevenue: subs,
       spend,
-      roas: ratio(a.e + subs, spend),
+      roas: spendIncomplete ? null : ratio(a.e + subs, spend),
+      spendIncomplete,
     };
   });
 }

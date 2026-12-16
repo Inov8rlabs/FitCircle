@@ -27,6 +27,11 @@ export class AdsFakeDb {
   tables: Record<string, Row[]> = {};
   failing = new Set<string>();
   /**
+   * Columns a table does not have yet (a migration not applied): selecting one fails like Postgres
+   * ("column t.c does not exist"), writing one fails like PostgREST ("Could not find the 'c' column").
+   */
+  missingColumns: Record<string, Set<string>> = {};
+  /**
    * Like Postgres, give no guarantee for rows the ORDER BY doesn't distinguish:
    * each query sees ties in a different (shuffled) order, so offset pagination
    * without a unique order skips / repeats rows.
@@ -65,8 +70,11 @@ class FakeQuery implements PromiseLike<any> {
     private table: string
   ) {}
 
-  select(_cols?: string) {
+  private selected: string | null = null;
+
+  select(cols?: string) {
     if (this.op !== 'select') this.returning = true;
+    else this.selected = cols ?? null;
     return this;
   }
   insert(rows: Row | Row[]) {
@@ -139,6 +147,18 @@ class FakeQuery implements PromiseLike<any> {
 
   private run(): { data: any; error: any } {
     if (this.db.failing.has(this.table)) return { data: null, error: { message: `${this.table} unavailable` } };
+    const missing = this.db.missingColumns[this.table];
+    if (missing?.size) {
+      if (this.op === 'select' && this.selected) {
+        const col = this.selected.split(',').map((c) => c.trim()).find((c) => missing.has(c));
+        if (col) return { data: null, error: { code: '42703', message: `column ${this.table}.${col} does not exist` } };
+      }
+      if (this.op === 'insert' || this.op === 'upsert' || this.op === 'update') {
+        const list = (Array.isArray(this.payload) ? this.payload : [this.payload]) as Row[];
+        const col = list.flatMap((r) => Object.keys(r ?? {})).find((c) => missing.has(c));
+        if (col) return { data: null, error: { code: 'PGRST204', message: `Could not find the '${col}' column of '${this.table}' in the schema cache` } };
+      }
+    }
     const rows = this.db.rows(this.table);
     const now = new Date().toISOString();
     if (this.op === 'insert') {

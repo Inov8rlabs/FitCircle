@@ -132,6 +132,8 @@ Time series: spend and installs by report day; users, activated, payers and reve
 
 ## 6. Known limitations
 
+- **Unconfirmed spend (ChatGPT ads, migration 147).** OpenAI reports delivery before spend. A day whose spend is not reported yet, or a ChatGPT 0 stored before 147, is *unconfirmed*: every total that includes it is a lower bound (shown "≥ $X", flag `spendIncomplete`). Every spend-based ratio is null: cost per tap, install, sign-up, activated, trial and payer, CAC, ROAS, and the cumulative daily ROAS from that day on. A ChatGPT slice with **no row at all** in range is `spendUnverified` (shown "Unverified", never $0.00). A missing campaign-day *inside* a range with other rows cannot be detected: the API gives no completeness marker. Data health "Spend completeness" stays *warn* while ChatGPT ads are configured. Rules: `lib/ads/spend-status.ts`.
+
 - **Cash basis.** Revenue is counted when charged. An annual plan ($29.99) counts in full at purchase; a lifetime
   purchase ($179.99) counts once. There is no deferral, no MRR normalisation and **no LTV projection** yet — "to date"
   ROAS understates long-run value for monthly plans and front-loads annual/lifetime.

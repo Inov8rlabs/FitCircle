@@ -232,9 +232,13 @@ export function insightFields(level: Level): string[] {
 /** A flat insights key, prefixed (`campaign_spend`) or not (`spend`). */
 const pick = (r: Json, level: Level, metric: string) => r[`${level}_${metric}`] ?? r[metric];
 
-/** Spend of one insights row in major units: `*_spend_micros` when returned, else `spend`. */
-export function rowSpend(r: Json, level: Level): number {
-  return moneyOf(pick(r, level, 'spend_micros'), pick(r, level, 'spend')) ?? 0;
+/**
+ * Spend of one insights row in major units: `*_spend_micros` when returned, else `spend`. Null when
+ * the row carries no spend at all: ChatGPT ads report impressions and clicks before spend, and that
+ * is not a zero (migration 147, lib/ads/spend-status.ts). A returned 0 stays 0.
+ */
+export function rowSpend(r: Json, level: Level): number | null {
+  return moneyOf(pick(r, level, 'spend_micros'), pick(r, level, 'spend'));
 }
 
 export function rowDate(r: Json, tz: string): string | null {
@@ -267,9 +271,13 @@ export function mapOpenAiDaily(rows: Json[], level: Level, currency: string, tz:
       installs: 0,
       newDownloads: 0,
       redownloads: 0,
+      spendReported: true,
       _cents: 0,
     };
-    row._cents += Math.round(rowSpend(r, level) * 100);
+    const spend = rowSpend(r, level);
+    // One source row without spend leaves the day's sum unconfirmed (stored as reported-so-far).
+    if (spend === null) row.spendReported = false;
+    row._cents += Math.round((spend ?? 0) * 100);
     row.spend = row._cents / 100;
     row.impressions += int(pick(r, level, 'impressions'));
     row.taps += int(pick(r, level, 'clicks'));

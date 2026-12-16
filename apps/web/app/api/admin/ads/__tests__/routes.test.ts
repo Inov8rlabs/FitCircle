@@ -206,7 +206,7 @@ describe('overview / timeseries / campaign shapes', () => {
   it('overview carries dataHealth (computed on read) and KPI definitions', async () => {
     const { data } = await (await overview(req('/api/admin/ads/overview?groupBy=channel', { as: ADMIN }))).json();
     const h = data.dataHealth;
-    expect(h.checks.map((c: any) => c.key)).toEqual(['sync', 'spend_reconciliation', 'attribution', 'revenue', 'currency']);
+    expect(h.checks.map((c: any) => c.key)).toEqual(['sync', 'spend_reconciliation', 'spend_completeness', 'attribution', 'revenue', 'currency']);
     // Just synced by the cron in beforeEach.
     expect(h.sync.find((s: any) => s.channel === 'apple_ads')).toMatchObject({ configured: true, status: 'ok', lastRunFailed: false });
     expect(h.sync.find((s: any) => s.channel === 'apple_ads').ageMinutes).toBeLessThan(5);
@@ -220,7 +220,7 @@ describe('overview / timeseries / campaign shapes', () => {
     expect(h.currency).toEqual({ status: 'ok', mixedCurrency: false, currencies: ['USD'], converted: [] });
     expect(h.status).toBe('error');
     expect(data.definitions.costPerPayer).toMatch(/payers/);
-    for (const k of Object.keys(data.totals.metrics).filter((k) => !['currency', 'mixedCurrency', 'incomplete', 'attributionCoverageBasis'].includes(k))) expect(data.definitions[k]).toBeTruthy();
+    for (const k of Object.keys(data.totals.metrics).filter((k) => !['currency', 'mixedCurrency', 'spendIncomplete', 'spendUnverified', 'incomplete', 'attributionCoverageBasis'].includes(k))) expect(data.definitions[k]).toBeTruthy();
   });
 
   it('dataHealth: a failed latest sync with no earlier success is an error', async () => {

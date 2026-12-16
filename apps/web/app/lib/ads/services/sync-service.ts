@@ -10,6 +10,7 @@ import { addDays, todayInTz, ymdInTz } from '../dates';
 import { externalChangeRows } from '../external-changes';
 import type { AdChannel, AdConversionDailyInput, AdDailyMetricInput, AdEntityInput, AdEntityRow, ChannelSyncStatus } from '../types';
 import { AD_CHANNELS } from '../types';
+import { isMissingSpendReportedColumn } from '../spend-status';
 
 import { chunk, db } from './db';
 
@@ -61,6 +62,8 @@ export function metricToRow(m: AdDailyMetricInput, syncedAt: string) {
     campaign_external_id: m.campaignExternalId,
     date: m.date,
     spend: m.spend,
+    // Migration 147. Connectors that always receive a spend number omit spendReported: reported.
+    spend_reported: m.spendReported ?? true,
     currency: m.currency,
     impressions: m.impressions,
     taps: m.taps,
@@ -138,8 +141,25 @@ export class AdsSyncService {
   static async upsertMetrics(rows: AdDailyMetricInput[], syncedAt = new Date().toISOString()): Promise<number> {
     const supabase = db();
     const uniq = new Map(rows.map((m) => [`${m.channel}|${m.level}|${m.externalId}|${m.date}`, m]));
+    let withFlag = true;
     for (const part of chunk([...uniq.values()], 500)) {
-      const { error } = await supabase.from('ad_metrics_daily').upsert(part.map((m) => metricToRow(m, syncedAt)), { onConflict: 'channel,level,external_id,date' });
+      const write = (flag: boolean) =>
+        supabase.from('ad_metrics_daily').upsert(
+          part.map((m) => {
+            const row: Record<string, unknown> = metricToRow(m, syncedAt);
+            if (!flag) delete row.spend_reported;
+            return row;
+          }),
+          { onConflict: 'channel,level,external_id,date' }
+        );
+      let { error } = await write(withFlag);
+      // Deployed before migration 147: write without the flag (rows stay unknown, which readers
+      // treat as unconfirmed for ChatGPT ads) instead of failing every sync.
+      if (error && withFlag && isMissingSpendReportedColumn(error.message)) {
+        console.warn('[ads/sync] ad_metrics_daily.spend_reported missing (migration 147 not applied): writing without it');
+        withFlag = false;
+        ({ error } = await write(false));
+      }
       if (error) throw new Error(`ad_metrics_daily upsert: ${error.message}`);
     }
     return uniq.size;

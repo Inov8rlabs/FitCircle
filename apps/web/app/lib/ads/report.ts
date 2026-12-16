@@ -6,7 +6,8 @@
  * level land in a per-channel "(none)" row, never folded into another row.
  */
 import { eachDay } from './dates';
-import { addDelivery, computeMetrics, cumulativeRoas, type CohortUser, type DeliveryTotals, emptyDelivery, type NetworkConversions, userOutcome, type UserOutcome } from './metrics';
+import { spendConfirmed } from './spend-status';
+import { addDelivery, computeMetrics, cumulativeRoas, markSpendUnverified, type CohortUser, type DeliveryTotals, emptyDelivery, type NetworkConversions, userOutcome, type UserOutcome } from './metrics';
 import {
   AD_CHANNELS,
   type AdEntityRow,
@@ -226,14 +227,17 @@ export function buildRows(groupBy: GroupBy, input: SliceInput): AdsRow[] {
   const rows: AdsRow[] = [];
   for (const key of keys) {
     const conv = conversions.get(key);
-    const metrics = computeMetrics(delivery.get(key) ?? emptyDelivery(), outcomes.get(key) ?? [], { rangeEnd: input.rangeEnd, today: input.today }, conv ? networkFor(conv) : null);
-    rows.push({ ...describe(groupBy, key, byEntity, campaigns), metrics });
+    const computed = computeMetrics(delivery.get(key) ?? emptyDelivery(), outcomes.get(key) ?? [], { rangeEnd: input.rangeEnd, today: input.today }, conv ? networkFor(conv) : null);
+    const described = describe(groupBy, key, byEntity, campaigns);
+    // A ChatGPT ads row (entity or channel) with no delivery row in range: $0 by absence, unverified.
+    const metrics = !delivery.has(key) && described.channel === 'openai_ads' ? markSpendUnverified(computed) : computed;
+    rows.push({ ...described, metrics });
   }
   rows.sort((a, b) => b.metrics.spend - a.metrics.spend || b.metrics.users - a.metrics.users || a.label.localeCompare(b.label));
   return rows;
 }
 
-type DeliveryFields = Pick<AdMetricRow, 'spend' | 'currency' | 'impressions' | 'taps' | 'installs'>;
+type DeliveryFields = Pick<AdMetricRow, 'spend' | 'currency' | 'impressions' | 'taps' | 'installs'> & { spendIncomplete?: boolean };
 
 /**
  * Per channel: campaign-level delivery minus the delivery reported on `level`
@@ -253,6 +257,8 @@ export function childRemainders(rows: AdMetricRow[], level: AdLevel, filter?: Sl
     const k = child.get(channel) ?? emptyDelivery();
     const rest = {
       spend: Math.max(0, Math.round(c.spend * 100) - Math.round(k.spend * 100)) / 100,
+      // Derived from unconfirmed spend (spend-status.ts) → the remainder is unconfirmed too.
+      spendIncomplete: c.spendIncomplete || k.spendIncomplete,
       currency: c.currency,
       impressions: Math.max(0, c.impressions - k.impressions),
       taps: Math.max(0, c.taps - k.taps),
@@ -350,13 +356,14 @@ export function buildTotals(input: SliceInput): AdsRow {
 export function buildTimeseries(start: string, end: string, input: SliceInput): TimeseriesPoint[] {
   const days = eachDay(start, end);
   const idx = new Map(days.map((d, i) => [d, i]));
-  const pts = days.map((date) => ({ date, spend: 0, installs: 0, users: 0, activated: 0, payers: 0, revenue: 0, cumulativeRoas: null as number | null }));
+  const pts = days.map((date) => ({ date, spend: 0, installs: 0, users: 0, activated: 0, payers: 0, revenue: 0, cumulativeRoas: null as number | null, spendIncomplete: false }));
   for (const r of input.metricRows) {
     if (r.level !== 'campaign' || !inFilterRow(r, input.filter)) continue;
     const i = idx.get(r.date);
     if (i === undefined) continue;
     pts[i].spend = (Math.round(pts[i].spend * 100) + Math.round((Number(r.spend) || 0) * 100)) / 100;
     pts[i].installs += Number(r.installs) || 0;
+    if (!spendConfirmed(r)) pts[i].spendIncomplete = true;
   }
   for (const u of input.cohort) {
     if (!inTotalsUser(u, input.filter)) continue;
@@ -369,6 +376,11 @@ export function buildTimeseries(start: string, end: string, input: SliceInput): 
     pts[i].revenue = (Math.round(pts[i].revenue * 100) + Math.round(o.revenueToDate * 100)) / 100;
   }
   const roas = cumulativeRoas(pts);
-  pts.forEach((p, i) => (p.cumulativeRoas = roas[i]));
+  // Cumulative: once a day's spend is unconfirmed, every later to-date ROAS would overstate the return.
+  let unconfirmed = false;
+  pts.forEach((p, i) => {
+    unconfirmed ||= p.spendIncomplete;
+    p.cumulativeRoas = unconfirmed ? null : roas[i];
+  });
   return pts;
 }

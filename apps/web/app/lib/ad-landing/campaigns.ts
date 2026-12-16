@@ -34,15 +34,23 @@ export interface AdCampaign {
    * `utm_campaign` the ad's tracking parameters must carry for a visit to count as tagged.
    */
   ct: string;
+  /**
+   * Other `utm_campaign` values the page's live ad sends that mean this same campaign. Exact,
+   * case-sensitive matches only; analytics records them as the canonical `ct`, and a tagged visit
+   * still gets the `ct` campaign link. Each value may belong to one page only.
+   */
+  utmCampaignAliases?: readonly string[];
   /** Whether the page may be indexed and listed in the sitemap. */
   live: boolean;
 }
 
 export const CHATGPT_CAMPAIGNS: Readonly<Record<AdLandingPage, AdCampaign>> = {
   new_year: { page: 'new_year', path: '/new-year', ct: 'chatgpt_newyear', live: true },
-  // /food-log is the signed-in web food log, so the landing page lives next to it. Token as generated
-  // in App Store Connect (Dec 15); links before then used chatgpt_foodlog.
-  food_log: { page: 'food_log', path: '/photo-food-log', ct: 'chatgpt_photofoodlog', live: true },
+  // /food-log is the signed-in web food log, so the landing page lives next to it. App Store token as
+  // generated in App Store Connect on Dec 15 (links before then used ct=chatgpt_foodlog). The Photo
+  // ad's tracking template, as synced from the OpenAI API on Dec 16 (campaign and ad-group level; the
+  // ad inherits it), sets utm_campaign=chatgpt_foodlog. Real clicks' query strings were not observed.
+  food_log: { page: 'food_log', path: '/photo-food-log', ct: 'chatgpt_photofoodlog', utmCampaignAliases: ['chatgpt_foodlog'], live: true },
   workouts: { page: 'workouts', path: '/workouts', ct: 'chatgpt_workouts', live: WORKOUTS_LANDING_LIVE },
 };
 
@@ -92,8 +100,13 @@ export function campaignPlayStoreUrl(ct: string): string {
 export const CHATGPT_UTM_SOURCE = 'chatgpt';
 export const CHATGPT_UTM_MEDIUM = 'cpc';
 
-/** Our own ChatGPT campaign tokens: the only utm_campaign values recorded as themselves. */
+/** Our own ChatGPT campaign tokens: the only utm_campaign classes recorded (aliases map onto them). */
 export const CHATGPT_CAMPAIGN_TOKENS = Object.values(CHATGPT_CAMPAIGNS).map((c) => c.ct);
+
+/** Every accepted utm_campaign value → its page's canonical token (each `ct` plus its exact aliases). */
+export const UTM_CAMPAIGN_CANONICAL: ReadonlyMap<string, string> = new Map(
+  Object.values(CHATGPT_CAMPAIGNS).flatMap((c) => [c.ct, ...(c.utmCampaignAliases ?? [])].map((v) => [v, c.ct] as const))
+);
 
 export type UtmSourceClass = 'chatgpt' | 'other' | 'none';
 export type UtmMediumClass = 'cpc' | 'other' | 'none';
@@ -102,8 +115,8 @@ export type UtmCampaignClass = 'chatgpt_newyear' | 'chatgpt_photofoodlog' | 'cha
 /**
  * The landing URL's UTMs as fixed categories. Query values are untrusted (a link can carry an email
  * address, a user id or any other string), so no raw value is ever kept or sent: an exact match with
- * an allow-listed value maps to that value, any other present value to `other`, an absent or empty
- * one to `none`. utm_content and utm_term are ignored.
+ * an allow-listed value maps to that value (a campaign alias to its page's canonical token), any other
+ * present value to `other`, an absent or empty one to `none`. utm_content and utm_term are ignored.
  */
 export interface LandingUtmClasses {
   utm_source_class: UtmSourceClass;
@@ -135,14 +148,19 @@ export function classifyLandingUtm(search: LandingSearch): LandingUtmClasses {
   return {
     utm_source_class: classify(firstParam(search, 'utm_source'), [CHATGPT_UTM_SOURCE] as const),
     utm_medium_class: classify(firstParam(search, 'utm_medium'), [CHATGPT_UTM_MEDIUM] as const),
-    utm_campaign_class: classify(firstParam(search, 'utm_campaign'), CHATGPT_CAMPAIGN_TOKENS as UtmCampaignClass[]) as UtmCampaignClass,
+    utm_campaign_class: classifyCampaign(firstParam(search, 'utm_campaign')),
   };
+}
+
+function classifyCampaign(value: string | null): UtmCampaignClass {
+  if (value === null) return 'none';
+  return (UTM_CAMPAIGN_CANONICAL.get(value) as UtmCampaignClass | undefined) ?? 'other';
 }
 
 /**
  * A "ChatGPT-tagged landing visit": the URL carries exactly utm_source=chatgpt, utm_medium=cpc and
- * utm_campaign=<this page's campaign token> (case-sensitive, surrounding spaces ignored, the first
- * value wins when a key repeats). It is NOT a verified ad click: tagged links can be shared or
+ * utm_campaign=<this page's campaign token or one of its aliases> (case-sensitive, surrounding spaces
+ * ignored, the first value wins when a key repeats). It is NOT a verified ad click: tagged links can be shared or
  * revisited, and Ads Manager counts clicks separately. Absent, malformed, partial or other-campaign
  * UTMs are untagged, and so is the page path alone.
  */

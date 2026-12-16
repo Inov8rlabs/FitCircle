@@ -17,9 +17,10 @@ import { emailBrandHeader } from '../email/brand-shell';
 import { type AdRevenueMetrics, type AdRevenueRow, sumRevenue } from './ad-revenue';
 import { addDays, ymdInTz } from './dates';
 import { fxRateToUsd, toUsd } from './fx';
-import { ratio, sumDelivery } from './metrics';
+import { type DeliveryAddend, ratio, sumDelivery } from './metrics';
 import type { TestUserReason } from './test-users';
 import { AD_CHANNELS, type AdChannel, type AdEntityRow, type AdMetricRow, type AttributionChannel, CHANNEL_LABEL } from './types';
+import { unconfirmedSpendDays, unconfirmedSpendNote } from './spend-status';
 
 export type WindowKey = 'today' | 'yesterday' | 'launch';
 export const WINDOW_KEYS: WindowKey[] = ['today', 'yesterday', 'launch'];
@@ -33,7 +34,12 @@ export interface ReportWindow {
 }
 
 export interface DeliveryStats {
+  /** A lower bound when spendIncomplete. */
   spend: number;
+  /** Some spend is not confirmed by the network yet (spend-status.ts): CPI is then null. */
+  spendIncomplete: boolean;
+  /** A ChatGPT ads campaign with no row in this window: spend 0 by absence, unverified (not a reported $0). */
+  spendUnverified?: boolean;
   impressions: number;
   taps: number;
   installs: number;
@@ -130,6 +136,8 @@ export interface AdsEmailReport {
   recurring: RecurringEmail | null;
   /** How non-USD spend was converted (e.g. ChatGPT ads CAD → USD); empty when all spend is USD. */
   currencyNotes: string[];
+  /** Known unconfirmed spend (dated), then the separate caveat that ChatGPT ads days with no row cannot be verified. */
+  spendNotes: string[];
 }
 
 /** Run-rate (not cash): normalized MRR / ARR from active paid subscriptions. */
@@ -159,8 +167,10 @@ export interface RevenueVsSpend {
   adRevenue: number | null;
   /** subscriptionNet + adRevenue. */
   totalNet: number;
+  /** A lower bound when spendIncomplete. */
   spend: number;
-  /** totalNet ÷ spend. */
+  spendIncomplete: boolean;
+  /** totalNet ÷ spend; null with unconfirmed spend (it would overstate the return). */
   returnOnSpend: number | null;
 }
 
@@ -240,14 +250,15 @@ export function isLive(e: Pick<AdEntityRow, 'status' | 'serving_status' | 'end_a
   return true;
 }
 
-export function deliveryStats(rows: Array<Pick<AdMetricRow, 'spend' | 'currency' | 'impressions' | 'taps' | 'installs'>>): DeliveryStats {
+export function deliveryStats(rows: DeliveryAddend[]): DeliveryStats {
   const d = sumDelivery(rows);
   return {
     spend: d.spend,
+    spendIncomplete: d.spendIncomplete,
     impressions: d.impressions,
     taps: d.taps,
     installs: d.installs,
-    cpi: ratio(d.spend, d.installs),
+    cpi: d.spendIncomplete ? null : ratio(d.spend, d.installs),
     ttr: ratio(d.taps, d.impressions),
     conversionRate: ratio(d.installs, d.taps),
   };
@@ -292,7 +303,12 @@ export function buildAdsEmailReport(input: BuildReportInput): AdsEmailReport {
 
   const campaigns: CampaignReport[] = [...keys.values()].map(({ channel, externalId, entity }) => {
     const rows = campaignRows.filter((r) => r.channel === channel && r.external_id === externalId);
-    const statsFor = (w: ReportWindow) => deliveryStats(rows.filter((r) => inWindow(r.date, w)));
+    const statsFor = (w: ReportWindow) => {
+      const inW = rows.filter((r) => inWindow(r.date, w));
+      const st = deliveryStats(inW);
+      // A ChatGPT ads campaign with no row in the window: 0 by absence, unverified (spend-status.ts), not a reported $0.
+      return channel === 'openai_ads' && inW.length === 0 ? { ...st, spendUnverified: true, cpi: null } : st;
+    };
     return {
       channel,
       externalId,
@@ -358,6 +374,7 @@ export function buildAdsEmailReport(input: BuildReportInput): AdsEmailReport {
     revenue: null,
     recurring: input.recurring ?? null,
     currencyNotes: currencyNotes(campaignRows.filter((r) => inWindow(r.date, byKey.launch))),
+    spendNotes: spendNotes(campaignRows.filter((r) => inWindow(r.date, byKey.launch)), input.sync),
   };
   if (input.subscriptionByDay) {
     const subs = input.subscriptionByDay;
@@ -381,13 +398,30 @@ export function buildAdsEmailReport(input: BuildReportInput): AdsEmailReport {
         adRevenue: ad,
         totalNet,
         spend: totals[key].spend,
-        returnOnSpend: ratio(totalNet, totals[key].spend),
+        spendIncomplete: totals[key].spendIncomplete,
+        returnOnSpend: totals[key].spendIncomplete ? null : ratio(totalNet, totals[key].spend),
       };
     };
     report.revenue = { today: revenueFor('today'), yesterday: revenueFor('yesterday'), launch: revenueFor('launch') };
   }
   report.alerts = buildAlerts(report, input.entities, now);
   return report;
+}
+
+/**
+ * Spend notes, kept as two separate statements:
+ *  1. Known incompleteness: dated ChatGPT ads days whose spend is not reported yet / unconfirmed (spend-status.ts).
+ *  2. Unknown: a ChatGPT ads campaign-day with no row at all cannot be told apart from no delivery.
+ *     Shown whenever ChatGPT ads are configured or have rows, even when (1) is empty.
+ */
+export function spendNotes(rows: AdMetricRow[], sync: Array<{ channel: string; configured: boolean }>): string[] {
+  const out: string[] = [];
+  const known = unconfirmedSpendNote(unconfirmedSpendDays(rows));
+  if (known) out.push(`${known} Revenue ÷ spend and CPI are hidden for windows that include them.`);
+  if (sync.some((s) => s.channel === 'openai_ads' && s.configured) || rows.some((r) => r.channel === 'openai_ads')) {
+    out.push('ChatGPT ads: a campaign-day with no row at all is counted as no delivery but is unverified (OpenAI gives no way to tell it apart from data not processed yet), so spend can be missing without being flagged above.');
+  }
+  return out;
 }
 
 /** "ChatGPT ads spend is reported in CAD and converted to USD at 0.72 USD/CAD." per converted currency. */
@@ -432,13 +466,22 @@ export function buildAlerts(report: Pick<AdsEmailReport, 'campaigns' | 'sync' | 
     const entity = entities.find((e) => e.level === 'campaign' && e.channel === c.channel && e.external_id === c.externalId);
     const startedMs = entity?.start_at ? Date.parse(entity.start_at) : NaN;
     const runningLongEnough = !Number.isFinite(startedMs) || now.getTime() - startedMs >= 24 * 3600_000;
-    if (c.live && runningLongEnough && c.windows.yesterday.spend === 0 && c.windows.today.spend === 0) {
-      alerts.push({ kind: 'no_spend', message: `${label(c)} is live but spent $0 yesterday and today so far (no spend in the last 24 h+) — check budget, bids and serving status` });
+    // Unconfirmed spend is stored as 0 (ChatGPT ads report spend late): not evidence of "no spend".
+    const spendKnown = !c.windows.yesterday.spendIncomplete && !c.windows.today.spendIncomplete;
+    if (c.live && runningLongEnough && spendKnown && c.windows.yesterday.spend === 0 && c.windows.today.spend === 0) {
+      // ChatGPT ads with no rows: we only know nothing was reported, not that $0 was spent.
+      const noRows = c.windows.yesterday.spendUnverified === true && c.windows.today.spendUnverified === true;
+      alerts.push({
+        kind: 'no_spend',
+        message: noRows
+          ? `${label(c)} is live but no rows were reported for yesterday or today so far, so its delivery and spend are unverified: either nothing served or the data has not arrived yet — check budget, bids and serving status`
+          : `${label(c)} is live but spent $0 yesterday and today so far (no spend in the last 24 h+) — check budget, bids and serving status`,
+      });
     }
 
     const base = c.windows.launch.cpi;
     const y = c.windows.yesterday;
-    if (base !== null && y.spend > 0) {
+    if (base !== null && y.spend > 0 && !y.spendIncomplete) {
       if (y.cpi !== null && y.cpi > CPI_SPIKE_FACTOR * base) {
         alerts.push({ kind: 'cpi_spike', message: `${label(c)}: yesterday's CPI ${money(y.cpi)} is more than 2× the since-launch CPI ${money(base)}` });
       } else if (y.cpi === null && y.spend > CPI_SPIKE_FACTOR * base) {
@@ -482,11 +525,11 @@ export function renderSubject(r: AdsEmailReport): string {
   const t = r.totals[h.key];
   const alerts = r.alerts.length ? ` [${r.alerts.length} alert${r.alerts.length === 1 ? '' : 's'}]` : '';
   const rev = r.revenue ? `, ${money(r.revenue[h.key].totalNet)} revenue` : '';
-  return `FitCircle ads — ${r.dayLabel} ${r.slot}: ${money(t.spend)} spend, ${int(t.installs)} install${t.installs === 1 ? '' : 's'}${rev} ${h.word}${alerts}`;
+  return `FitCircle ads — ${r.dayLabel} ${r.slot}: ${t.spendIncomplete ? '≥ ' : ''}${money(t.spend)} spend, ${int(t.installs)} install${t.installs === 1 ? '' : 's'}${rev} ${h.word}${alerts}`;
 }
 
 const DELIVERY_ROWS: Array<[string, (s: DeliveryStats) => string]> = [
-  ['Spend', (s) => money(s.spend)],
+  ['Spend', (s) => (s.spendUnverified ? 'no data (unverified)' : s.spendIncomplete ? `≥ ${money(s.spend)} (incomplete)` : money(s.spend))],
   ['Impressions', (s) => int(s.impressions)],
   ['Taps', (s) => int(s.taps)],
   ['Installs', (s) => int(s.installs)],
@@ -511,7 +554,7 @@ const REVENUE_ROWS: Array<[string, (v: RevenueVsSpend) => string]> = [
   ['Subscriptions — gross (paid)', (v) => `${money(v.subscriptionGross)} (${int(v.subscriptionCharges)} charge${v.subscriptionCharges === 1 ? '' : 's'})`],
   ['Ads — AdMob (est.)', (v) => money4(v.adRevenue)],
   ['Total revenue (net)', (v) => money4(v.totalNet)],
-  ['Paid ad spend', (v) => money(v.spend)],
+  ['Paid ad spend', (v) => (v.spendIncomplete ? `≥ ${money(v.spend)} (incomplete)` : money(v.spend))],
   ['Revenue ÷ spend', (v) => (v.returnOnSpend === null ? '—' : `${v.returnOnSpend < 0.1 ? v.returnOnSpend.toFixed(4) : v.returnOnSpend.toFixed(2)}×`)],
 ];
 
@@ -620,7 +663,7 @@ export function renderText(r: AdsEmailReport): string {
   out.push(`Ads Console: ${r.consoleUrl}`);
   out.push('');
   out.push('Data notes:');
-  for (const n of [...DATA_NOTES, ...r.currencyNotes]) out.push(`- ${n}`);
+  for (const n of [...DATA_NOTES, ...r.currencyNotes, ...r.spendNotes]) out.push(`- ${n}`);
   return out.join('\n');
 }
 
@@ -684,6 +727,6 @@ export function renderHtml(r: AdsEmailReport): string {
   parts.push(
     `<p style="margin:16px 0"><a href="${esc(r.consoleUrl)}" style="display:inline-block;padding:10px 16px;border:2px solid #6D28D9;color:#5B21B6;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600">Open the Ads Console</a></p>`
   );
-  parts.push(`<div style="font-size:11px;color:#6b7280"><div style="font-weight:600;margin-bottom:2px">Data notes</div><ul style="margin:0;padding-left:16px">${[...DATA_NOTES, ...r.currencyNotes].map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>`);
+  parts.push(`<div style="font-size:11px;color:#6b7280"><div style="font-weight:600;margin-bottom:2px">Data notes</div><ul style="margin:0;padding-left:16px">${[...DATA_NOTES, ...r.currencyNotes, ...r.spendNotes].map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>`);
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"></head><body style="margin:0;padding:20px;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><div style="max-width:720px">${parts.join('')}</div></body></html>`;
 }

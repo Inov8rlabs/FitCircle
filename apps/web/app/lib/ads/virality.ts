@@ -233,7 +233,7 @@ export function viralityOutcomes(cohort: CohortUser[], facts: ViralityFacts): Ma
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function computeVirality(outcomes: ViralityOutcome[], ctx: { spend: number; maturing: boolean }): ViralityMetrics {
+export function computeVirality(outcomes: ViralityOutcome[], ctx: { spend: number; maturing: boolean; spendIncomplete?: boolean }): ViralityMetrics {
   const users = outcomes.length;
   const n = (f: (o: ViralityOutcome) => boolean) => outcomes.filter(f).length;
   const sum = (f: (o: ViralityOutcome) => number, list = outcomes) => list.reduce((s, o) => s + f(o), 0);
@@ -269,9 +269,10 @@ export function computeVirality(outcomes: ViralityOutcome[], ctx: { spend: numbe
     spend,
     paidUsers,
     paidFriends,
-    // No spend → no CAC (not $0): organic rows are outcome-only.
-    blendedCac: spend > 0 ? ratio(spend, paidUsers + paidFriends) : null,
-    costPerPaidUser: spend > 0 ? ratio(spend, paidUsers) : null,
+    // No spend → no CAC (not $0): organic rows are outcome-only. Unconfirmed spend (spend-status.ts) → no CAC either.
+    spendIncomplete: ctx.spendIncomplete === true,
+    blendedCac: spend > 0 && !ctx.spendIncomplete ? ratio(spend, paidUsers + paidFriends) : null,
+    costPerPaidUser: spend > 0 && !ctx.spendIncomplete ? ratio(spend, paidUsers) : null,
     maturing: ctx.maturing,
   };
 }
@@ -305,7 +306,7 @@ export function buildVirality(groupBy: GroupBy, input: SliceInput & { rangeStart
     level: r.level,
     externalId: r.externalId,
     campaignExternalId: r.campaignExternalId,
-    metrics: computeVirality(of(byKey.get(r.key) ?? []), { spend: r.metrics.spend, maturing }),
+    metrics: computeVirality(of(byKey.get(r.key) ?? []), { spend: r.metrics.spend, maturing, spendIncomplete: r.metrics.spendIncomplete }),
   }));
   rows.sort((a, b) => b.metrics.users - a.metrics.users || b.metrics.spend - a.metrics.spend || a.label.localeCompare(b.label));
 
@@ -319,7 +320,10 @@ export function buildVirality(groupBy: GroupBy, input: SliceInput & { rangeStart
     level: null,
     externalId: null,
     campaignExternalId: null,
-    metrics: computeVirality(of(input.cohort), { spend: buildTotals(input).metrics.spend, maturing }),
+    metrics: (() => {
+      const t = buildTotals(input).metrics;
+      return computeVirality(of(input.cohort), { spend: t.spend, maturing, spendIncomplete: t.spendIncomplete });
+    })(),
   };
 
   const days: ViralityDay[] = eachDay(input.rangeStart, input.rangeEnd).map((date) => {

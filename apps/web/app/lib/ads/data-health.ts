@@ -25,6 +25,7 @@ import type {
   SyncHealth,
 } from './types';
 import { AD_CHANNELS, CHANNEL_LABEL } from './types';
+import { unconfirmedSpendDays, unconfirmedSpendNote } from './spend-status';
 
 export const STALE_WARN_MINUTES = 120;
 export const STALE_ERROR_MINUTES = 26 * 60;
@@ -292,6 +293,24 @@ export function currencyReasons(currency: CurrencyHealth): string[] {
   return out;
 }
 
+/**
+ * Spend completeness. Warns on spend the network has not confirmed (spend-status.ts): ChatGPT ads days
+ * with delivery but no spend yet, or zeros stored before migration 147; totals that include them are
+ * lower bounds. Also warns whenever ChatGPT ads are configured or have rows in the range, because a
+ * campaign-day with no row at all reads as no delivery and cannot be verified (OpenAI's API gives no
+ * "complete through" marker), today's or a historical one. `ok` only when ChatGPT ads are not involved.
+ */
+export function spendCompletenessCheck(rows: AdMetricRow[], openaiConfigured: boolean): HealthCheck {
+  const days = unconfirmedSpendDays(rows);
+  const openaiRelevant = openaiConfigured || rows.some((r) => r.channel === 'openai_ads');
+  const blindSpot =
+    'ChatGPT ads: a campaign-day with no row at all (today or earlier) is counted as no delivery but is unverified: OpenAI gives no way to tell it apart from data not processed yet, so totals can miss it.';
+  const label = 'Spend completeness';
+  if (days.length > 0) return { key: 'spend_completeness', label, status: 'warn', reasons: [unconfirmedSpendNote(days)!, ...(openaiRelevant ? [blindSpot] : [])] };
+  if (openaiRelevant) return { key: 'spend_completeness', label, status: 'warn', reasons: [blindSpot, 'Every stored campaign-day’s spend in range is network-reported.'] };
+  return { key: 'spend_completeness', label, status: 'ok', reasons: ['Every stored campaign-day’s spend in range is network-reported.'] };
+}
+
 export function buildDataHealth(input: DataHealthInput): DataHealth {
   const sync = syncHealth(input.sync, input.now);
   const spend = spendReconciliation(input.metricRows);
@@ -341,6 +360,7 @@ export function buildDataHealth(input: DataHealthInput): DataHealth {
   const checks: HealthCheck[] = [
     { key: 'sync', label: 'Sync freshness', status: syncStatus, reasons: syncReasons },
     { key: 'spend_reconciliation', label: 'Spend reconciliation', status: spend.status, reasons: spendReasons },
+    spendCompletenessCheck(input.metricRows, input.sync.some((r) => r.channel === 'openai_ads' && r.configured)),
     { key: 'attribution', label: 'Attribution coverage', status: attribution.status, reasons: attrReasons },
     { key: 'revenue', label: 'Revenue data', status: revenue.status, reasons: revReasons },
     {

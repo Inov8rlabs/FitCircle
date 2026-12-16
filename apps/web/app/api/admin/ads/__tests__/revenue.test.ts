@@ -154,6 +154,32 @@ describe('GET /api/admin/ads/revenue', () => {
     expect(blended.roas).toBeCloseTo(9.09 / 50);
   });
 
+  it('unconfirmed ChatGPT ads spend: day, channel, paid and blended spend flagged; every revenue ÷ spend and cost figure hidden; notes keep known vs absent-row caveats apart', async () => {
+    // Nov 3: ChatGPT delivered but spend not reported yet (mixed with Apple/Google reported on Nov 2).
+    db.rows('ad_metrics_daily').push({ channel: 'openai_ads', level: 'campaign', external_id: 'o1', campaign_external_id: 'o1', date: '2026-11-03', spend: 0, spend_reported: false, currency: 'USD', impressions: 2725, taps: 19, installs: 0 });
+    const { body } = await get('start=2026-11-01&end=2026-11-04');
+    const r = body.data;
+    expect(r.days.map((d) => [d.date, d.spendIncomplete])).toEqual([['2026-11-01', false], ['2026-11-02', false], ['2026-11-03', true], ['2026-11-04', false]]);
+    expect(r.days[2]).toMatchObject({ spend: 0, roas: null, spendIncomplete: true });
+    expect(r.days[1].roas).not.toBeNull();
+    const gpt = r.returns.rows.find((x) => x.channel === 'openai_ads')!;
+    expect(gpt).toMatchObject({ spend: 0, spendIncomplete: true, roas: null, roasSubscriptions: null, costPerSignUp: null, costPerTrial: null, cpi: null });
+    // Reported channels stay complete.
+    expect(r.returns.rows.find((x) => x.channel === 'apple_ads')).toMatchObject({ spendIncomplete: false, costPerSignUp: 20 });
+    expect(r.returns.paid).toMatchObject({ spend: 50, spendIncomplete: true, roas: null, costPerSignUp: null });
+    expect(r.returns.blended).toMatchObject({ spend: 50, spendIncomplete: true, roas: null });
+    const notes = r.notes.join('\n');
+    expect(notes).toContain('Spend is not confirmed for ChatGPT ads: 2026-11-03 (delivery reported, spend not yet)');
+  });
+
+  it('a reported ChatGPT ads zero is complete: blended ROAS shown, no unconfirmed-spend note', async () => {
+    db.rows('ad_metrics_daily').push({ channel: 'openai_ads', level: 'campaign', external_id: 'o1', campaign_external_id: 'o1', date: '2026-11-03', spend: 0, spend_reported: true, currency: 'USD', impressions: 0, taps: 0, installs: 0 });
+    const { body } = await get('start=2026-11-01&end=2026-11-04');
+    expect(body.data.returns.blended.spendIncomplete).toBe(false);
+    expect(body.data.returns.blended.roas).toBeCloseTo(9.09 / 50);
+    expect(body.data.notes.join('\n')).not.toContain('Spend is not confirmed');
+  });
+
   it('platform filter narrows ad revenue and DAU only', async () => {
     const { body } = await get('start=2026-11-01&end=2026-11-04&platform=ios');
     expect(body.data.platform).toBe('ios');

@@ -16,8 +16,9 @@
  *             (activation within 7 × 24 h; trials and payers to date).
  */
 import { MIN_SIGNUPS_TO_JUDGE } from './keyword-funnel';
-import { ACTIVATION_DAYS, computeMetrics, emptyDelivery, incompleteFlags, ratio, userOutcome, type CohortUser } from './metrics';
+import { ACTIVATION_DAYS, computeMetrics, emptyDelivery, incompleteFlags, markSpendUnverified, ratio, userOutcome, type CohortUser } from './metrics';
 import { buildRows, buildTotals, defaultPlatform, effectiveAttribution, type SliceInput } from './report';
+import { unconfirmedSpendDays, unconfirmedSpendNote } from './spend-status';
 import {
   AD_CHANNELS,
   ATTRIBUTED_AD_CHANNELS,
@@ -84,6 +85,9 @@ export const REASONS = {
   organicCost: 'Organic and unknown sign-ups have no ad spend.',
   noUsersCost: 'No attributed sign-ups, so there is no cost per sign-up, trial or subscriber.',
   sourceUnavailable: 'Could not read this data source; see the server log.',
+  spendUnconfirmed:
+    'Spend for some days in this range is not confirmed yet (ChatGPT ads report spend hours after impressions and clicks): the spend shown is a lower bound, so cost per sign-up, trial and subscriber is hidden until the network reports it.',
+  spendUnverified: 'No ChatGPT ads row in this range: that is no delivery or data OpenAI has not processed yet, and the two cannot be told apart, so spend is unverified (not a reported $0).',
 } as const;
 
 export interface ChannelFunnelInput {
@@ -138,7 +142,7 @@ export function platformSlice(input: Pick<ChannelFunnelInput, 'metricRows' | 'en
 interface ChannelFacts {
   channel: AdsFunnelChannel;
   /** Null: the channel has no delivery by nature (organic) or nothing is connected / synced. */
-  network: (Pick<AdsMetrics, 'spend' | 'mixedCurrency' | 'impressions' | 'taps' | 'installs'> & { tapsWithInstalls: number; openaiTaps: number }) | null;
+  network: (Pick<AdsMetrics, 'spend' | 'mixedCurrency' | 'spendIncomplete' | 'spendUnverified' | 'impressions' | 'taps' | 'installs'> & { tapsWithInstalls: number; openaiTaps: number }) | null;
   networkReason: string | null;
   installsReason: string | null;
   /** The overview metrics for this slice (users, activated, trials, payers, cost per …). */
@@ -219,6 +223,8 @@ function factsFor(channel: AdsFunnelChannel, b: Built, input: ChannelFunnelInput
   const delivery = (m: AdsMetrics, tapsWithInstalls: number, openaiTaps: number) => ({
     spend: m.spend,
     mixedCurrency: m.mixedCurrency,
+    spendIncomplete: m.spendIncomplete,
+    spendUnverified: m.spendUnverified,
     impressions: m.impressions,
     taps: m.taps,
     installs: m.installs,
@@ -262,8 +268,10 @@ function factsFor(channel: AdsFunnelChannel, b: Built, input: ChannelFunnelInput
     };
   }
 
-  const m = b.byChannel.get(channel) ?? computeMetrics(emptyDelivery(), [], b.ctx);
   const connected = !!input.configured[channel] || b.hasDelivery.has(channel);
+  const base = b.byChannel.get(channel) ?? computeMetrics(emptyDelivery(), [], b.ctx);
+  // ChatGPT ads connected but no row in range: $0 by absence, unverified (spend-status.ts), even with no entity row.
+  const m = channel === 'openai_ads' && connected && !b.hasDelivery.has(channel) && !base.spendUnverified ? markSpendUnverified(base) : base;
   const label = CHANNEL_LABEL[channel];
   const usersAvailable = ATTRIBUTED_AD_CHANNELS.includes(channel) || users.length > 0;
   const pool = channel === 'openai_ads' ? openaiPool(input, b.slice) : null;
@@ -352,15 +360,20 @@ function stageNote(f: ChannelFacts, key: AdsFunnelStageKey, fromPrevious: number
 function costOf(f: ChannelFacts): AdsFunnelCost {
   const counts = { signUps: f.m.users, trials: f.m.trials, subscribers: f.m.payers };
   const empty = { perSignUp: null, perTrial: null, perSubscriber: null };
-  if (f.channel === 'organic') return { ...counts, ...empty, spend: null, mixedCurrency: false, basis: null, paidAttributed: null, reason: REASONS.organicCost };
+  const none = { spend: null, mixedCurrency: false, spendIncomplete: false, spendUnverified: false, basis: null, paidAttributed: null };
+  if (f.channel === 'organic') return { ...counts, ...empty, ...none, reason: REASONS.organicCost };
   const spend = f.network?.spend ?? null;
   const mixedCurrency = f.network?.mixedCurrency ?? false;
-  if (!f.usersAvailable) return { ...counts, ...empty, spend, mixedCurrency, basis: null, paidAttributed: null, reason: f.usersReason };
+  // Unconfirmed spend (spend-status.ts): the spend is a lower bound and no cost per figure is given.
+  const spendIncomplete = f.network?.spendIncomplete ?? false;
+  // ChatGPT ads with no row in range: the 0 is absence, not a reported $0.
+  const spendUnverified = f.network?.spendUnverified ?? false;
+  if (!f.usersAvailable) return { ...counts, ...empty, spend, mixedCurrency, spendIncomplete, spendUnverified, basis: null, paidAttributed: null, reason: spendUnverified ? REASONS.spendUnverified : f.usersReason };
   // Nothing connected / synced: no spend to divide (not $0 per sign-up).
-  if (!f.network) return { ...counts, ...empty, spend: null, mixedCurrency: false, basis: null, paidAttributed: null, reason: f.networkReason };
+  if (!f.network) return { ...counts, ...empty, ...none, reason: f.networkReason };
   if (f.channel === 'all') {
     const p = f.paidTotals!;
-    const s = spend ?? 0;
+    const s = spendIncomplete ? 0 : (spend ?? 0);
     return {
       ...counts,
       // Blended: all spend ÷ every sign-up incl. organic. No spend → no cost (not $0).
@@ -369,12 +382,15 @@ function costOf(f: ChannelFacts): AdsFunnelCost {
       perSubscriber: s > 0 ? ratio(s, counts.subscribers) : null,
       spend,
       mixedCurrency,
+      spendIncomplete,
+      spendUnverified: false,
       basis: 'blended',
+      // computeMetrics already hides these when the paid totals' spend is unconfirmed.
       paidAttributed: { signUps: p.users, trials: p.trials, subscribers: p.payers, perSignUp: p.costPerUser, perTrial: p.costPerTrial, perSubscriber: p.costPerPayer },
-      reason: null,
+      reason: spendIncomplete ? REASONS.spendUnconfirmed : null,
     };
   }
-  // A paid channel: exactly the overview row's cost per user / trial / payer.
+  // A paid channel: exactly the overview row's cost per user / trial / payer (null when spend is unconfirmed).
   return {
     ...counts,
     perSignUp: f.m.costPerUser,
@@ -382,9 +398,11 @@ function costOf(f: ChannelFacts): AdsFunnelCost {
     perSubscriber: f.m.costPerPayer,
     spend,
     mixedCurrency,
+    spendIncomplete,
+    spendUnverified,
     basis: 'channel',
     paidAttributed: null,
-    reason: counts.signUps === 0 ? REASONS.noUsersCost : null,
+    reason: spendUnverified ? REASONS.spendUnverified : counts.signUps === 0 ? REASONS.noUsersCost : spendIncomplete ? REASONS.spendUnconfirmed : null,
   };
 }
 
@@ -496,7 +514,8 @@ export function buildChannelFunnel(input: ChannelFunnelInput & { channel: AdsFun
   }
   if (input.channel === 'openai_ads' || input.channel === 'all') {
     const openai = built.byChannel.get('openai_ads');
-    if (input.channel === 'openai_ads' || (openai && openai.spend > 0)) {
+    // Delivery, not spend: ChatGPT ads report impressions and clicks before spend.
+    if (input.channel === 'openai_ads' || (openai && (openai.spend > 0 || openai.impressions > 0 || openai.taps > 0))) {
       notes.push('ChatGPT ads send people to the App Store; nothing ties an iPhone install or a sign-up to the click, so those users count as Organic / unknown.');
     }
     if (input.channel === 'openai_ads') {
@@ -513,6 +532,21 @@ export function buildChannelFunnel(input: ChannelFunnelInput & { channel: AdsFun
         if (input.platform !== 'all') notes.push('The upper bound is complete only under All platforms: sign-ups with no attribution row have no platform, so they are left out here.');
       }
     }
+  }
+  if (input.channel !== 'organic') {
+    const rows = input.channel === 'all' ? built.slice.metricRows : built.slice.metricRows.filter((r) => r.channel === input.channel);
+    const spendNote = unconfirmedSpendNote(unconfirmedSpendDays(rows));
+    if (spendNote) notes.push(spendNote);
+  }
+  // Not gated on rows: with every ChatGPT ads row absent, this is exactly when the caveat matters.
+  const openaiRelevant = !!input.configured.openai_ads || built.hasDelivery.has('openai_ads') || input.metricRows.some((r) => r.channel === 'openai_ads');
+  if ((input.channel === 'openai_ads' || input.channel === 'all') && openaiRelevant) {
+    notes.push(
+      (input.rangeEnd >= input.today
+        ? `ChatGPT ads figures for ${input.today} are partial: OpenAI reports impressions and clicks first and finalizes spend later, and recent values can still change. `
+        : '') +
+        'A campaign-day with no ChatGPT ads row at all (today or earlier) is counted as no delivery but is unverified: OpenAI gives no way to tell it apart from data not processed yet, so spend and delivery totals can miss it.'
+    );
   }
   if (main.cost.mixedCurrency) notes.push('Some spend could not be converted to USD (no FX rate): spend and cost per stage mix currencies. See Data health on the overview.');
 

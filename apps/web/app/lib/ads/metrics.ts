@@ -4,6 +4,7 @@
  * denominator is 0 (rendered "—").
  */
 import { addDays, diffDays } from './dates';
+import { spendConfirmed } from './spend-status';
 import type { TestUserReason } from './test-users';
 import type { AdMetricRow, AdsMetrics, AttributionRow } from './types';
 
@@ -265,25 +266,32 @@ export interface DeliveryTotals {
   spend: number;
   currency: string;
   mixedCurrency: boolean;
+  /** Some added spend is not confirmed as network-reported (spend-status.ts): `spend` is a lower bound. */
+  spendIncomplete: boolean;
   impressions: number;
   taps: number;
   installs: number;
 }
 
-export const emptyDelivery = (): DeliveryTotals => ({ spend: 0, currency: 'USD', mixedCurrency: false, impressions: 0, taps: 0, installs: 0 });
+export const emptyDelivery = (): DeliveryTotals => ({ spend: 0, currency: 'USD', mixedCurrency: false, spendIncomplete: false, impressions: 0, taps: 0, installs: 0 });
 
-export function addDelivery(acc: DeliveryTotals, r: Pick<AdMetricRow, 'spend' | 'currency' | 'impressions' | 'taps' | 'installs'>): DeliveryTotals {
+/** A stored row (its spend status comes from spend-status.ts) or a derived total that carries `spendIncomplete`. */
+export type DeliveryAddend = Pick<AdMetricRow, 'spend' | 'currency' | 'impressions' | 'taps' | 'installs'> &
+  Partial<Pick<AdMetricRow, 'channel' | 'spend_reported' | 'native_spend'>> & { spendIncomplete?: boolean };
+
+export function addDelivery(acc: DeliveryTotals, r: DeliveryAddend): DeliveryTotals {
   const currency = (r.currency || 'USD').toUpperCase();
   // Sum in cents so totals never depend on grouping order.
   acc.spend = (Math.round(acc.spend * 100) + Math.round((Number(r.spend) || 0) * 100)) / 100;
   if (currency !== 'USD' && (Number(r.spend) || 0) !== 0) acc.mixedCurrency = true;
+  if (r.spendIncomplete === true || !spendConfirmed(r)) acc.spendIncomplete = true;
   acc.impressions += Number(r.impressions) || 0;
   acc.taps += Number(r.taps) || 0;
   acc.installs += Number(r.installs) || 0;
   return acc;
 }
 
-export function sumDelivery(rows: Array<Pick<AdMetricRow, 'spend' | 'currency' | 'impressions' | 'taps' | 'installs'>>): DeliveryTotals {
+export function sumDelivery(rows: DeliveryAddend[]): DeliveryTotals {
   return rows.reduce(addDelivery, emptyDelivery());
 }
 
@@ -343,11 +351,17 @@ export function computeMetrics(
     rAll += o.revenueToDate;
   }
   const spend = delivery.spend;
+  // Unconfirmed spend (spend-status.ts): a cost from it would be too low and a ROAS too high, so none.
+  const spendIncomplete = delivery.spendIncomplete === true;
+  const perSpend = (d: number): number | null => (spendIncomplete ? null : ratio(spend, d));
+  const onSpend = (n: number): number | null => (spendIncomplete ? null : ratio(n, spend));
   const coverage = coverageOf(users, delivery.installs, network);
   return {
     spend,
     currency: delivery.currency,
     mixedCurrency: delivery.mixedCurrency,
+    spendIncomplete,
+    spendUnverified: false,
     impressions: delivery.impressions,
     taps: delivery.taps,
     installs: delivery.installs,
@@ -358,17 +372,17 @@ export function computeMetrics(
     revenueD7: round2(r7),
     revenueD30: round2(r30),
     revenueToDate: round2(rAll),
-    cpt: ratio(spend, delivery.taps),
+    cpt: perSpend(delivery.taps),
     ttr: ratio(delivery.taps, delivery.impressions),
-    cpi: ratio(spend, delivery.installs),
-    costPerUser: ratio(spend, users),
-    costPerActivated: ratio(spend, activated),
-    costPerPayer: ratio(spend, payers),
-    costPerTrial: ratio(spend, trials),
+    cpi: perSpend(delivery.installs),
+    costPerUser: perSpend(users),
+    costPerActivated: perSpend(activated),
+    costPerPayer: perSpend(payers),
+    costPerTrial: perSpend(trials),
     conversionRate: ratio(delivery.installs, delivery.taps),
-    roasD7: ratio(r7, spend),
-    roasD30: ratio(r30, spend),
-    roasToDate: ratio(rAll, spend),
+    roasD7: onSpend(r7),
+    roasD30: onSpend(r30),
+    roasToDate: onSpend(rAll),
     installToUser: ratio(users, delivery.installs),
     userToActivated: ratio(activated, users),
     userToPayer: ratio(payers, users),
@@ -378,6 +392,14 @@ export function computeMetrics(
     attributionCoverageBasis: coverage.basis,
     incomplete: incompleteFlags(ctx.rangeEnd, ctx.today),
   };
+}
+
+/**
+ * A ChatGPT ads slice with no stored delivery row in range: its 0 spend is absence, not a report
+ * (spend-status.ts). Marks it unverified and drops every spend-based ratio.
+ */
+export function markSpendUnverified(m: AdsMetrics): AdsMetrics {
+  return { ...m, spendUnverified: true, cpt: null, cpi: null, costPerUser: null, costPerActivated: null, costPerTrial: null, costPerPayer: null, roasD7: null, roasD30: null, roasToDate: null };
 }
 
 /** Cumulative to-date ROAS per day (null until there is spend). */

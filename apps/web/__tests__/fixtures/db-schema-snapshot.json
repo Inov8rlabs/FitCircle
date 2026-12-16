@@ -1968,7 +1968,8 @@
       "installs",
       "new_downloads",
       "redownloads",
-      "synced_at"
+      "synced_at",
+      "spend_reported"
     ],
     "ad_revenue_daily": [
       "source",
