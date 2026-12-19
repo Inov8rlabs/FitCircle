@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 // Update this date whenever the policy text changes. It must never be computed
 // at render time: a policy that always shows today's date is misleading.
-const LAST_UPDATED = 'December 13, 2026';
-const POLICY_VERSION = '1.5';
+const LAST_UPDATED = 'December 18, 2026';
+const POLICY_VERSION = '1.6';
 
 function ThirdParty({
   name,
@@ -274,8 +274,11 @@ export default function PrivacyPolicyPage() {
                   website from an ad in ChatGPT, and only if you allow marketing cookies, the page loads{' '}
                   <strong className="text-white">OpenAI</strong>&apos;s measurement pixel and keeps the ad click
                   reference from the link for 7 days. OpenAI receives that click reference, the page address, your
-                  browser and device information and IP address, and whether you tapped the App Store button, so we
-                  can see which ads lead people to the app. Without marketing consent none of this is loaded or sent.
+                  browser and device information and IP address, whether you tapped the App Store button and, if you
+                  go on to create a FitCircle account from that page, that an account was created (reported once, on
+                  the page right after sign-up). We do not send OpenAI your name or email address, and the pixel is
+                  never loaded on our sign-up or sign-in forms. This lets us see which ads lead people to FitCircle.
+                  Without marketing consent none of this is loaded or sent.
                 </li>
                 <li>
                   On iOS, the advertising identifier is shared only if you allow tracking in the App Tracking

@@ -15,8 +15,9 @@ vi.mock('@/lib/analytics', async (importOriginal) => {
   return { ...actual, analytics: { track: (...a: unknown[]) => track(...a), hasConsent: false } };
 });
 
+import { LandingSignupLink, VERCEL_SIGNUP_TAP_EVENT } from '../LandingSignupLink';
 import { LandingStoreLink, VERCEL_STORE_TAP_EVENT } from '../LandingStoreLink';
-import { StickyStoreBar } from '../StickyStoreBar';
+import { IN_FLOW_CTA_IDS, StickyStoreBar } from '../StickyStoreBar';
 
 type IOCallback = (entries: Array<{ target: Element; isIntersecting: boolean }>) => void;
 let ioCallback: IOCallback | null = null;
@@ -28,27 +29,31 @@ class FakeIO {
   disconnect() {}
 }
 
-/** The untagged fallback the server renders; with no analytics consent (these tests) it stays the href. */
+/** The untagged fallbacks the server renders; with no analytics consent (these tests) they stay the href. */
 const HREF = 'https://apps.apple.com/app/id6811432467';
+const PLAY = 'https://play.google.com/store/apps/details?id=com.inov8rlabs.apps.fitcircle';
 
-function Page() {
+function Page({ platform = 'ios' }: { platform?: 'ios' | 'android' | 'desktop' }) {
   return (
     <>
-      <LandingStoreLink page="new_year" tagged store="app_store" placement="hero" href={HREF}>
+      <LandingSignupLink page="new_year" tagged placement="hero">
         hero
+      </LandingSignupLink>
+      <LandingStoreLink page="new_year" tagged store="app_store" placement="hero" href={HREF}>
+        hero store
       </LandingStoreLink>
-      <LandingStoreLink page="new_year" tagged store="app_store" placement="footer" href={HREF}>
-        footer
-      </LandingStoreLink>
-      <StickyStoreBar page="new_year" href={HREF} tagged />
+      <LandingSignupLink page="new_year" tagged placement="final">
+        final
+      </LandingSignupLink>
+      <StickyStoreBar page="new_year" tagged platform={platform} appStore={HREF} play={PLAY} />
     </>
   );
 }
 
 const bar = () => screen.getByTestId('lp-sticky-store-bar');
-const cta = (p: 'hero' | 'footer') => screen.getByTestId(`lp-store-app_store-${p}`);
-const report = (hero: boolean, footer: boolean) =>
-  act(() => ioCallback!([{ target: cta('hero'), isIntersecting: hero }, { target: cta('footer'), isIntersecting: footer }]));
+const cta = (p: 'hero' | 'final') => screen.getByTestId(`lp-signup-${p}`);
+const report = (hero: boolean, final: boolean) =>
+  act(() => ioCallback!([{ target: cta('hero'), isIntersecting: hero }, { target: cta('final'), isIntersecting: final }]));
 
 beforeEach(() => {
   vercelTrack.mockClear();
@@ -61,7 +66,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('StickyStoreBar', () => {
-  it('is hidden and inert while an in-flow App Store button is on screen', () => {
+  it('watches the in-flow "Start free" buttons', () => {
+    expect(IN_FLOW_CTA_IDS).toEqual(['lp-signup-hero', 'lp-signup-final']);
+  });
+
+  it('is hidden and inert while an in-flow "Start free" button is on screen', () => {
     render(<Page />);
     expect(bar().dataset.visible).toBe('false');
     expect(bar()).toHaveAttribute('inert');
@@ -90,6 +99,23 @@ describe('StickyStoreBar', () => {
     expect(vercelTrack).toHaveBeenCalledWith(VERCEL_STORE_TAP_EVENT, { campaign: 'chatgpt_newyear', store: 'app_store', placement: 'sticky' });
   });
 
+  it('has "Start free" to /register?lp=…, sending nothing without analytics consent', () => {
+    render(<Page />);
+    report(false, false);
+    const link = screen.getByTestId('lp-signup-sticky');
+    expect(link).toHaveAttribute('href', '/register?lp=new_year&lpt=1');
+    link.addEventListener('click', (e) => e.preventDefault());
+    fireEvent.click(link);
+    expect(vercelTrack).not.toHaveBeenCalledWith(VERCEL_SIGNUP_TAP_EVENT, expect.anything());
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('on Android the store button is Google Play', () => {
+    render(<Page platform="android" />);
+    expect(screen.getByTestId('lp-store-play_store-sticky')).toHaveAttribute('href', PLAY);
+    expect(screen.queryByTestId('lp-store-app_store-sticky')).toBeNull();
+  });
+
   it('sits above the cookie banner via --fc-consent-h', () => {
     render(<Page />);
     expect(bar().style.bottom).toContain('var(--fc-consent-h');
@@ -99,7 +125,7 @@ describe('StickyStoreBar', () => {
 describe('LandingStoreLink cookie-free tap count', () => {
   it('sends Store Tap to Vercel Web Analytics with no consent cookie at all, with exactly the original campaign/store/placement (no tagged)', () => {
     render(<Page />);
-    const link = cta('hero');
+    const link = screen.getByTestId('lp-store-app_store-hero');
     link.addEventListener('click', (e) => e.preventDefault());
     fireEvent.click(link);
     expect(vercelTrack).toHaveBeenCalledTimes(1);
@@ -111,7 +137,7 @@ describe('LandingStoreLink cookie-free tap count', () => {
   it('never puts a query value into the Store Tap, even with identifier-like UTMs on the page', () => {
     window.history.replaceState(null, '', '/new-year?utm_source=jane%40example.com&utm_campaign=chatgpt_newyear&oppref=gAAAsecret');
     render(<Page />);
-    const link = cta('hero');
+    const link = screen.getByTestId('lp-store-app_store-hero');
     link.addEventListener('click', (e) => e.preventDefault());
     fireEvent.click(link);
     const json = JSON.stringify(vercelTrack.mock.calls[0]);

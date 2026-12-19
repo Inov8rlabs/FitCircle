@@ -1,24 +1,39 @@
 'use client';
 
-import Image from 'next/image';
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { AppleGlyph, PlayGlyph } from '@/components/app-links/glyphs';
 import type { AdLandingPage } from '@/lib/ad-landing/campaigns';
+import type { DevicePlatform } from '@/lib/app-links';
 import { cn } from '@/lib/utils';
 
+import { LandingSignupLink } from './LandingSignupLink';
 import { LandingStoreLink } from './LandingStoreLink';
 
-/** data-testid values of the page's in-flow App Store buttons (see AdLanding). */
-const IN_FLOW_CTA_IDS = ['lp-store-app_store-hero', 'lp-store-app_store-footer'] as const;
+/** data-testid values of the page's in-flow "Start free" buttons (see AdLanding). */
+export const IN_FLOW_CTA_IDS = ['lp-signup-hero', 'lp-signup-final'] as const;
 
 /**
- * Phone-width "get the app" bar pinned to the bottom of an ad landing page. Safari's Smart App
- * Banner does not appear in in-app browsers (ChatGPT's iOS app opens ad links in one), so this is
- * the page's own always-reachable way to the App Store. It shows only while neither in-flow App
- * Store button is on screen, so there is never a second button next to the first. It sits above
+ * Phone-width bar pinned to the bottom of an ad landing page: "Start free" and the phone's store.
+ * Safari's Smart App Banner does not appear in in-app browsers (ChatGPT's iOS app opens ad links in
+ * one), so this is the page's own always-reachable way in. It shows only while neither in-flow
+ * "Start free" button is on screen, so there is never a second one next to the first. It sits above
  * the cookie banner while that is open (the banner publishes its height as --fc-consent-h).
  */
-export function StickyStoreBar({ page, href, tagged }: { page: AdLandingPage; href: string; tagged: boolean }) {
+export function StickyStoreBar({
+  page,
+  tagged,
+  platform,
+  appStore,
+  play,
+}: {
+  page: AdLandingPage;
+  tagged: boolean;
+  platform: DevicePlatform;
+  appStore: string;
+  play: string;
+}) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -36,6 +51,8 @@ export function StickyStoreBar({ page, href, tagged }: { page: AdLandingPage; hr
     return () => observer.disconnect();
   }, []);
 
+  const android = platform === 'android';
+
   return (
     <div
       // inert while hidden: not focusable, not read out, not tappable.
@@ -49,23 +66,28 @@ export function StickyStoreBar({ page, href, tagged }: { page: AdLandingPage; hr
         show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'
       )}
     >
-      <LandingStoreLink
-        page={page}
-        tagged={tagged}
-        store="app_store"
-        placement="sticky"
-        href={href}
-        className="mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-surface-raised/95 p-2.5 pr-3 backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple"
-      >
-        <Image src="/brand/fitcircle-icon-512.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-[11px]" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-subhead font-semibold text-white">FitCircle</span>
-          <span className="block truncate text-footnote text-fg-secondary">Free on the App Store</span>
-        </span>
-        <span className="shrink-0 rounded-full bg-gradient-brand px-5 py-2 text-subhead font-semibold text-white">
-          Get
-        </span>
-      </LandingStoreLink>
+      <div className="mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-white/10 bg-surface-raised/95 p-2 shadow-ios-lg backdrop-blur-xl">
+        <LandingSignupLink
+          page={page}
+          tagged={tagged}
+          placement="sticky"
+          className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-brand px-4 text-headline font-semibold text-white shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          Start free
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </LandingSignupLink>
+        <LandingStoreLink
+          page={page}
+          tagged={tagged}
+          store={android ? 'play_store' : 'app_store'}
+          placement="sticky"
+          href={android ? play : appStore}
+          className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 text-subhead font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple"
+        >
+          {android ? <PlayGlyph className="h-4 w-4" /> : <AppleGlyph className="h-5 w-5" />}
+          Get the app
+        </LandingStoreLink>
+      </div>
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 
+import { reportLandingSignup } from '@/components/ad-landing/report-landing-signup';
 import { PrivacyModal } from '@/components/legal/PrivacyModal';
 import { TermsModal } from '@/components/legal/TermsModal';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { LogoIcon } from '@/components/ui/logo';
 import { EMAIL_INPUT_ATTRS, EmailSuggestionChip, useAuthEmailField } from '@/hooks/useAuthEmailField';
 import { useFormPersistence } from '@/hooks/useFormPersistence';
+import { parseLandingParam, parseLandingTagged } from '@/lib/ad-landing/signup-handoff';
 import { AnalyticsEvents, analytics } from '@/lib/analytics';
 import { normalizeCode } from '@/lib/referrals/links';
 import type { ReferralPreview } from '@/lib/referrals/types';
@@ -63,11 +65,18 @@ const BIRTH_YEARS = Array.from({ length: 101 }, (_, i) => String(CURRENT_YEAR - 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 const benefits = [
-  { icon: Trophy, text: 'Join fitness challenges' },
-  { icon: Users, text: 'Connect with community' },
-  { icon: TrendingUp, text: 'Track your progress' },
-  { icon: Sparkles, text: 'AI-powered coaching' },
+  { icon: Sparkles, text: 'Log meals with a photo' },
+  { icon: Users, text: 'Check in with friends in a circle' },
+  { icon: Trophy, text: 'Take on challenges together' },
+  { icon: TrendingUp, text: 'See your progress add up' },
 ];
+
+/** After "Start free" on an ad landing page: what comes next, in that page's words. */
+const LANDING_NEXT_STEP: Record<string, { text: string; label: string }> = {
+  food_log: { text: 'snap your first meal', label: 'First meal' },
+  new_year: { text: 'start your circle', label: 'Your circle' },
+  workouts: { text: 'get your workout plan', label: 'Your plan' },
+};
 
 const FORM_STORAGE_KEY = 'fitcircle_signup_form';
 
@@ -87,6 +96,9 @@ function RegisterForm() {
   const searchParams = useSearchParams();
   const queryRef = searchParams.get('ref');
   const queryCircle = searchParams.get('circle');
+  // Came from an ad landing page's "Start free" (?lp=<page>[&lpt=1]): page key + tagged flag only.
+  const landing = parseLandingParam(searchParams.get('lp'));
+  const landingTagged = landing ? parseLandingTagged(searchParams.get('lpt')) : false;
   const [invite, setInvite] = useState<{ ref: string | null; circle: string | null } | null>(null);
   const [invitePreview, setInvitePreview] = useState<ReferralPreview | null>(null);
   // Circle invites land back on /join/{circle} after onboarding so the new member can join.
@@ -226,9 +238,22 @@ function RegisterForm() {
         'success'
       );
 
+      const inviteReturn = returnUrl && safeReturnUrl(returnUrl) !== '/dashboard';
+      if (landing) {
+        // Consent-gated: the handoff note for OpenAI's registration_completed on /welcome/app
+        // (marketing) and the Landing Signup count (analytics). Never sent from this page.
+        reportLandingSignup(landing, landingTagged);
+        if (!inviteReturn) {
+          // Straight to "get the app": the app runs its own onboarding on first sign-in; the
+          // web onboarding stays one tap away ("Continue on the web").
+          router.push(`/welcome/app?next=${encodeURIComponent('/onboarding')}`);
+          return;
+        }
+      }
+
       // New users need to complete onboarding first, but preserve returnUrl
       // only when it's a safe same-origin path to avoid open redirects.
-      if (returnUrl && safeReturnUrl(returnUrl) !== '/dashboard') {
+      if (inviteReturn) {
         router.push(`/onboarding?returnUrl=${encodeURIComponent(returnUrl)}`);
       } else {
         router.push('/onboarding');
@@ -277,7 +302,32 @@ function RegisterForm() {
                   FitCircle
                 </span>
               </h1>
-              <p className="mt-2 text-gray-400">Join thousands achieving their fitness goals together</p>
+              {landing ? (
+                <p className="mt-2 text-gray-400" data-testid="register-landing-subtitle">
+                  Create your free account, then get the app and {LANDING_NEXT_STEP[landing].text}.
+                </p>
+              ) : (
+                <p className="mt-2 text-gray-400">Track meals, keep a streak and stay on it with friends.</p>
+              )}
+              {landing && (
+                <ol className="mx-auto mt-5 flex max-w-sm items-center justify-center gap-2 text-xs font-semibold" aria-label="Steps" data-testid="register-landing-steps">
+                  {['Account', 'Get the app', LANDING_NEXT_STEP[landing].label].map((label, i) => (
+                    <li key={label} className="flex items-center gap-2">
+                      <span
+                        className={
+                          i === 0
+                            ? 'flex h-6 items-center gap-1.5 rounded-full bg-gradient-brand px-2.5 text-white'
+                            : 'flex h-6 items-center gap-1.5 rounded-full border border-white/10 px-2.5 text-gray-400'
+                        }
+                        aria-current={i === 0 ? 'step' : undefined}
+                      >
+                        {i + 1}. {label}
+                      </span>
+                      {i < 2 && <span aria-hidden className="h-px w-4 bg-white/15" />}
+                    </li>
+                  ))}
+                </ol>
+              )}
             </div>
 
             {invitePreview?.valid && (

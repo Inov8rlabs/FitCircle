@@ -1,7 +1,8 @@
 /**
  * OpenAI ChatGPT ads Measurement Pixel (https://developers.openai.com/ads/measurement-pixel).
  *
- * Loaded only on the ad landing pages, only when NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID is set, and only
+ * Loaded only on the ad landing pages (and on /welcome/app right after a sign-up that started on
+ * one: registration_completed), only when NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID is set, and only
  * after the visitor allowed marketing cookies (fc_consent.marketing). Before that no OpenAI script
  * is requested at all. Withdrawing consent calls `oaiq("consent", false)`, which stops events and
  * deletes the pixel's own cookies (__oppref, __obref).
@@ -11,12 +12,17 @@
  *   - lead_created  (standard, `customer_action`) on the App Store button tap. The pixel can't
  *     send app_installed (Conversions API only), and only standard events can be a Conversions
  *     campaign's optimization goal, so the store tap is reported as the closest standard event.
+ *   - registration_completed (standard, `customer_action`) once, on /welcome/app, after a web
+ *     sign-up that started on a landing page's "Start free" button (lib/ad-landing/signup-handoff.ts).
+ * The pixel never runs on a page with personal-data form fields: it can be set to hash and attach
+ * what it finds there ("automatic advanced matching"), which our privacy policy does not cover.
  *
  * Browser helpers take window/document as parameters so tests can pass fakes.
  */
 
 export const OPENAI_PIXEL_SRC = 'https://bzrcdn.openai.com/sdk/oaiq.min.js';
 export const STORE_TAP_EVENT = 'lead_created';
+export const REGISTRATION_EVENT = 'registration_completed';
 
 type Oaiq = ((...args: unknown[]) => void) & { q?: unknown[][] };
 type PixelWindow = { oaiq?: Oaiq };
@@ -88,6 +94,20 @@ export function measureStoreTap(
   const fn = oaiq(w);
   if (!fn) return false;
   fn('measure', STORE_TAP_EVENT, { type: 'customer_action' }, { event_id: eventId });
+  return true;
+}
+
+/**
+ * A web account was created after an ad landing page (registration_completed, standard,
+ * `customer_action`). Sent only from /welcome/app (see lib/ad-landing/signup-handoff.ts for why).
+ */
+export function measureRegistration(
+  eventId: string,
+  w: PixelWindow = typeof window !== 'undefined' ? (window as PixelWindow) : {}
+): boolean {
+  const fn = oaiq(w);
+  if (!fn) return false;
+  fn('measure', REGISTRATION_EVENT, { type: 'customer_action' }, { event_id: eventId });
   return true;
 }
 

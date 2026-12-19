@@ -62,6 +62,7 @@ export function AppBanner({
   initialPlatform = 'desktop',
   title = 'FitCircle',
   subtitle = 'Log meals in seconds. Free on iPhone & Android.',
+  bottomOffset = '12px',
 }: {
   placement: string;
   params?: Omit<GetAppParams, 'placement'>;
@@ -70,6 +71,8 @@ export function AppBanner({
   initialPlatform?: DevicePlatform;
   title?: string;
   subtitle?: string;
+  /** Gap above the bottom safe area (raise it over a fixed tab bar). */
+  bottomOffset?: string;
 }) {
   const platform = useDevicePlatform(initialPlatform);
   const [visible, setVisible] = useState(false);
@@ -107,7 +110,7 @@ export function AppBanner({
           exit={{ y: 120, opacity: 0 }}
           transition={{ type: 'spring', damping: 28, stiffness: 320 }}
           className="fixed inset-x-3 z-[60] md:hidden"
-          style={{ bottom: 'calc(12px + env(safe-area-inset-bottom))' }}
+          style={{ bottom: `calc(${bottomOffset} + env(safe-area-inset-bottom))` }}
         >
           <div className="flex items-center gap-3 rounded-xl border border-glass bg-surface/95 p-3 pr-2 shadow-ios-lg backdrop-blur-xl">
             <button

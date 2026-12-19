@@ -15,6 +15,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { CheckInHistoryList } from '@/components/activity';
+import { AppBanner } from '@/components/app-links/AppBanner';
 import { AutoSyncSubmissionCard } from '@/components/AutoSyncSubmissionCard';
 import { BodyCompDashboardCard } from '@/components/body-composition/dashboard-card';
 import { DashboardCampaignCard } from '@/components/campaigns/DashboardCampaignCard';
@@ -186,6 +187,9 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-canvas bg-hero-glow">
       <Navbar />
+      {/* Phones only, dismissible, never in the installed PWA or under Safari's own app banner. Sits
+          above the bottom tab bar (64 px tall, 10 px up). */}
+      <AppBanner placement="dashboard_banner" subtitle="Snap meals, get reminders and widgets. Free." bottomOffset="86px" />
       <Screen size="wide" className="max-w-2xl lg:max-w-6xl">
         <ScreenHeader
           title={name ? `Welcome back, ${name}!` : 'Welcome back!'}

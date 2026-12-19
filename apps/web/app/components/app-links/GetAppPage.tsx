@@ -1,5 +1,4 @@
 import { Check } from 'lucide-react';
-import Link from 'next/link';
 
 import { Logo } from '@/components/ui/logo';
 import {
@@ -11,10 +10,12 @@ import {
   type GetAppParams,
 } from '@/lib/app-links';
 
+import { EmailMeLinkButton } from './EmailMeLinkButton';
 import { GetAppButton } from './GetAppButton';
 import { PageViewTracker } from './PageViewTracker';
 import { QrCode } from './QrCode';
 import { StoreBadge } from './StoreBadge';
+import { TextMeLink } from './TextMeLink';
 
 const FEATURES = [
   'Snap a photo of a meal and get calories and macros in seconds',
@@ -26,6 +27,12 @@ const FEATURES = [
  * Shared body of /get (desktop fallback) and /welcome/app (post-signup).
  * Desktop: QR code that lands the phone on the right store, plus both badges.
  * Phone: one big store button (through /get, so attribution is kept).
+ * After sign-up on a computer: also "Email me the link" (to the account's own address) and, on a
+ * Mac, "Text it to my phone" (Messages, filled in).
+ *
+ * Links that stay on fitcircle.ai are plain <a> (full page loads): after an ad landing page sign-up
+ * the OpenAI pixel may run here (LandingRegistrationPixel) and must not come along to a page with
+ * a form.
  */
 export async function GetAppPage({
   source,
@@ -54,9 +61,10 @@ export async function GetAppPage({
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-hero-glow" />
       <div className="relative mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-4 pb-10 pt-6 sm:px-6 lg:px-8">
         <header className="flex items-center justify-between">
-          <Link href="/" aria-label="FitCircle home">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load on purpose (see above) */}
+          <a href="/" aria-label="FitCircle home">
             <Logo size="sm" />
-          </Link>
+          </a>
         </header>
 
         <div className="flex flex-1 flex-col items-center justify-center gap-10 py-10 md:flex-row md:items-center md:justify-between md:gap-16">
@@ -89,13 +97,9 @@ export async function GetAppPage({
 
             {continueHref && (
               <p className="mt-6 text-subhead text-fg-secondary">
-                <Link
-                  href={continueHref}
-                  className="font-semibold text-white underline-offset-4 hover:underline"
-                  data-testid="get-app-continue"
-                >
+                <a href={continueHref} className="font-semibold text-white underline-offset-4 hover:underline" data-testid="get-app-continue">
                   {continueLabel ?? 'Continue on the web'}
-                </Link>
+                </a>
               </p>
             )}
           </section>
@@ -112,6 +116,12 @@ export async function GetAppPage({
                   <p className="mt-1 text-subhead text-fg-secondary">
                     Point your camera at the code. It opens the right store for your phone.
                   </p>
+                  {source === 'post_signup' && (
+                    <div className="mt-5 flex w-full flex-col gap-2" data-testid="get-app-send-to-phone">
+                      <EmailMeLinkButton />
+                      <TextMeLink url={qrValue} />
+                    </div>
+                  )}
                 </>
               ) : (
                 <>

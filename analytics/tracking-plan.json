@@ -1,7 +1,7 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 42,
-  "updated": "2026-12-13",
+  "version": 43,
+  "updated": "2026-12-18",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
     "propertyNames": "snake_case. Enum values are lowercase snake_case.",
@@ -4162,6 +4162,96 @@
           "type": "string",
           "required": true,
           "description": "hero, footer …"
+        },
+        {
+          "name": "device_platform",
+          "type": "enum",
+          "values": [
+            "ios",
+            "android",
+            "desktop"
+          ],
+          "required": true,
+          "description": "Visitor's device class from the user agent (iPadOS counts as ios)."
+        },
+        {
+          "name": "has_oppref",
+          "type": "bool",
+          "required": true,
+          "description": "The landing URL carried ChatGPT ads' oppref click id. Only this flag is sent, never the id."
+        },
+        {
+          "name": "utm_source_class",
+          "type": "enum",
+          "values": [
+            "chatgpt",
+            "other",
+            "none"
+          ],
+          "required": true,
+          "description": "utm_source mapped to a category: chatgpt (exact allow-listed value), other (any other value), none (absent). Never the raw URL value."
+        },
+        {
+          "name": "utm_medium_class",
+          "type": "enum",
+          "values": [
+            "cpc",
+            "other",
+            "none"
+          ],
+          "required": true,
+          "description": "utm_medium mapped to a category: cpc (exact allow-listed value), other, none. Never the raw URL value."
+        },
+        {
+          "name": "utm_campaign_class",
+          "type": "enum",
+          "values": [
+            "chatgpt_newyear",
+            "chatgpt_photofoodlog",
+            "chatgpt_workouts",
+            "other",
+            "none"
+          ],
+          "required": true,
+          "description": "utm_campaign mapped to a category: one of our own ChatGPT campaign tokens (exact match), other (any other value, incl. old or mistyped tokens), none. Never the raw URL value. utm_content and utm_term are not recorded."
+        }
+      ]
+    },
+    {
+      "name": "Ad Landing Signup Clicked",
+      "category": "acquisition",
+      "platforms": [
+        "web"
+      ],
+      "description": "The \"Start free\" (create an account) button on a paid-ad landing page was tapped; it opens /register. Sent only with analytics consent. Records no raw query values: UTMs only as fixed categories.",
+      "properties": [
+        {
+          "name": "campaign",
+          "type": "string",
+          "required": true,
+          "description": "App Store Connect campaign token (ct) of the page's ChatGPT ad: chatgpt_newyear, chatgpt_photofoodlog (chatgpt_foodlog before Dec 16), chatgpt_workouts. Identifies the page; it does not mean the visitor came from the ad (see chatgpt_tagged)."
+        },
+        {
+          "name": "landing_page",
+          "type": "enum",
+          "values": [
+            "new_year",
+            "food_log",
+            "workouts"
+          ],
+          "required": true
+        },
+        {
+          "name": "chatgpt_tagged",
+          "type": "bool",
+          "required": true,
+          "description": "ChatGPT-tagged landing visit: the URL had utm_source=chatgpt, utm_medium=cpc and utm_campaign equal to the page's campaign token (only then do the store links carry the campaign). Not a verified ad click: tagged links can be shared or revisited; Ads Manager clicks are counted separately."
+        },
+        {
+          "name": "placement",
+          "type": "string",
+          "required": true,
+          "description": "hero, get_app, footer, sticky"
         },
         {
           "name": "device_platform",

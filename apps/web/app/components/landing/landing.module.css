@@ -13,6 +13,14 @@
   opacity: 1;
   transform: none;
 }
+/* Without JavaScript nothing would ever set data-shown: show the content as is. */
+@media (scripting: none) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
 
 /* Hero phones: gentle float + scroll parallax (--parallax set by HeroPhones). */
 .phone {

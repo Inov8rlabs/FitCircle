@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   OPENAI_PIXEL_SRC,
+  REGISTRATION_EVENT,
   STORE_TAP_EVENT,
   loadOpenAiPixel,
   measurePageView,
+  measureRegistration,
   measureStoreTap,
   openAiPixelId,
   revokeOpenAiPixel,
@@ -80,5 +82,15 @@ describe('loadOpenAiPixel', () => {
       ['consent', false],
     ]);
     expect(STORE_TAP_EVENT).toBe('lead_created');
+  });
+});
+
+describe('measureRegistration', () => {
+  it('is a no-op until the pixel exists, then queues the standard registration_completed once', () => {
+    expect(measureRegistration('evt-r')).toBe(false);
+    loadOpenAiPixel('px_1');
+    expect(measureRegistration('evt-r')).toBe(true);
+    expect(queued().slice(2)).toEqual([['measure', 'registration_completed', { type: 'customer_action' }, { event_id: 'evt-r' }]]);
+    expect(REGISTRATION_EVENT).toBe('registration_completed');
   });
 });

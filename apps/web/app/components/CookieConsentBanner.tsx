@@ -308,7 +308,7 @@ export function CookieConsentBanner() {
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold text-white mb-1 text-sm sm:text-base">Marketing</p>
                             <p className="text-xs text-slate-400 leading-relaxed">
-                              Measure our ads, such as the OpenAI pixel on our ChatGPT ad pages.
+                              Measure our ads, such as the OpenAI pixel on our ChatGPT ad pages and the sign-up that follows.
                             </p>
                           </div>
                         </div>
@@ -355,7 +355,7 @@ function getConsentText(type: string): string {
   const texts = {
     essential: 'Cookies necessary for authentication, security, and core functionality',
     analytics: 'Cookies to track usage patterns and improve user experience (Amplitude Analytics, Session Replay)',
-    marketing: 'Cookies and pixels that measure our ad campaigns (OpenAI ChatGPT ads pixel, ad click id)',
+    marketing: 'Cookies and pixels that measure our ad campaigns (OpenAI ChatGPT ads pixel, ad click id, sign-ups from our ad pages)',
   };
   return texts[type as keyof typeof texts] || '';
 }

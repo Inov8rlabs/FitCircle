@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 
+import { LandingRegistrationPixel } from '@/components/ad-landing/LandingRegistrationPixel';
 import { GetAppPage } from '@/components/app-links/GetAppPage';
 import { GradientText } from '@/components/ui/gradient-text';
 import { detectPlatform, parseGetAppParams } from '@/lib/app-links';
@@ -29,19 +30,23 @@ export default async function WelcomeAppRoute({ searchParams }: Props) {
   const parsed = parseGetAppParams(params);
   const platform = detectPlatform(h.get('user-agent'));
   return (
-    <GetAppPage
-      source="post_signup"
-      platform={platform}
-      params={{ ...parsed, placement: parsed.placement ?? 'post_signup' }}
-      eyebrow="Account ready"
-      title={
-        <>
-          You&apos;re in. <GradientText tone="sunset">Now get the app.</GradientText>
-        </>
-      }
-      subtitle="Sign in with the same email and everything you set up is already there."
-      continueHref={safeNext(params.next)}
-      continueLabel="Continue on the web"
-    />
+    <>
+      {/* Only after a sign-up that started on an ad landing page, with marketing consent (one-shot). */}
+      <LandingRegistrationPixel />
+      <GetAppPage
+        source="post_signup"
+        platform={platform}
+        params={{ ...parsed, placement: parsed.placement ?? 'post_signup' }}
+        eyebrow="Account ready"
+        title={
+          <>
+            You&apos;re in. <GradientText tone="sunset">Now get the app.</GradientText>
+          </>
+        }
+        subtitle="Sign in with the same email and everything you set up is already there."
+        continueHref={safeNext(params.next)}
+        continueLabel="Continue on the web"
+      />
+    </>
   );
 }
