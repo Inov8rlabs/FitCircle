@@ -30,6 +30,7 @@ import type { RewardedOption } from '@/lib/rewards/types';
 import { CommitmentService } from '@/lib/services/commitment-service';
 import { RewardedProService } from '@/lib/services/rewarded-pro-service';
 import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
+import { createAdminSupabase } from '@/lib/supabase-admin';
 import { Wave0Flags } from '@/lib/wave0/flags';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -82,27 +83,42 @@ export async function GET(request: NextRequest) {
     trialTimeline = timeline === 'on';
     offeringId = wave0.master && rcOffering && rcOffering !== 'default' ? rcOffering : null;
 
-    if (userId && wave0.master) {
-      const [assignment, exp, activeCommitment] = await Promise.all([
+    let suppressOnboardingRewarded = false;
+    if (userId) {
+      const [assignment, exp, activeCommitment, profileRow] = await Promise.all([
         ExperimentService.getAssignment(userId, ONBOARDING_PAYWALL_KEY).catch(() => null),
         ExperimentService.get(ONBOARDING_PAYWALL_KEY).catch(() => null),
-        wave0.onboardingBlueprint ? CommitmentService.getActive(userId, resolveClientTimezone(request)).catch(() => null) : Promise.resolve(null),
+        wave0.master && wave0.onboardingBlueprint ? CommitmentService.getActive(userId, resolveClientTimezone(request)).catch(() => null) : Promise.resolve(null),
+        createAdminSupabase()
+          .from('profiles')
+          .select('onboarding_completed')
+          .eq('id', userId)
+          .maybeSingle()
+          .then((r) => r.data, () => null),
       ]);
       const arm = assignment && exp ? exp.arms.find((a) => a.key === assignment.arm) : null;
-      const armOffering = typeof arm?.payload?.offering_id === 'string' ? arm.payload.offering_id.trim() : '';
-      if (armOffering && armOffering !== 'default') offeringId = armOffering;
-      if (wave0.onboardingBlueprint && activeCommitment && activeCommitment.status === 'active') {
-        commitment = {
-          commitmentKey: activeCommitment.commitmentKey,
-          durationDays: activeCommitment.durationDays,
-          dayNumber: activeCommitment.dayNumber,
-          templateName: activeCommitment.templateName,
-          daysPerWeek: activeCommitment.daysPerWeek,
-        };
+      const isHardArm = arm?.payload?.paywall === 'hard';
+      const onboardingDone = profileRow?.onboarding_completed === true;
+      // Never cannibalize the forced-trial onboarding paywall (variantE) with a 24h ad pass.
+      if (isHardArm && !onboardingDone) {
+        suppressOnboardingRewarded = true;
+      }
+      if (wave0.master) {
+        const armOffering = typeof arm?.payload?.offering_id === 'string' ? arm.payload.offering_id.trim() : '';
+        if (armOffering && armOffering !== 'default') offeringId = armOffering;
+        if (wave0.onboardingBlueprint && activeCommitment && activeCommitment.status === 'active') {
+          commitment = {
+            commitmentKey: activeCommitment.commitmentKey,
+            durationDays: activeCommitment.durationDays,
+            dayNumber: activeCommitment.dayNumber,
+            templateName: activeCommitment.templateName,
+            daysPerWeek: activeCommitment.daysPerWeek,
+          };
+        }
       }
     }
 
-    if (rewarded) {
+    if (rewarded && !suppressOnboardingRewarded) {
       rewardedExtra = await RewardedProService.paywallOption(userId, rewardContext(request)).catch((e: unknown) => {
         console.error('[Mobile API] Paywall rewarded option failed:', e instanceof Error ? e.message : String(e));
         return null;
@@ -122,7 +138,7 @@ export async function GET(request: NextRequest) {
         defaultPlan,
         badgePlan,
         trialTimeline,
-        offeringId,
+        ...(offeringId ? { offeringId } : {}),
         ...(commitment ? { commitment } : {}),
         // Never trap a rewarded@1 client: no option computed → unavailable + skip allowed.
         ...(rewarded
