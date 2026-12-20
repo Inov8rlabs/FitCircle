@@ -3,6 +3,10 @@ import { withSentryConfig } from '@sentry/nextjs';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: {
+    // Reduce peak RAM during `next build` + type-checking on Vercel build containers.
+    webpackMemoryOptimizations: true,
+  },
   async redirects() {
     return [
       {
