@@ -20,12 +20,17 @@
  */
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { ONBOARDING_PAYWALL_KEY } from '@/lib/experiments/onboarding-forced-trial';
 import { readExperimentRequestInfo } from '@/lib/experiments/request-info';
+import { ExperimentService } from '@/lib/experiments/service';
 import { verifyMobileAuth } from '@/lib/middleware/mobile-auth';
 import { RemoteConfigService, codeDefault, type RemoteConfigContext } from '@/lib/remote-config';
 import { declaresRewarded, rewardContext } from '@/lib/rewards/http';
 import type { RewardedOption } from '@/lib/rewards/types';
+import { CommitmentService } from '@/lib/services/commitment-service';
 import { RewardedProService } from '@/lib/services/rewarded-pro-service';
+import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
+import { Wave0Flags } from '@/lib/wave0/flags';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -37,6 +42,14 @@ export async function GET(request: NextRequest) {
   let defaultPlan = codeDefault('paywall_default_plan') as string;
   let badgePlan = codeDefault('paywall_badge_plan') as string;
   let trialTimeline = codeDefault('paywall_trial_timeline') === 'on';
+  let offeringId: string | null = null;
+  let commitment: {
+    commitmentKey: string;
+    durationDays: number;
+    dayNumber: number;
+    templateName: string | null;
+    daysPerWeek: number;
+  } | null = null;
   const rewarded = declaresRewarded(request);
   let rewardedExtra: { rewardedOption: RewardedOption; skipAllowed: boolean } | null = null;
 
@@ -57,14 +70,38 @@ export async function GET(request: NextRequest) {
       appVersion: info.appVersion,
       country: info.ipCountry,
     };
-    const [plan, badge, timeline] = await Promise.all([
+    const [plan, badge, timeline, rcOffering, wave0] = await Promise.all([
       RemoteConfigService.enumValue('paywall_default_plan', ctx),
       RemoteConfigService.enumValue('paywall_badge_plan', ctx),
       RemoteConfigService.enumValue('paywall_trial_timeline', ctx),
+      RemoteConfigService.enumValue('paywall_offering_id', ctx),
+      Wave0Flags.resolve(ctx),
     ]);
     defaultPlan = plan;
     badgePlan = badge;
     trialTimeline = timeline === 'on';
+    offeringId = wave0.master && rcOffering && rcOffering !== 'default' ? rcOffering : null;
+
+    if (userId && wave0.master) {
+      const [assignment, exp, activeCommitment] = await Promise.all([
+        ExperimentService.getAssignment(userId, ONBOARDING_PAYWALL_KEY).catch(() => null),
+        ExperimentService.get(ONBOARDING_PAYWALL_KEY).catch(() => null),
+        wave0.onboardingBlueprint ? CommitmentService.getActive(userId, resolveClientTimezone(request)).catch(() => null) : Promise.resolve(null),
+      ]);
+      const arm = assignment && exp ? exp.arms.find((a) => a.key === assignment.arm) : null;
+      const armOffering = typeof arm?.payload?.offering_id === 'string' ? arm.payload.offering_id.trim() : '';
+      if (armOffering && armOffering !== 'default') offeringId = armOffering;
+      if (wave0.onboardingBlueprint && activeCommitment && activeCommitment.status === 'active') {
+        commitment = {
+          commitmentKey: activeCommitment.commitmentKey,
+          durationDays: activeCommitment.durationDays,
+          dayNumber: activeCommitment.dayNumber,
+          templateName: activeCommitment.templateName,
+          daysPerWeek: activeCommitment.daysPerWeek,
+        };
+      }
+    }
+
     if (rewarded) {
       rewardedExtra = await RewardedProService.paywallOption(userId, rewardContext(request)).catch((e: unknown) => {
         console.error('[Mobile API] Paywall rewarded option failed:', e instanceof Error ? e.message : String(e));
@@ -85,6 +122,8 @@ export async function GET(request: NextRequest) {
         defaultPlan,
         badgePlan,
         trialTimeline,
+        offeringId,
+        ...(commitment ? { commitment } : {}),
         // Never trap a rewarded@1 client: no option computed → unavailable + skip allowed.
         ...(rewarded
           ? rewardedExtra ?? {

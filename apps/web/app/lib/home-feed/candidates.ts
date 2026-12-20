@@ -41,7 +41,7 @@ export function parseClientCards(raw: string | null | undefined): ClientCardSupp
  * Cards a client may declare through X-Client-Features instead of (or as well as) `cards=`
  * (WORKOUTS_PRO_GATE_CONTRACT §2: `workouts_teaser@1`). Only these types are read from the header.
  */
-export const FEATURE_DECLARED_CARDS: ReadonlySet<CardType> = new Set(['workouts_teaser']);
+export const FEATURE_DECLARED_CARDS: ReadonlySet<CardType> = new Set(['workouts_teaser', 'quick_save', 'starter_squad']);
 
 /** `support` plus the FEATURE_DECLARED_CARDS found in X-Client-Features (same `type@version` tokens). New map. */
 export function withFeatureDeclaredCards(support: ClientCardSupport, featuresHeader: string | null | undefined): ClientCardSupport {
@@ -86,7 +86,16 @@ export const LIFECYCLE_SUPERSEDED_CARD_TYPES: readonly CardType[] = ['workouts_t
 /** Why a card is hinted ineligible, or null when it is eligible. */
 export function ineligibleReason(type: CardType, ctx: FeedContext | null): string | null {
   // Needs its props (the questions left): without context there is nothing to render.
-  if (!ctx) return type === 'profile_completion' || type === 'rewarded_offer' || type === 'workout_today' || type === 'workouts_teaser' ? 'no_context' : null;
+  if (!ctx) {
+    return type === 'profile_completion' ||
+      type === 'rewarded_offer' ||
+      type === 'workout_today' ||
+      type === 'workouts_teaser' ||
+      type === 'quick_save' ||
+      type === 'starter_squad'
+      ? 'no_context'
+      : null;
+  }
   switch (type) {
     case 'campaign':
       return ctx.campaign?.present === false ? 'no_campaign' : null;
@@ -114,6 +123,10 @@ export function ineligibleReason(type: CardType, ctx: FeedContext | null): strin
     case 'workouts_teaser':
       // Props from the access state; none = Pro / trial / pass / gate open / dismissed / switched off / unknown.
       return ctx.workoutsTeaser ? null : 'no_workouts_teaser';
+    case 'quick_save':
+      return ctx.quickSave ? null : 'no_quick_save';
+    case 'starter_squad':
+      return ctx.starterSquad ? null : 'no_starter_squad';
     case 'circle_chat':
       if (ctx.hasCircle === false) return 'no_circle';
       return ctx.chatUnread && ctx.chatUnread.total_unread === 0 ? 'no_unread_chat' : null;
@@ -153,6 +166,12 @@ function candidateFor(type: CardType, ctx: FeedContext | null): Candidate {
   if (type === 'workouts_teaser' && ctx?.workoutsTeaser) {
     // variant on the card too: Home Feed Card events and decisions carry it (intro | plan_saved).
     return { id: cardId(type), type, version, variant: ctx.workoutsTeaser.variant, props: { ...ctx.workoutsTeaser }, dismissible: true };
+  }
+  if (type === 'quick_save' && ctx?.quickSave) {
+    return { id: cardId(type), type, version, variant: ctx.quickSave.reason, props: { ...ctx.quickSave }, dismissible: true };
+  }
+  if (type === 'starter_squad' && ctx?.starterSquad) {
+    return { id: cardId(type), type, version, variant: ctx.starterSquad.track, props: { ...ctx.starterSquad }, dismissible: true };
   }
   if (type === 'rewarded_offer' && ctx?.rewardedOffer) {
     // Dismiss = hidden until the next local day (client-side).

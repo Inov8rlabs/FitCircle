@@ -189,6 +189,8 @@ export type NotificationType =
   | 'circle_wrapup'
   // Someone started the next round of a finished circle (docs/CIRCLE_ROUNDS_SPEC.md).
   | 'circle_round_started'
+  // Wave 0 Day-4 quiet starter squad rebalancer (docs/WAVE0_Q5_SPRINT_SPEC.md §4.3).
+  | 'squad_rebalanced'
   // Admin-authored campaign pushes (docs/CAMPAIGNS_SPEC.md §5)
   | 'campaign'
   // Fitzy coaching tips (docs/FITZY_PUSH_NOTIFICATIONS.md; copy built by FitzyPushService)
@@ -318,6 +320,7 @@ export const TYPE_SCREEN_MAP: Record<NotificationType, NotificationScreen> = {
   circle_kickoff: 'circle_detail',
   circle_wrapup: 'circle_detail',
   circle_round_started: 'circle_detail',
+  squad_rebalanced: 'circle_detail',
   // Clients route by data.campaignSlug (calendar screen / home card / wizard).
   campaign: 'campaign',
   fitzy_daily_focus: 'fitzy_chat',
@@ -390,7 +393,7 @@ export const REQUIRED_CLIENT_FEATURE: Partial<Record<NotificationType, string>> 
 
 /** Extra string data keys forwarded for these types (all values stringified; absent keys omitted). */
 const STREAK_PUSH_DATA_KEYS: Partial<Record<NotificationType, readonly string[]>> = {
-  dont_miss_twice: ['mealType', 'variant', 'missedDate', 'streakDays'],
+  dont_miss_twice: ['mealType', 'variant', 'missedDate', 'streakDays', 'commitmentDay', 'quickSave'],
   streak_save_offer: ['missedDate', 'lostStreak', 'offerId'],
   milestone_achieved: ['milestone'],
   workout_reminder: ['planDayId', 'localDate'],
@@ -746,6 +749,13 @@ export const NOTIFICATION_TEMPLATES: Record<
   circle_round_started: (data) => ({
     title: `${data.circleName || 'Your circle'} is back on`,
     body: `${data.starterName || 'Someone'} started ${data.roundName || 'a new round'}. You're in — ${data.startsPhrase || 'jump back in'}.`,
+    category: 'circle',
+  }),
+  squad_rebalanced: (data) => ({
+    title: 'We moved you to an active circle',
+    body: data.activeCount
+      ? `Your new 21-day circle has ${data.activeCount} active members today. Jump into chat.`
+      : 'Your new 21-day circle is active today. Tap to meet the group.',
     category: 'circle',
   }),
   circle_kickoff: (data) => ({
@@ -1120,6 +1130,8 @@ export const CAP_EXEMPT_TYPES: ReadonlySet<NotificationType> = new Set<Notificat
   'circle_wrapup',
   // Once per round: the group is going again.
   'circle_round_started',
+  // Once per quiet-pod move: keeps active members connected.
+  'squad_rebalanced',
   // Replaces the per-circle chat_message summaries (which were chat, hence exempt).
   'circle_daily_summary',
   // Transactional trust message about money (ONBOARDING_V2 §3.2): never capped.

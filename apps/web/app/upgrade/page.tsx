@@ -7,7 +7,7 @@
  */
 
 import { motion } from 'framer-motion';
-import { BanIcon, Crown, LineChart, Sparkles, Users } from 'lucide-react';
+import { BanIcon, Crown, Dumbbell, LineChart, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -20,13 +20,15 @@ import { useWebTrial } from '@/hooks/useWebTrial';
 import { AnalyticsEvents, analytics } from '@/lib/analytics';
 import { paywallSource, takeCheckout, webProductId } from '@/lib/analytics/checkout';
 import { useTrackOnce } from '@/lib/analytics/react';
+import { wave0Client } from '@/lib/api/wave0-client';
+import type { UserCommitmentView } from '@/lib/onboarding/blueprint';
 
 /** iOS paywall feature list (PaywallView): what Pro adds, matching PlanComparison. */
 const PRO_FEATURES: Array<{ icon: typeof Sparkles; tone: Tone; title: string; body: string }> = [
+  { icon: Dumbbell, tone: 'green', title: 'Guided workouts & progression', body: '1,200+ exercises, looping form demos, equipment-adapted plans and auto-progression.' },
   { icon: Sparkles, tone: 'purple', title: 'Unlimited AI logging', body: 'Photo and voice logging plus Fitzy coach (fair-use limits apply).' },
   { icon: LineChart, tone: 'cyan', title: 'Your full history', body: 'Trends and progress beyond the free 14-day window.' },
-  { icon: Users, tone: 'green', title: 'Unlimited circles', body: 'Create as many active circles as you want.' },
-  { icon: BanIcon, tone: 'orange', title: 'No ads', body: 'A completely ad-free FitCircle.' },
+  { icon: Users, tone: 'orange', title: 'Unlimited circles & no ads', body: 'Create unlimited circles in an ad-free FitCircle.' },
 ];
 
 export default function UpgradePage() {
@@ -36,6 +38,16 @@ export default function UpgradePage() {
   // ?source=<placement> names the entry point (landing, streak_shield, ...).
   // Read from window (not useSearchParams) so the page needs no Suspense boundary.
   const [source, setSource] = useState<string | null>(null);
+  const [commitment, setCommitment] = useState<UserCommitmentView | null>(null);
+  const wave0Enabled = entitlements?.clientConfig?.wave0Q5 !== false;
+
+  useEffect(() => {
+    if (!wave0Enabled) return;
+    wave0Client
+      .getCommitment()
+      .then((res) => setCommitment(res.commitment))
+      .catch(() => {});
+  }, [wave0Enabled]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -96,7 +108,17 @@ export default function UpgradePage() {
             <Crown className="h-4 w-4" aria-hidden /> FitCircle Pro
           </p>
           <h1 className="mt-2 text-title1 text-white sm:text-large-title" data-testid="paywall-headline">
-            {trialDays > 0 && !isPro ? `Try Pro free for ${trialDays} days` : 'Unlock FitCircle Pro'}
+            {wave0Enabled && !isPro && (source === 'workout_start' || source === 'workout_plan_save' || source === 'workouts_teaser')
+              ? trialDays > 0
+                ? `Start guided workouts free for ${trialDays} days`
+                : 'Start training with FitCircle Pro'
+              : wave0Enabled && !isPro && commitment?.status === 'active'
+                ? trialDays > 0
+                  ? `Start your ${commitment.durationDays}-day plan free for ${trialDays} days`
+                  : `Lock in your ${commitment.durationDays}-day plan with Pro`
+                : trialDays > 0 && !isPro
+                  ? `Try Pro free for ${trialDays} days`
+                  : 'Unlock FitCircle Pro'}
           </h1>
           {trialDays > 0 && !isPro && (
             <p className="mt-1 text-headline text-brand-purple" data-testid="paywall-cancel-anytime">

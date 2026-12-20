@@ -12,10 +12,12 @@ import {
   Scale,
   Ruler,
   CalendarDays,
-  Loader2
+  Dumbbell,
+  Loader2,
+  Users,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
 import { toast } from 'sonner';
 
 import Celebration from '@/components/Celebration';
@@ -25,11 +27,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { useEntitlements } from '@/hooks/useEntitlements';
 import { useProfile } from '@/hooks/useProfile';
 import { AnalyticsEvents, analytics } from '@/lib/analytics';
 import { useTrackOnce } from '@/lib/analytics/react';
 import { consentClient } from '@/lib/api/consent-client';
+import { wave0Client } from '@/lib/api/wave0-client';
+import { computeBlueprint, type BlueprintEquipment } from '@/lib/onboarding/blueprint';
+import { computePlan } from '@/lib/onboarding/plan';
 import { postSignupReturnUrl, readPendingInviteFromCookieHeader } from '@/lib/referrals/web';
+import { spotsFilledBand, trackForGoal } from '@/lib/squads/matching';
+import type { SquadJoinResult, SquadMatchPreview } from '@/lib/squads/types';
 import { AGE_REQUIREMENT_MESSAGE, isUnderMinimumAge } from '@/lib/validation/age-requirement';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -58,14 +66,20 @@ const steps = [
     title: 'Preferences',
     description: 'Customize your experience',
     icon: Calendar,
-  }
+  },
+  {
+    id: 'blueprint',
+    title: 'Your 21-Day Plan',
+    description: 'Tailored to your equipment and weekly schedule',
+    icon: Dumbbell,
+  },
 ];
 
 /**
  * Analytics step ids, index-aligned with `steps`. Stable ids shared with iOS/Android
- * (profile, goals, questionnaire, ...); `preferences` is web-only.
+ * (profile, goals, questionnaire, ...); `preferences` and `blueprint` are web steps.
  */
-const ONBOARDING_STEP_IDS = ['profile', 'goals', 'questionnaire', 'preferences'] as const;
+const ONBOARDING_STEP_IDS = ['profile', 'goals', 'questionnaire', 'preferences', 'blueprint'] as const;
 
 const activityLevels = [
   { value: 'sedentary', label: 'Sedentary', description: 'Little to no exercise' },
@@ -122,6 +136,10 @@ function OnboardingForm() {
       .catch(() => {});
   }, [user]);
   const { updateProfile, isLoading } = useProfile();
+  const { entitlements } = useEntitlements();
+  const blueprintEnabled = entitlements?.clientConfig?.onboardingBlueprint !== false;
+  const starterCircleEnabled = entitlements?.clientConfig?.starterSquad !== false;
+  const activeSteps = useMemo(() => (blueprintEnabled ? steps : steps.slice(0, 4)), [blueprintEnabled]);
   const [currentStep, setCurrentStep] = useState(0);
   const [showCelebration, setShowCelebration] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -143,10 +161,105 @@ function OnboardingForm() {
     privacy: 'friends',
     // Explicit, unbundled health-data consent (docs/PRIVACY_COMPLIANCE_SPEC.md §3), recorded server-side.
     healthConsent: false,
+    // Wave 0 21-day Blueprint
+    equipment: 'home_dumbbells' as BlueprintEquipment,
+    daysPerWeek: 3,
+    commit21Days: true,
   });
   const [healthConsentRecorded, setHealthConsentRecorded] = useState(false);
+  const [squadPreview, setSquadPreview] = useState<SquadMatchPreview | null>(null);
+  const [joinedSquad, setJoinedSquad] = useState<SquadJoinResult | null>(null);
+  const [joiningSquad, setJoiningSquad] = useState(false);
 
-  const progress = ((currentStep + 1) / steps.length) * 100;
+  const primaryGoalKey = useMemo(() => {
+    const g = formData.goals[0];
+    if (g === 'weight_loss') return 'lose_weight';
+    if (g === 'muscle_gain') return 'build_muscle';
+    if (g === 'endurance') return 'stay_active';
+    return 'eat_healthier';
+  }, [formData.goals]);
+
+  const blueprintPreview = useMemo(() => {
+    const hVal = parseFloat(formData.height) || 0;
+    const wVal = parseFloat(formData.weight) || 0;
+    const twVal = parseFloat(formData.targetWeight) || 0;
+    const heightCm = hVal > 0 ? (formData.units === 'metric' ? hVal : Math.round(hVal * 2.54)) : null;
+    const weightKg = wVal > 0 ? (formData.units === 'metric' ? wVal : Math.round(wVal * 0.453592 * 10) / 10) : null;
+    const targetWeightKg = twVal > 0 ? (formData.units === 'metric' ? twVal : Math.round(twVal * 0.453592 * 10) / 10) : null;
+    const activity = formData.activityLevel === 'moderate' ? 'active' : formData.activityLevel || null;
+    const targets = computePlan({
+      goal: primaryGoalKey,
+      heightCm: heightCm && heightCm >= 100 && heightCm <= 250 ? heightCm : null,
+      weightKg: weightKg && weightKg >= 30 && weightKg <= 300 ? weightKg : null,
+      targetWeightKg: targetWeightKg && targetWeightKg >= 30 && targetWeightKg <= 300 ? targetWeightKg : null,
+      activityLevel: activity,
+    });
+    const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'America/New_York';
+    return computeBlueprint(
+      {
+        goal: primaryGoalKey,
+        activityLevel: activity,
+        equipment: formData.equipment,
+        daysPerWeek: formData.daysPerWeek,
+      },
+      targets,
+      tz
+    );
+  }, [formData.height, formData.weight, formData.targetWeight, formData.units, formData.activityLevel, formData.equipment, formData.daysPerWeek, primaryGoalKey]);
+
+  useEffect(() => {
+    if (currentStep !== 4) return;
+    analytics.track(
+      AnalyticsEvents.onboardingBlueprintViewed({
+        goal: primaryGoalKey,
+        equipment: blueprintPreview.workout.equipment,
+        days_per_week: blueprintPreview.workout.daysPerWeek,
+        template_key: blueprintPreview.workout.templateKey,
+        surface: 'web_onboarding',
+      })
+    );
+    const track = trackForGoal(primaryGoalKey);
+    wave0Client
+      .previewStarterSquad(track)
+      .then((preview) => {
+        setSquadPreview(preview);
+        if (preview.eligible) {
+          analytics.track(
+            AnalyticsEvents.starterSquadPreviewed({
+              track: preview.track,
+              spots_filled_band: spotsFilledBand(preview.spots_filled),
+              surface: 'web_onboarding',
+            })
+          );
+        }
+      })
+      .catch(() => {});
+  }, [currentStep, primaryGoalKey, blueprintPreview.workout.equipment, blueprintPreview.workout.daysPerWeek, blueprintPreview.workout.templateKey]);
+
+  const handleJoinStarterSquad = async () => {
+    setJoiningSquad(true);
+    try {
+      const res = await wave0Client.joinStarterSquad({
+        track: squadPreview?.track ?? trackForGoal(primaryGoalKey),
+        source: 'web_onboarding',
+      });
+      setJoinedSquad(res);
+      analytics.track(
+        AnalyticsEvents.starterSquadJoined({
+          track: res.track,
+          surface: 'web_onboarding',
+          already_member: res.already_member,
+        })
+      );
+      toast.success(`Joined ${res.circle_name}`);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : 'Could not join starter circle');
+    } finally {
+      setJoiningSquad(false);
+    }
+  };
+
+  const progress = ((currentStep + 1) / activeSteps.length) * 100;
 
   useTrackOnce(AnalyticsEvents.onboardingStarted());
   useEffect(() => {
@@ -184,7 +297,7 @@ function OnboardingForm() {
         }
       }
     }
-    if (currentStep < steps.length - 1) {
+    if (currentStep < activeSteps.length - 1) {
       trackStepCompleted();
       setCurrentStep(currentStep + 1);
     } else {
@@ -250,13 +363,34 @@ function OnboardingForm() {
         const success = await updateProfile(profileData);
 
         if (success) {
+          if (blueprintEnabled && formData.commit21Days) {
+            await wave0Client
+              .saveCommitment({
+                goal: primaryGoalKey,
+                templateKey: blueprintPreview.workout.templateKey,
+                equipment: blueprintPreview.workout.equipment,
+                daysPerWeek: blueprintPreview.workout.daysPerWeek,
+              })
+              .then(() => {
+                analytics.track(
+                  AnalyticsEvents.onboardingCommitmentSaved({
+                    commitment_key: blueprintPreview.commitmentKey,
+                    duration_days: blueprintPreview.durationDays,
+                    days_per_week: blueprintPreview.workout.daysPerWeek,
+                    template_key: blueprintPreview.workout.templateKey,
+                    surface: 'web_onboarding',
+                  })
+                );
+              })
+              .catch(() => {});
+          }
           trackStepCompleted();
           analytics.setUserProperties({
             onboarding_completed: true,
             units_system: formData.units === 'metric' ? 'metric' : 'imperial',
             ...(formData.goals[0] ? { primary_goal: formData.goals[0] } : {}),
           });
-          analytics.track(AnalyticsEvents.onboardingCompleted({ joined_circle: false }));
+          analytics.track(AnalyticsEvents.onboardingCompleted({ joined_circle: Boolean(joinedSquad) }));
           setShowCelebration(true);
         } else {
           toast.error('Failed to save profile. Please try again.');
@@ -576,6 +710,132 @@ function OnboardingForm() {
                     </div>
                   </div>
                 )}
+
+                {/* Step 5: Wave 0 21-Day Blueprint & Starter Squad */}
+                {currentStep === 4 && (
+                  <div className="space-y-5" data-testid="onboarding-blueprint-step">
+                    <div className="grid grid-cols-3 gap-2.5">
+                      <div className="rounded-xl border border-white/10 bg-[#1A2036] p-3 text-center">
+                        <div className="text-[11px] uppercase tracking-wider text-[#AEB6CC]">Calories</div>
+                        <div className="mt-1 font-mono text-lg font-bold text-[#F97316]">{blueprintPreview.targets.dailyCalories}</div>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-[#1A2036] p-3 text-center">
+                        <div className="text-[11px] uppercase tracking-wider text-[#AEB6CC]">Protein</div>
+                        <div className="mt-1 font-mono text-lg font-bold text-[#A78BFA]">{blueprintPreview.targets.dailyProteinG}g</div>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-[#1A2036] p-3 text-center">
+                        <div className="text-[11px] uppercase tracking-wider text-[#AEB6CC]">21d sessions</div>
+                        <div className="mt-1 font-mono text-lg font-bold text-[#22C55E]">{blueprintPreview.targets.workoutsIn21Days}</div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-white/10 bg-[#1A2036] p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#22D3EE]">MATCHED WORKOUT PLAN</p>
+                          <p className="mt-0.5 text-base font-bold text-[#F5F7FF]">{blueprintPreview.workout.name}</p>
+                        </div>
+                        <span className="rounded-lg bg-[#11162A] px-2.5 py-1 font-mono text-xs text-[#AEB6CC]">
+                          ~{blueprintPreview.workout.sessionMinutes} min
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#AEB6CC]">{blueprintPreview.workout.focusLabel}</p>
+
+                      <div className="mt-3 space-y-2.5">
+                        <div>
+                          <label className="text-[11px] font-semibold uppercase tracking-wider text-[#8E97AE]">Equipment</label>
+                          <div className="mt-1.5 grid grid-cols-3 gap-2">
+                            {(
+                              [
+                                { id: 'full_gym', label: 'Full gym' },
+                                { id: 'home_dumbbells', label: 'Dumbbells' },
+                                { id: 'bodyweight', label: 'Bodyweight' },
+                              ] as const
+                            ).map((eq) => (
+                              <button
+                                key={eq.id}
+                                type="button"
+                                onClick={() => updateFormData('equipment', eq.id)}
+                                className={`h-9 rounded-xl border text-xs font-semibold ${
+                                  formData.equipment === eq.id
+                                    ? 'border-[#8B5CF6] bg-[#1A1640] text-white'
+                                    : 'border-white/10 bg-[#11162A] text-[#AEB6CC]'
+                                }`}
+                              >
+                                {eq.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-semibold uppercase tracking-wider text-[#8E97AE]">Days per week</label>
+                          <div className="mt-1.5 grid grid-cols-3 gap-2">
+                            {[2, 3, 4].map((d) => (
+                              <button
+                                key={d}
+                                type="button"
+                                onClick={() => updateFormData('daysPerWeek', d)}
+                                className={`h-9 rounded-xl border font-mono text-xs font-semibold ${
+                                  formData.daysPerWeek === d
+                                    ? 'border-[#8B5CF6] bg-[#1A1640] text-white'
+                                    : 'border-white/10 bg-[#11162A] text-[#AEB6CC]'
+                                }`}
+                              >
+                                {d}x / wk
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#8B5CF6]/40 bg-[#1A1640]/60 p-3.5">
+                      <input
+                        type="checkbox"
+                        checked={formData.commit21Days}
+                        onChange={(e) => updateFormData('commit21Days', e.target.checked)}
+                        className="mt-1 h-4 w-4 accent-[#7C3AED]"
+                      />
+                      <div>
+                        <div className="text-sm font-semibold text-[#F5F7FF]">Commit to 21 days</div>
+                        <div className="text-xs text-[#AEB6CC]">
+                          {blueprintPreview.startDate} to {blueprintPreview.endDate} — we will track your 21-day streak and offer 5-minute saves on busy days.
+                        </div>
+                      </div>
+                    </label>
+
+                    {starterCircleEnabled && (
+                    <div className="rounded-2xl border border-white/10 bg-[#1A2036] p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <Users className="h-5 w-5 shrink-0 text-[#A78BFA]" />
+                          <div>
+                            <div className="text-sm font-semibold text-[#F5F7FF]">
+                              {joinedSquad ? `You're in · ${joinedSquad.circle_name}` : squadPreview?.title || 'Join a 21-day starter circle'}
+                            </div>
+                            <div className="text-xs text-[#AEB6CC]">
+                              {joinedSquad
+                                ? `${joinedSquad.member_count} of ${joinedSquad.max_members} members in your 21-day crew.`
+                                : squadPreview?.subtitle || 'Starting solo? Match with 5 to 8 people on the same goal.'}
+                            </div>
+                          </div>
+                        </div>
+                        {!joinedSquad && (
+                          <button
+                            type="button"
+                            disabled={joiningSquad}
+                            onClick={() => void handleJoinStarterSquad()}
+                            className="shrink-0 rounded-xl border border-[#8B5CF6] bg-[#1A1640] px-3 py-2 text-xs font-semibold text-white hover:bg-[#7C3AED]/30 disabled:opacity-60"
+                          >
+                            {joiningSquad ? 'Joining...' : 'Join circle'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </motion.div>
@@ -599,7 +859,11 @@ function OnboardingForm() {
               </>
             ) : (
               <>
-                {currentStep === steps.length - 1 ? 'Complete' : 'Next'}
+                {currentStep === activeSteps.length - 1
+                  ? blueprintEnabled && formData.commit21Days
+                    ? 'Commit to 21 days & finish'
+                    : 'Complete'
+                  : 'Next'}
                 <ChevronRight className="w-4 h-4 ml-2" />
               </>
             )}

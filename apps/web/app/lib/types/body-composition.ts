@@ -137,8 +137,16 @@ export interface EntitlementsResponse {
    * (Pro → mode 'unlimited'). Older clients ignore it.
    */
   allowances?: { foodScans: FoodScanAllowance; fitzy: FitzyAllowance };
-  /** 1.1.5 user-scoped client switches (§1.3), from remote config meal_share_prompt / streak_save_offer. */
-  clientConfig?: { mealSharePrompt: boolean; streakSaveOffer: boolean };
+  /** User-scoped client switches (1.1.5 + Wave 0), from remote config. */
+  clientConfig?: {
+    mealSharePrompt: boolean;
+    streakSaveOffer: boolean;
+    wave0Q5?: boolean;
+    onboardingBlueprint?: boolean;
+    starterSquad?: boolean;
+    quickSave?: boolean;
+    webWorkouts?: boolean;
+  };
   /** Rewarded Pro pass (docs/REWARDED_PRO_SPEC.md §3.5): the countdown chip. Always present; {active:false} otherwise. */
   proPass?: { active: boolean; expiresAt?: string };
   /**

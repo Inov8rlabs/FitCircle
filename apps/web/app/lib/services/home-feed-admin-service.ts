@@ -98,7 +98,7 @@ const CHANGE_COLUMNS =
 // ---------------------------------------------------------------------------
 
 const IOS_108_CARDS = DEFAULT_ORDER.filter((t) => t !== 'missing_days');
-const WEB_CARDS = ['header', 'campaign', 'hydration', 'referral', 'pro_upsell', 'streak_warning', 'daily_goals', 'fitzy_focus', 'progress', 'vitals', 'body_comp', 'past_date_log', 'charts'];
+const WEB_CARDS = ['header', 'quick_save', 'campaign', 'workout_today', 'starter_squad', 'hydration', 'referral', 'pro_upsell', 'streak_warning', 'daily_goals', 'fitzy_focus', 'progress', 'workouts_teaser', 'vitals', 'body_comp', 'past_date_log', 'charts'];
 /** iOS PromoActionRunner.supportedActions / Android PromoModels (ACTIVATION_JOURNEY_SPEC Appendix A.2). */
 const PROMO_ACTIONS = 'open_screen@1,paywall@1,invite@1,start_circle@1,enable_notifications@1,open_url@1,dismiss@1';
 const PROMO_LAYOUTS = 'hero,banner,compact';
@@ -151,8 +151,8 @@ export function defaultClientDeclaration(
   const rewarded =
     atLeast(version, [1, 1, 9]) || (platform === 'ios' && atLeast(version, [1, 1, 8]) && build != null && build >= REWARDED_FIRST_118_IOS_BUILD);
   if (rewarded) types.push('rewarded_offer');
-  // Workouts (WORKOUTS_SPEC §3.12.8): every 1.2.0+ build of both apps declares workout_today@1.
-  if (atLeast(version, [1, 2, 0])) types.push('workout_today', 'workouts_teaser');
+  // Workouts (WORKOUTS_SPEC §3.12.8) + Wave 0 Q5 Sprint (WAVE0_Q5_SPRINT_SPEC §4.5/§5): 1.2.0+ builds declare these cards.
+  if (atLeast(version, [1, 2, 0])) types.push('workout_today', 'workouts_teaser', 'quick_save', 'starter_squad');
   // Server-controlled promo button styles + card surface (docs/PROMO_BUTTON_STYLE_SPEC.md).
   const promoStyle = atLeast(version, [1, 1, 3]) || (atLeast(version, [1, 1, 2]) && build != null && build >= PROMO_STYLE_FIRST_112_BUILD[platform]);
   return {

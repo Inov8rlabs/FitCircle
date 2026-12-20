@@ -9,7 +9,10 @@
 /** Card types the web dashboard can draw, with the version it supports. */
 export const WEB_HOME_CARDS = [
   'header',
+  'quick_save',
   'campaign',
+  'workout_today',
+  'starter_squad',
   'hydration',
   'referral',
   'pro_upsell',
@@ -17,6 +20,7 @@ export const WEB_HOME_CARDS = [
   'daily_goals',
   'fitzy_focus',
   'progress',
+  'workouts_teaser',
   'vitals',
   'body_comp',
   'past_date_log',

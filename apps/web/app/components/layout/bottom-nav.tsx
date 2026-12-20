@@ -5,6 +5,7 @@ import { Activity, Home, User, Users, Utensils } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { useEntitlements } from '@/hooks/useEntitlements';
 import { cn, triggerHapticFeedback } from '@/lib/utils';
 import { useUIStore } from '@/stores/ui-store';
 
@@ -17,7 +18,7 @@ export const BOTTOM_NAV_ITEMS = [
   { href: '/dashboard', icon: Home, label: 'Home', match: ['/dashboard'] },
   { href: '/fitcircles', icon: Users, label: 'Circles', match: ['/fitcircles', '/challenges', '/join'] },
   { href: '/food-log', icon: Utensils, label: 'Food', match: ['/food-log', '/beverage-log'] },
-  { href: '/exercise-log', icon: Activity, label: 'Activity', match: ['/exercise-log', '/streaks', '/momentum', '/body-composition'] },
+  { href: '/exercise-log', icon: Activity, label: 'Workouts', match: ['/exercise-log', '/streaks', '/momentum', '/body-composition'] },
   { href: '/profile', icon: User, label: 'Profile', match: ['/profile', '/settings', '/invite', '/upgrade'] },
 ] as const;
 
@@ -32,6 +33,8 @@ const HIDDEN_ON = [/^\/onboarding/, /^\/food-log\/new/, /^\/exercise-log\/new/, 
 export function BottomNav() {
   const pathname = usePathname();
   const { isBottomNavVisible } = useUIStore();
+  const { entitlements } = useEntitlements();
+  const webWorkoutsEnabled = entitlements?.clientConfig?.webWorkouts !== false;
   if (!isBottomNavVisible || HIDDEN_ON.some((re) => re.test(pathname ?? ''))) return null;
 
   return (
@@ -46,6 +49,9 @@ export function BottomNav() {
         {BOTTOM_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = isNavItemActive(pathname, item.match);
+          const label = item.href === '/exercise-log'
+            ? (webWorkoutsEnabled ? 'Workouts' : 'Activity')
+            : item.label;
           return (
             <li key={item.href} className="relative flex">
               <Link
@@ -66,7 +72,7 @@ export function BottomNav() {
                   />
                 )}
                 <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 2} />
-                <span className="text-[10px] font-semibold leading-none">{item.label}</span>
+                <span className="text-[10px] font-semibold leading-none">{label}</span>
               </Link>
             </li>
           );

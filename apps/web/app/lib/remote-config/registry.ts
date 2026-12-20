@@ -426,13 +426,77 @@ export const REMOTE_CONFIG_REGISTRY = {
     description:
       'Library exercises whose licensed demo the Workouts teaser (intro) rotates through, one per user per day. Slugs without media are skipped; no media at all (or media env unset) = the app shows the muscle map.',
   },
+  // Wave 0: Q5 Conversion & Survival Sprint (docs/WAVE0_Q5_SPRINT_SPEC.md §7).
+  wave0_q5_enabled: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description:
+      'Master kill switch for all Wave 0 user-facing changes (21-day Blueprint, starter circles, 5-Minute Save, Q5 offering override, and authenticated Web Workouts v1.2.0). off = instantly reverts every surface without a release.',
+  },
+  onboarding_blueprint_enabled: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description: 'on = v3_plan and Web /onboarding show the 21-day Blueprint workout match and Commit to 21 days CTA.',
+  },
+  starter_squad_enabled: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description: 'on = 1-tap auto-matched 21-day Starter Circle (5-8 people) shown in onboarding, starter_squad@1 Home Feed card, and Circles empty state.',
+  },
+  starter_squad_cooldown_days: {
+    type: 'int',
+    default: 5,
+    min: 1,
+    max: 30,
+    unit: 'days',
+    description: 'Days before a dismissed starter_squad@1 Home Feed card returns.',
+  },
+  quick_save_enabled: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description: 'on = quick_save@1 5-Minute Save anti-quitter card shown on slip-risk days (missed yesterday or evening unlogged).',
+  },
+  paywall_offering_id: {
+    type: 'enum',
+    default: 'default',
+    options: ['default', 'q5_trial_14d', 'q5_trial_7d'],
+    unit: 'offering',
+    description: 'Optional RevenueCat offering override served by GET /api/mobile/paywall/config (default = offerings.current). Experiment arm payload offering_id overrides this.',
+  },
+  web_workouts_enabled: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description: 'on = authenticated Web Workouts v1.2.0 UI at /exercise-log and Workouts nav label. off = reverts Web /exercise-log to the legacy Activity view.',
+  },
 } as const satisfies Record<string, RemoteConfigKeyDef>;
 
 /**
- * The only keys a client endpoint may serve: the paywall keys (default plan, badge, trial timeline) via GET /api/mobile/paywall/config,
- * the 1.1.5 switches via GET /api/mobile/entitlements `clientConfig` (user-scoped).
+ * The only keys a client endpoint may serve: the paywall keys (default plan, badge, trial timeline, offering) via GET /api/mobile/paywall/config,
+ * and user-scoped switches via GET /api/mobile/entitlements `clientConfig`.
  */
-export const CLIENT_VISIBLE_KEYS = ['paywall_default_plan', 'paywall_badge_plan', 'paywall_trial_timeline', 'meal_share_prompt', 'streak_save_offer'] as const satisfies readonly RemoteConfigKey[];
+export const CLIENT_VISIBLE_KEYS = [
+  'paywall_default_plan',
+  'paywall_badge_plan',
+  'paywall_trial_timeline',
+  'paywall_offering_id',
+  'meal_share_prompt',
+  'streak_save_offer',
+  'wave0_q5_enabled',
+  'onboarding_blueprint_enabled',
+  'starter_squad_enabled',
+  'quick_save_enabled',
+  'web_workouts_enabled',
+] as const satisfies readonly RemoteConfigKey[];
 
 export type RemoteConfigKey = keyof typeof REMOTE_CONFIG_REGISTRY;
 

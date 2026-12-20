@@ -89,6 +89,10 @@
       "schedule": "17 * * * *"
     },
     {
+      "path": "/api/cron/squads-rebalance",
+      "schedule": "45 14 * * *"
+    },
+    {
       "path": "/api/cron/campaigns",
       "schedule": "2 * * * *"
     },

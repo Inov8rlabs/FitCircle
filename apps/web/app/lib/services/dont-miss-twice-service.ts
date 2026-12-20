@@ -44,7 +44,9 @@ import { addDays } from '../streaks/streak-calculator';
 import { GRACE_PERIOD_HOURS, SHIELD_RULES } from '../streaks/streak-config';
 import { createAdminSupabase } from '../supabase-admin';
 
+import { CommitmentService } from './commitment-service';
 import { NotificationOrchestrator } from './notification-orchestrator';
+import { Wave0Flags } from '../wave0/flags';
 import { StreakClaimingService } from './streak-claiming-service';
 
 type Row = Record<string, any>;
@@ -253,7 +255,32 @@ export class DontMissTwiceService {
       offerId = await this.createOffer(userId, missedDate, outcome.lostStreak, saveOfferExpiresAt(missedDate, decision.timezone, GRACE_PERIOD_HOURS));
       if (!offerId) choice = { type: 'dont_miss_twice', variant: 'streak_restart' };
     }
-    const copy = dmtCopy(choice, input);
+    const baseCopy = dmtCopy(choice, input);
+    // Wave 0 Pillar 3: tailor dont_miss_twice copy only when Wave 0 flags are enabled.
+    const wave0 =
+      choice.type === 'dont_miss_twice'
+        ? await Wave0Flags.resolve({ userId, platform: null, appVersion: null, country: null }).catch(() => ({
+            master: false,
+            onboardingBlueprint: false,
+            starterSquad: false,
+            quickSave: false,
+            webWorkouts: false,
+          }))
+        : null;
+    const activeCommitment =
+      choice.type === 'dont_miss_twice' && wave0?.quickSave && wave0?.onboardingBlueprint
+        ? await CommitmentService.getActive(userId, decision.timezone, ctx.now).catch(() => null)
+        : null;
+    const copy =
+      activeCommitment && activeCommitment.status === 'active'
+        ? {
+            ...baseCopy,
+            title: `Day ${activeCommitment.dayNumber} of ${activeCommitment.durationDays} — don't miss twice`,
+            body: 'Take 5 minutes for a quick reset today to keep your momentum going.',
+            screen: 'dashboard' as const,
+            route: 'fitcircle://quick-save',
+          }
+        : baseCopy;
     decision.type = choice.type;
     decision.variant = choice.variant;
     decision.copy = copy;
@@ -273,6 +300,7 @@ export class DontMissTwiceService {
             variant: choice.variant,
             missedDate,
             streakDays: choice.variant === 'shield_saved' ? input.currentStreak : outcome.broken ? 0 : input.currentStreak,
+            ...(activeCommitment ? { commitmentDay: activeCommitment.dayNumber, quickSave: true } : {}),
             localDate: today,
             dedupeKey: dmtDedupeKey(choice.type, missedDate),
           };

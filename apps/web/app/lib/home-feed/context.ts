@@ -7,8 +7,10 @@
  * created_at and subscription tier cost nothing extra.
  */
 import type { CampaignRow } from '@/lib/campaigns/model';
+import type { QuickSaveCardProps } from '@/lib/quick-save/types';
 import { effectiveTier, type ProfileSubscriptionFields } from '@/lib/rewards/pro-state';
 import type { RewardedCardProps } from '@/lib/rewards/types';
+import type { StarterSquadCardProps } from '@/lib/squads/types';
 import { CampaignService, featuredCampaign, viewerToday } from '@/lib/services/campaign-service';
 import { ChatInboxService, type ChatInbox } from '@/lib/services/chat-inbox-service';
 import { FeatureFlagService } from '@/lib/services/feature-flag-service';
@@ -99,6 +101,10 @@ export interface ContextLoaders {
   workoutToday?(profile: FeedProfile, info: FeedRequestInfo, now: Date): Promise<WorkoutTodayCardProps | null>;
   /** workouts_teaser card props, null = no card (only called for clients that declare workouts_teaser@1). */
   workoutsTeaser?(profile: FeedProfile, info: FeedRequestInfo, now: Date, opts: { rewardedSupported: boolean }): Promise<WorkoutsTeaserCardProps | null>;
+  /** quick_save card props, null = no card (only called for clients that declare quick_save@1). */
+  quickSave?(profile: FeedProfile, info: FeedRequestInfo, local: { timezone: string; date: string; hour: number }, now: Date): Promise<QuickSaveCardProps | null>;
+  /** starter_squad card props, null = no card (only called for clients that declare starter_squad@1). */
+  starterSquad?(profile: FeedProfile, info: FeedRequestInfo, now: Date): Promise<StarterSquadCardProps | null>;
 }
 
 /** /chats inbox → the circle_chat card hint. Pure. */
@@ -167,6 +173,29 @@ export const defaultContextLoaders: ContextLoaders = {
       loadWorkoutsTeaserCard(
         profile,
         { platform: info.platform, appVersion: info.appVersion, clientTimezone: info.clientTimezone, rewardedSupported: opts.rewardedSupported },
+        now
+      )
+    ),
+  quickSave: (profile, info, local, now) =>
+    import('@/lib/services/quick-save-service').then(({ QuickSaveService }) =>
+      QuickSaveService.feedCard(
+        profile,
+        {
+          platform: info.platform,
+          appVersion: info.appVersion,
+          timezone: local.timezone,
+          localDate: local.date,
+          localHour: local.hour,
+          checkedInToday: null,
+        },
+        now
+      )
+    ),
+  starterSquad: (profile, info, now) =>
+    import('@/lib/services/starter-squad-service').then(({ StarterSquadService }) =>
+      StarterSquadService.feedCard(
+        profile,
+        { platform: info.platform, appVersion: info.appVersion, clientTimezone: info.clientTimezone },
         now
       )
     ),
@@ -278,6 +307,8 @@ export async function buildFeedContext(
     wantRewarded?: boolean;
     wantWorkoutToday?: boolean;
     wantWorkoutsTeaser?: boolean;
+    wantQuickSave?: boolean;
+    wantStarterSquad?: boolean;
     /** The client renders the rewarded flow (teaser "Free Pro day"). */
     rewardedSupported?: boolean;
   } = {}
@@ -294,7 +325,23 @@ export async function buildFeedContext(
   const rewardedLoader = loaders.rewardedOffer;
   const workoutLoader = loaders.workoutToday;
   const teaserLoader = loaders.workoutsTeaser;
-  const [campaign, referralProgramEnabled, subscriptionsEnabled, circleCount, checkedInToday, waterMl, chatUnread, profileCompletion, rewardedOffer, workoutToday, workoutsTeaser] = await Promise.all([
+  const quickSaveLoader = loaders.quickSave;
+  const starterSquadLoader = loaders.starterSquad;
+  const [
+    campaign,
+    referralProgramEnabled,
+    subscriptionsEnabled,
+    circleCount,
+    checkedInToday,
+    waterMl,
+    chatUnread,
+    profileCompletion,
+    rewardedOffer,
+    workoutToday,
+    workoutsTeaser,
+    quickSave,
+    starterSquad,
+  ] = await Promise.all([
     softly(() => loaders.campaign(profile, timezone), t),
     softly(() => loaders.referralProgramEnabled(profile), t),
     softly(() => loaders.subscriptionsEnabled(profile), t),
@@ -307,6 +354,12 @@ export async function buildFeedContext(
     opts.wantWorkoutToday && workoutLoader ? softly(() => workoutLoader.call(loaders, profile, info, now), t) : Promise.resolve(null),
     opts.wantWorkoutsTeaser && teaserLoader
       ? softly(() => teaserLoader.call(loaders, profile, info, now, { rewardedSupported: opts.rewardedSupported === true }), t)
+      : Promise.resolve(null),
+    opts.wantQuickSave && quickSaveLoader
+      ? softly(() => quickSaveLoader.call(loaders, profile, info, { timezone, date: local.date, hour: local.hour }, now), t)
+      : Promise.resolve(null),
+    opts.wantStarterSquad && starterSquadLoader
+      ? softly(() => starterSquadLoader.call(loaders, profile, info, now), t)
       : Promise.resolve(null),
   ]);
 
@@ -337,5 +390,7 @@ export async function buildFeedContext(
     ...(opts.wantRewarded ? { rewardedOffer } : {}),
     ...(opts.wantWorkoutToday ? { workoutToday } : {}),
     ...(opts.wantWorkoutsTeaser ? { workoutsTeaser } : {}),
+    ...(opts.wantQuickSave ? { quickSave } : {}),
+    ...(opts.wantStarterSquad ? { starterSquad } : {}),
   };
 }

@@ -12,7 +12,9 @@ export type FeedSchema = (typeof SUPPORTED_FEED_SCHEMAS)[number];
 export type AppPlatform = 'ios' | 'android' | 'web';
 
 import type { CompletionView } from '../profile-completion/model';
+import type { QuickSaveCardProps } from '../quick-save/types';
 import type { RewardedCardProps } from '../rewards/types';
+import type { StarterSquadCardProps } from '../squads/types';
 import type { WorkoutTodayCardProps, WorkoutsTeaserCardProps } from '../workouts/types';
 
 /** A card type string. Known v1 types live in catalog.ts; rules may name future types. */
@@ -125,6 +127,10 @@ export interface FeedContext {
   workoutToday?: WorkoutTodayCardProps | null;
   /** workouts_teaser card props (WORKOUTS_SPEC §10.5); only loaded for workouts_teaser@1 clients. null = no card / unknown. */
   workoutsTeaser?: WorkoutsTeaserCardProps | null;
+  /** quick_save card props (WAVE0_Q5_SPRINT_SPEC §5); only loaded for quick_save@1 clients. null = no card / unknown. */
+  quickSave?: QuickSaveCardProps | null;
+  /** starter_squad card props (WAVE0_Q5_SPRINT_SPEC §4); only loaded for starter_squad@1 clients. null = no card / unknown. */
+  starterSquad?: StarterSquadCardProps | null;
 }
 
 /** The profile_completion card's inputs (docs/PROFILE_COMPLETION_CARD_SPEC.md). */

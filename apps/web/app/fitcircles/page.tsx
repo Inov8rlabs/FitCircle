@@ -1,7 +1,9 @@
 'use client';
 
 import { AlertCircle, Flame, Hash, Plus, Users } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 import CircleCreationWizard from '@/components/CircleCreationWizard';
 import { CircleListCard, CircleListCardSkeleton, type CircleSummary } from '@/components/circles/CircleListCard';
@@ -11,7 +13,9 @@ import { Button } from '@/components/ui/button';
 import { Chip, ChipRow } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GlassCard, ListGroup, ListRow, Screen, ScreenHeader } from '@/components/ui/ios';
-import { analytics } from '@/lib/analytics';
+import { useEntitlements } from '@/hooks/useEntitlements';
+import { AnalyticsEvents, analytics } from '@/lib/analytics';
+import { wave0Client } from '@/lib/api/wave0-client';
 import { useAuthStore } from '@/stores/auth-store';
 
 type Filter = 'active' | 'ended' | 'all';
@@ -26,9 +30,13 @@ function isEnded(c: CircleSummary): boolean {
  * filter and one live card per circle.
  */
 export default function CirclesPage() {
+  const router = useRouter();
   const { user } = useAuthStore();
+  const { entitlements } = useEntitlements();
+  const starterCircleEnabled = entitlements?.clientConfig?.starterSquad !== false;
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isJoinDialogOpen, setIsJoinDialogOpen] = useState(false);
+  const [joiningSquad, setJoiningSquad] = useState(false);
   const [myCircles, setMyCircles] = useState<CircleSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -79,6 +87,25 @@ export default function CirclesPage() {
   const handleCircleCreated = () => {
     setIsCreateDialogOpen(false);
     void fetchMyCircles();
+  };
+
+  const handleJoinStarterSquad = async () => {
+    setJoiningSquad(true);
+    try {
+      const res = await wave0Client.joinStarterSquad({ source: 'circles_tab' });
+      analytics.track(
+        AnalyticsEvents.starterSquadJoined({
+          track: res.track,
+          surface: 'circles_tab',
+          already_member: res.already_member,
+        })
+      );
+      toast.success(`Joined ${res.circle_name}`);
+      router.push(`/fitcircles/${res.circle_id}`);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : 'Could not join starter circle');
+      setJoiningSquad(false);
+    }
   };
 
   const counts = {
@@ -158,7 +185,13 @@ export default function CirclesPage() {
                     description="Create a circle and invite a few friends, or join one with an invite code."
                     action={
                       <div className="flex flex-wrap justify-center gap-3">
-                        <Button onClick={() => setIsCreateDialogOpen(true)}>
+                        {starterCircleEnabled && (
+                          <Button onClick={() => void handleJoinStarterSquad()} disabled={joiningSquad}>
+                            <Users className="mr-2 h-4 w-4 shrink-0" />
+                            {joiningSquad ? 'Matching circle...' : 'Match me with a 21-day circle'}
+                          </Button>
+                        )}
+                        <Button variant={starterCircleEnabled ? 'outline' : 'default'} onClick={() => setIsCreateDialogOpen(true)}>
                           <Plus className="mr-2 h-4 w-4 shrink-0" />
                           Create Circle
                         </Button>

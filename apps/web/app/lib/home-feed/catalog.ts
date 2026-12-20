@@ -114,6 +114,18 @@ export const CATALOG: Readonly<Record<string, CatalogEntry>> = Object.freeze({
    * behind pro_upsell / referral / campaign.
    */
   workouts_teaser: entry('workouts_teaser', 'utility', true),
+  /**
+   * 5-Minute Save anti-quitter card (docs/WAVE0_Q5_SPRINT_SPEC.md §5). Only for clients
+   * declaring quick_save@1. Shown on slip-risk days (missed yesterday or evening unlogged).
+   * Utility kind: never competes with promo density caps.
+   */
+  quick_save: entry('quick_save', 'utility', true),
+  /**
+   * Auto-matched 21-day Starter Squad card (docs/WAVE0_Q5_SPRINT_SPEC.md §4.5). Only for
+   * clients declaring starter_squad@1, solo users (0 circles) within first 21 days.
+   * Utility kind: product onboarding door.
+   */
+  starter_squad: entry('starter_squad', 'utility', true),
 });
 
 /**
@@ -122,9 +134,11 @@ export const CATALOG: Readonly<Record<string, CatalogEntry>> = Object.freeze({
  */
 export const EXTRA_CARDS: ReadonlyArray<{ type: CardType; after: CardType }> = [
   { type: 'circle_chat', after: 'health_sync_banner' },
+  { type: 'quick_save', after: 'header' },
   { type: 'profile_completion', after: 'vitals' },
   { type: 'rewarded_offer', after: 'campaign' },
   { type: 'workout_today', after: 'campaign' },
+  { type: 'starter_squad', after: 'campaign' },
   { type: 'workouts_teaser', after: 'progress' },
 ];
 

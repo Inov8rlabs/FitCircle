@@ -5,6 +5,7 @@ import { TIER_LIMITS, LEGACY_LIMITS } from '../config/tier-limits';
 import { activeOffer, memberSinceFrom, MEMBER_EVENT_TYPES, proBadgeFor, type SubscriptionEventRow } from '../entitlements/pro-badge';
 import { swrCache } from '../home-feed/cache';
 import { RemoteConfigService } from '../remote-config/service';
+import { Wave0Flags } from '@/lib/wave0/flags';
 import { effectiveTier, proPassOf, rewardProExpired } from '../rewards/pro-state';
 import { isValidTimezone } from '../streaks/streak-calculator';
 import { createAdminSupabase } from '../supabase-admin';
@@ -273,12 +274,29 @@ function fallbackFoodScans(
 }
 
 /** entitlements.clientConfig (ENGAGEMENT_115_SPEC §1.3, §8). Fail-soft to the code defaults (both on). */
-async function readClientConfig(userId: string): Promise<{ mealSharePrompt: boolean; streakSaveOffer: boolean }> {
-  const [mealSharePrompt, streakSaveOffer] = await Promise.all([
+async function readClientConfig(userId: string): Promise<{
+  mealSharePrompt: boolean;
+  streakSaveOffer: boolean;
+  wave0Q5: boolean;
+  onboardingBlueprint: boolean;
+  starterSquad: boolean;
+  quickSave: boolean;
+  webWorkouts: boolean;
+}> {
+  const [mealSharePrompt, streakSaveOffer, wave0] = await Promise.all([
     RemoteConfigService.enumValue('meal_share_prompt', { userId }).catch(() => 'on'),
     RemoteConfigService.enumValue('streak_save_offer', { userId }).catch(() => 'on'),
+    Wave0Flags.resolve({ userId }),
   ]);
-  return { mealSharePrompt: mealSharePrompt !== 'off', streakSaveOffer: streakSaveOffer !== 'off' };
+  return {
+    mealSharePrompt: mealSharePrompt !== 'off',
+    streakSaveOffer: streakSaveOffer !== 'off',
+    wave0Q5: wave0.master,
+    onboardingBlueprint: wave0.onboardingBlueprint,
+    starterSquad: wave0.starterSquad,
+    quickSave: wave0.quickSave,
+    webWorkouts: wave0.webWorkouts,
+  };
 }
 
 /** profiles.trial_ends_at + onboarding_gate (migration 112). Never throws. */

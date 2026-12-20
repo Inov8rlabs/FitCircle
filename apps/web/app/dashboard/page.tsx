@@ -26,6 +26,12 @@ import { QuickLogSheet, type QuickLogKind } from '@/components/home/QuickLogShee
 import { StreakCard } from '@/components/home/StreakCard';
 import { WeightTrendCard } from '@/components/home/TrendsCard';
 import { isoDay, useTracking } from '@/components/home/useTracking';
+import {
+  QuickSaveFeedCard,
+  StarterSquadFeedCard,
+  WorkoutsTeaserFeedCard,
+  WorkoutTodayFeedCard,
+} from '@/components/home/Wave0FeedCards';
 import { WeekStepsCard } from '@/components/home/WeekStepsCard';
 import { Navbar } from '@/components/layout/navbar';
 import { Screen, ScreenHeader } from '@/components/ui/ios';
@@ -35,7 +41,11 @@ import { useVitals } from '@/components/vitals/useVitals';
 import { VitalsGoalDialog } from '@/components/vitals/VitalsGoalDialog';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { useUnitPreference } from '@/hooks/useUnitPreference';
-import { defaultLayout, fetchHomeFeed, type HomeCardType, type HomeFeedLayout } from '@/lib/home-feed/feed-layout';
+import { wave0Client } from '@/lib/api/wave0-client';
+import { defaultLayout, fetchHomeFeed, type HomeCardType, type HomeFeedCard, type HomeFeedLayout } from '@/lib/home-feed/feed-layout';
+import type { QuickSaveCardProps } from '@/lib/quick-save/types';
+import type { StarterSquadCardProps } from '@/lib/squads/types';
+import type { WorkoutTodayCardProps, WorkoutsTeaserCardProps } from '@/lib/workouts/types';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -64,12 +74,18 @@ export default function DashboardPage() {
   const { unitSystem, setUnitSystem, isLoading: unitLoading } = useUnitPreference();
   const vitals = useVitals();
   const tracking = useTracking();
-  const { isPro, isLoading: entLoading } = useEntitlements();
+  const { entitlements, isPro, isLoading: entLoading } = useEntitlements();
+  const webWorkoutsEnabled = entitlements?.clientConfig?.webWorkouts !== false;
   const layout = useHomeLayout();
 
   const [goalSheet, setGoalSheet] = useState(false);
   const [quickLog, setQuickLog] = useState<{ open: boolean; kind: QuickLogKind; past: boolean }>({ open: false, kind: 'weight', past: false });
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set());
   const openLog = (kind: QuickLogKind, past = false) => setQuickLog({ open: true, kind, past });
+  const dismissCard = (card: HomeFeedCard, index: number) => {
+    setDismissedIds((prev) => new Set(prev).add(card.id));
+    void wave0Client.dismissFeedCard(layout.decisionId, card.id, card.type, index);
+  };
 
   // HealthKit-synced steps awaiting confirmation (same rule as before: today's
   // row has steps from healthkit and the user hasn't confirmed them).
@@ -118,9 +134,37 @@ export default function DashboardPage() {
   const hasData = !tracking.loading;
   const name = firstName(user?.name);
 
-  const renderers = useMemo<Record<HomeCardType, () => React.ReactNode>>(
+  const renderers = useMemo<Record<HomeCardType, (card: HomeFeedCard, index: number) => React.ReactNode>>(
     () => ({
       header: () => null, // rendered above the feed
+      quick_save: (c, idx) =>
+        c.props ? (
+          <QuickSaveFeedCard
+            props={c.props as unknown as QuickSaveCardProps}
+            onDismiss={() => dismissCard(c, idx)}
+            onCompleted={() => {
+              dismissCard(c, idx);
+              void tracking.reload();
+            }}
+            onOpenCheckIn={() => openLog('weight')}
+          />
+        ) : null,
+      starter_squad: (c, idx) =>
+        c.props ? (
+          <StarterSquadFeedCard
+            props={c.props as unknown as StarterSquadCardProps}
+            onDismiss={() => dismissCard(c, idx)}
+          />
+        ) : null,
+      workout_today: (c) =>
+        webWorkoutsEnabled && c.props ? <WorkoutTodayFeedCard props={c.props as unknown as WorkoutTodayCardProps} /> : null,
+      workouts_teaser: (c, idx) =>
+        webWorkoutsEnabled && c.props ? (
+          <WorkoutsTeaserFeedCard
+            props={c.props as unknown as WorkoutsTeaserCardProps}
+            onDismiss={() => dismissCard(c, idx)}
+          />
+        ) : null,
       campaign: () => <DashboardCampaignCard />,
       hydration: () =>
         vitals.summary ? (
@@ -202,9 +246,9 @@ export default function DashboardPage() {
           data-layout-key={layout.layoutKey}
         >
           {layout.cards
-            .filter((c) => c.type !== 'header')
-            .map((c) => {
-              const node = renderers[c.type]?.();
+            .filter((c) => c.type !== 'header' && !dismissedIds.has(c.id))
+            .map((c, idx) => {
+              const node = renderers[c.type]?.(c, idx);
               return node ? (
                 <div key={c.id} data-card={c.type}>
                   {node}

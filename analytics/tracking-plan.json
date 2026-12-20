@@ -1,7 +1,7 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 43,
-  "updated": "2026-12-18",
+  "version": 44,
+  "updated": "2026-12-19",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
     "propertyNames": "snake_case. Enum values are lowercase snake_case.",
@@ -7078,6 +7078,269 @@
           "type": "enum",
           "enum": "workouts_access_state",
           "required": false
+        }
+      ]
+    },
+    {
+      "name": "Onboarding Blueprint Viewed",
+      "category": "onboarding",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "Wave 0: user viewed the 21-day Starter Blueprint during onboarding.",
+      "properties": [
+        {
+          "name": "goal",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "equipment",
+          "type": "enum",
+          "values": [
+            "full_gym",
+            "home_dumbbells",
+            "bodyweight"
+          ],
+          "required": true
+        },
+        {
+          "name": "days_per_week",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "template_key",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "values": [
+            "onboarding_v3",
+            "web_onboarding"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Onboarding Commitment Saved",
+      "category": "onboarding",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "Wave 0: user tapped Commit to 21 days on the Blueprint screen.",
+      "properties": [
+        {
+          "name": "commitment_key",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "duration_days",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "days_per_week",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "template_key",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "values": [
+            "onboarding_v3",
+            "web_onboarding"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Starter Squad Previewed",
+      "category": "social",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "Wave 0: user saw an auto-matched 21-day Starter Squad option.",
+      "properties": [
+        {
+          "name": "track",
+          "type": "enum",
+          "values": [
+            "weight_loss_reset",
+            "strength_starter",
+            "steps_and_protein",
+            "consistency_habit"
+          ],
+          "required": true
+        },
+        {
+          "name": "spots_filled_band",
+          "type": "enum",
+          "values": [
+            "0",
+            "1_3",
+            "4_6",
+            "7_plus"
+          ],
+          "required": true
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "values": [
+            "onboarding",
+            "home_feed",
+            "circles_tab",
+            "web_onboarding"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Starter Squad Joined",
+      "category": "social",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "Wave 0: user joined an auto-matched 21-day Starter Squad.",
+      "properties": [
+        {
+          "name": "track",
+          "type": "enum",
+          "values": [
+            "weight_loss_reset",
+            "strength_starter",
+            "steps_and_protein",
+            "consistency_habit"
+          ],
+          "required": true
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "values": [
+            "onboarding",
+            "home_feed",
+            "circles_tab",
+            "web_onboarding"
+          ],
+          "required": true
+        },
+        {
+          "name": "already_member",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Quick Save Action Tapped",
+      "category": "engagement",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "Wave 0: user tapped an option on the 5-Minute Save anti-quitter card.",
+      "properties": [
+        {
+          "name": "action_kind",
+          "type": "enum",
+          "values": [
+            "express_move",
+            "walk_10",
+            "meal_snap",
+            "quick_checkin"
+          ],
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "enum",
+          "values": [
+            "missed_yesterday",
+            "evening_save"
+          ],
+          "required": true
+        },
+        {
+          "name": "commitment_day_band",
+          "type": "enum",
+          "values": [
+            "none",
+            "d1_7",
+            "d8_14",
+            "d15_21",
+            "d22_plus"
+          ],
+          "required": true
+        },
+        {
+          "name": "source",
+          "type": "enum",
+          "values": [
+            "home_feed",
+            "push_dmt",
+            "web_dashboard"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Quick Save Completed",
+      "category": "engagement",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "Wave 0: user completed a 5-Minute Save micro-action.",
+      "properties": [
+        {
+          "name": "action_kind",
+          "type": "enum",
+          "values": [
+            "express_move",
+            "walk_10",
+            "meal_snap",
+            "quick_checkin"
+          ],
+          "required": true
+        },
+        {
+          "name": "streak_claimed",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "source",
+          "type": "enum",
+          "values": [
+            "home_feed",
+            "push_dmt",
+            "web_dashboard"
+          ],
+          "required": true
         }
       ]
     }

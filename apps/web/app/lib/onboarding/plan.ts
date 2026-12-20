@@ -75,6 +75,9 @@ export const planRequestSchema = z
     unitsSystem: z.enum(['metric', 'imperial']).nullish(),
     // Free string so a future id never fails the request; unknown ids use the default factor.
     activityLevel: z.string().trim().max(40).nullish(),
+    // Wave 0 Blueprint optional inputs (docs/WAVE0_Q5_SPRINT_SPEC.md §3.2).
+    equipment: z.enum(['full_gym', 'home_dumbbells', 'bodyweight']).nullish(),
+    daysPerWeek: z.number().int().min(2).max(6).nullish(),
   })
   .strip();
 export type PlanRequest = z.infer<typeof planRequestSchema>;

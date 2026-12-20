@@ -278,6 +278,8 @@ export class HomeFeedService {
         wantRewarded: support.has('rewarded_offer'),
         wantWorkoutToday: support.has('workout_today'),
         wantWorkoutsTeaser: support.has('workouts_teaser'),
+        wantQuickSave: support.has('quick_save'),
+        wantStarterSquad: support.has('starter_squad'),
         rewardedSupported: opts.rewardedSupported ?? support.has('rewarded_offer'),
       }),
       areRulesEnabled() ? softly(() => this.loadRules(), RULES_LOAD_TIMEOUT_MS) : Promise.resolve([] as FeedRule[]),
@@ -533,6 +535,8 @@ export class HomeFeedService {
       wantProfileCompletion: support.has('profile_completion'),
       wantWorkoutToday: support.has('workout_today'),
       wantWorkoutsTeaser: support.has('workouts_teaser'),
+      wantQuickSave: support.has('quick_save'),
+      wantStarterSquad: support.has('starter_squad'),
       rewardedSupported: support.has('rewarded_offer'),
     });
     const rules = areRulesEnabled() ? await this.loadRules({ includeDisabled, fresh: true }) : [];

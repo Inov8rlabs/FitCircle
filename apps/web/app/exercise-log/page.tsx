@@ -28,6 +28,8 @@ import { Navbar } from '@/components/layout/navbar';
 import { Fab, GlassCard, Screen, ScreenHeader, ToneDisc } from '@/components/ui/ios';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
+import { WorkoutsHub } from '@/components/workouts/WorkoutsHub';
+import { useEntitlements } from '@/hooks/useEntitlements';
 import { exerciseClient } from '@/lib/api/exercise-client';
 import type { ExerciseLog, ExerciseStatsResponse } from '@/lib/types/exercise';
 import { cn } from '@/lib/utils';
@@ -54,6 +56,8 @@ export default function ExerciseLogPage() {
 
 function ActivityScreen() {
   const user = useAuthStore((s) => s.user);
+  const { entitlements } = useEntitlements();
+  const webWorkoutsEnabled = entitlements?.clientConfig?.webWorkouts !== false;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -114,7 +118,10 @@ function ActivityScreen() {
     <div className="min-h-screen bg-canvas">
       <Navbar />
       <Screen className="max-w-5xl">
-        <ScreenHeader title="Activity" subtitle="Workouts, steps and check-ins" />
+        <ScreenHeader
+          title={webWorkoutsEnabled ? 'Workouts' : 'Activity'}
+          subtitle={webWorkoutsEnabled ? 'Guided training, exercise library, steps and check-ins' : 'Workouts, steps and check-ins'}
+        />
 
         <div
           role="tablist"
@@ -142,10 +149,22 @@ function ActivityScreen() {
 
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
           {tab === 'workouts' && (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-              <WorkoutList logs={logs} loading={loadingWorkouts} onDelete={handleDelete} onAdd={() => setAddOpen(true)} />
-              <WeekSummary stats={stats} loading={loadingWorkouts} />
-            </div>
+            webWorkoutsEnabled ? (
+              <div className="space-y-8">
+                <WorkoutsHub onOpenManualLog={() => setAddOpen(true)} />
+                {logs.length > 0 && (
+                  <div className="grid grid-cols-[minmax(0,1fr)] gap-5 border-t border-white/[0.07] pt-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+                    <WorkoutList logs={logs} loading={loadingWorkouts} onDelete={handleDelete} onAdd={() => setAddOpen(true)} />
+                    <WeekSummary stats={stats} loading={loadingWorkouts} />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+                <WorkoutList logs={logs} loading={loadingWorkouts} onDelete={handleDelete} onAdd={() => setAddOpen(true)} />
+                <WeekSummary stats={stats} loading={loadingWorkouts} />
+              </div>
+            )
           )}
           {tab === 'steps' && <StepsPanel rows={tracking ?? []} goal={stepsGoal} loading={tracking === null} />}
           {tab === 'checkins' && (

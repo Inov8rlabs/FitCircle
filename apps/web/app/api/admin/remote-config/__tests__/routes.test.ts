@@ -151,6 +151,14 @@ describe('GET list', () => {
         default: null,
         rules: [],
       }),
+      // Wave 0: Q5 Conversion & Survival Sprint + Web Workouts v1.2.0 (docs/WAVE0_Q5_SPRINT_SPEC.md §7).
+      expect.objectContaining({ key: 'wave0_q5_enabled', type: 'enum', options: ['on', 'off'], codeDefault: 'on', default: null, rules: [] }),
+      expect.objectContaining({ key: 'onboarding_blueprint_enabled', type: 'enum', options: ['on', 'off'], codeDefault: 'on', default: null, rules: [] }),
+      expect.objectContaining({ key: 'starter_squad_enabled', type: 'enum', options: ['on', 'off'], codeDefault: 'on', default: null, rules: [] }),
+      expect.objectContaining({ key: 'starter_squad_cooldown_days', type: 'int', min: 1, max: 30, codeDefault: 5, default: null, rules: [] }),
+      expect.objectContaining({ key: 'quick_save_enabled', type: 'enum', options: ['on', 'off'], codeDefault: 'on', default: null, rules: [] }),
+      expect.objectContaining({ key: 'paywall_offering_id', type: 'enum', options: ['default', 'q5_trial_14d', 'q5_trial_7d'], codeDefault: 'default', default: null, rules: [] }),
+      expect.objectContaining({ key: 'web_workouts_enabled', type: 'enum', options: ['on', 'off'], codeDefault: 'on', default: null, rules: [] }),
     ]);
   });
 });
@@ -314,6 +322,13 @@ describe('preview + estimate', () => {
       workouts_teaser_enabled: { value: 'true', source: 'code' },
       workouts_teaser_cooldown_days: { value: 7, source: 'code' },
       workouts_teaser_media_slugs: { value: ['goblet-squat', 'barbell-front-squat', 'dumbbell-bench-press', 'romanian-deadlift'], source: 'code' },
+      wave0_q5_enabled: { value: 'on', source: 'code' },
+      onboarding_blueprint_enabled: { value: 'on', source: 'code' },
+      starter_squad_enabled: { value: 'on', source: 'code' },
+      starter_squad_cooldown_days: { value: 5, source: 'code' },
+      quick_save_enabled: { value: 'on', source: 'code' },
+      paywall_offering_id: { value: 'default', source: 'code' },
+      web_workouts_enabled: { value: 'on', source: 'code' },
     });
     expect(body.data.context).toMatchObject({ platform: 'ios', country: 'US', channel: 'apple_ads', signupAt: '2026-11-01T00:00:00Z' });
     expect((await PREVIEW(req('/api/admin/remote-config/preview', { method: 'POST', body: { userId: 'x' } }))).status).toBe(400);

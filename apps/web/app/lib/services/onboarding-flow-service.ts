@@ -11,6 +11,7 @@ import { z } from 'zod';
 
 import { ExperimentService } from '../experiments/service';
 import { birthDateFields, birthDateUpdate, parseBirthDate, refineBirthDate, type BirthDateInput } from '../onboarding/birth-date';
+import { computeBlueprint, type OnboardingBlueprint } from '../onboarding/blueprint';
 import { ageFrom, computePlan, planRequestSchema, type PlanRequest, type PlanTargets } from '../onboarding/plan';
 import { createAdminSupabase } from '../supabase-admin';
 
@@ -165,20 +166,38 @@ export class OnboardingFlowService {
   }
 
   /**
-   * Plan targets; body values win, the profile (saved by R3) fills gaps. A
-   * birthYear / dateOfBirth in the body stands in for `age` when age is absent.
+   * Plan targets + additive Wave 0 21-day Blueprint; body values win, the profile
+   * (saved by R3) fills gaps. A birthYear / dateOfBirth in the body stands in for `age`.
    */
-  static plan(profile: Record<string, any>, input: PlanRequest & BirthDateInput, now: Date = new Date()): PlanTargets {
+  static plan(
+    profile: Record<string, any>,
+    input: PlanRequest & BirthDateInput,
+    now: Date = new Date(),
+    timezone?: string | null
+  ): PlanTargets & { blueprint: OnboardingBlueprint } {
     const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
     const ok = (v: number | null, min: number, max: number) => (v !== null && Number.isFinite(v) && v >= min && v <= max ? v : null);
     const { birthYear: _birthYear, dateOfBirth: _dateOfBirth, ...planInput } = input;
     const sent = parseBirthDate(input);
-    return computePlan({
+    const targets = computePlan({
       ...planInput,
       heightCm: input.heightCm ?? ok(num(profile.height_cm), 100, 250),
       weightKg: input.weightKg ?? ok(num(profile.weight_kg), 30, 300),
       age: input.age ?? (sent ? ageFrom(sent.date, now) : null) ?? ageFrom(profile.date_of_birth, now),
     });
+    const tz = timezone ?? (typeof profile.timezone === 'string' && profile.timezone ? profile.timezone : 'America/New_York');
+    const blueprint = computeBlueprint(
+      {
+        goal: input.goal,
+        activityLevel: input.activityLevel,
+        equipment: input.equipment ?? null,
+        daysPerWeek: input.daysPerWeek ?? null,
+      },
+      targets,
+      tz,
+      now
+    );
+    return { ...targets, blueprint };
   }
 
   /**

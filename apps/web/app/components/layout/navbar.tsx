@@ -22,6 +22,7 @@ import { ChatNavButton } from '@/components/chat/ChatNavButton';
 import { BottomNav, isNavItemActive } from '@/components/layout/bottom-nav';
 import { FitzyLauncher } from '@/components/nutrition/FitzyLauncher';
 import { Logo } from '@/components/ui/logo';
+import { useEntitlements } from '@/hooks/useEntitlements';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -29,7 +30,7 @@ const navigation = [
   { name: 'Home', href: '/dashboard', icon: LayoutDashboard, match: ['/dashboard'] },
   { name: 'Circles', href: '/fitcircles', icon: Users, match: ['/fitcircles', '/challenges'] },
   { name: 'Food', href: '/food-log', icon: Utensils, match: ['/food-log', '/beverage-log'] },
-  { name: 'Activity', href: '/exercise-log', icon: Activity, match: ['/exercise-log', '/streaks', '/momentum', '/body-composition'] },
+  { name: 'Workouts', href: '/exercise-log', icon: Activity, match: ['/exercise-log', '/streaks', '/momentum', '/body-composition'] },
 ];
 
 export function Navbar() {
@@ -39,6 +40,11 @@ export function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
+  const { entitlements } = useEntitlements();
+  const webWorkoutsEnabled = entitlements?.clientConfig?.webWorkouts !== false;
+  const navItems = navigation.map((item) =>
+    item.href === '/exercise-log' ? { ...item, name: webWorkoutsEnabled ? 'Workouts' : 'Activity' } : item
+  );
   const isAdmin = useIsAdmin();
 
   // Close profile menu when clicking outside
@@ -75,7 +81,7 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-1">
-            {navigation.map((item) => {
+            {navItems.map((item) => {
               const isActive = isNavItemActive(pathname, item.match);
               return (
                 <Link
@@ -218,7 +224,7 @@ export function Navbar() {
               </Link>
 
               {/* Navigation Links */}
-              {navigation.map((item) => {
+              {navItems.map((item) => {
                 const isActive = isNavItemActive(pathname, item.match);
                 return (
                   <Link
