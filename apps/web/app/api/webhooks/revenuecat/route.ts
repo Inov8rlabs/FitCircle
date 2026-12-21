@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { AdsAttributionService } from '@/lib/ads/services/attribution-service';
 import { Ga4ConversionService } from '@/lib/ads/services/ga4-conversion-service';
+import { MetaConversionService } from '@/lib/ads/services/meta-conversion-service';
 import {
   SubscriptionService,
   type RevenueCatEvent,
@@ -77,6 +78,12 @@ export async function POST(request: NextRequest) {
     if (outcome !== 'already_processed' && event.environment === 'PRODUCTION' && Ga4ConversionService.enabled()) {
       const eventId = event.id;
       runAfterResponse(() => Ga4ConversionService.sendForEventId(eventId), 'ga4-conversion');
+    }
+    // Server-side Meta Conversions API (StartTrial, Subscribe, Purchase): first delivery of a
+    // PRODUCTION event only, deduplicated via event_id = transaction_id, off unless configured.
+    if (outcome !== 'already_processed' && event.environment === 'PRODUCTION' && MetaConversionService.enabled()) {
+      const eventId = event.id;
+      runAfterResponse(() => MetaConversionService.sendForEventId(eventId), 'meta-conversion');
     }
     return NextResponse.json({ received: true, outcome });
   } catch (error: any) {

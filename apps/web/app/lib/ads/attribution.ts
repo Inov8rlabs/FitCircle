@@ -37,6 +37,17 @@ export const attributionBodySchema = z.object({
       const t = v?.trim();
       return t && /^[A-Za-z0-9._:-]{8,128}$/.test(t) ? t : null;
     }),
+  /**
+   * Meta FBSDK anonymous install id (captured ONLY when Meta SDK is active:
+   * ATT authorized + non-UK on iOS, UMP non-GDPR + non-UK on Android).
+   */
+  fbAnonId: z
+    .string()
+    .nullish()
+    .transform((v) => {
+      const t = v?.trim();
+      return t && /^[A-Za-z0-9._:-]{8,128}$/.test(t) ? t : null;
+    }),
 });
 
 export type AttributionBody = z.infer<typeof attributionBodySchema>;
@@ -124,6 +135,7 @@ export function attributionFromBody(userId: string, body: AttributionBody): Attr
     is_test: body.campaignId === APPLE_MOCK_CAMPAIGN_ID,
     raw: boundedRaw(body.raw ?? null),
     ...(body.appInstanceId ? { app_instance_id: body.appInstanceId } : {}),
+    ...(body.fbAnonId ? { fb_anon_id: body.fbAnonId } : {}),
   };
 }
 

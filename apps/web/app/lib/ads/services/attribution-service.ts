@@ -17,11 +17,12 @@ export interface RecordResult {
 const PURCHASE_TYPES = new Set(['INITIAL_PURCHASE', 'NON_RENEWING_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION']);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** PostgREST / Postgres "column does not exist" (migration 117 not applied yet). */
-const isMissingColumn = (e: { code?: string; message?: string }) => e.code === 'PGRST204' || e.code === '42703' || /app_instance_id/.test(e.message ?? '');
+/** PostgREST / Postgres "column does not exist" (migration 117 / 151 not applied yet). */
+const isMissingColumn = (e: { code?: string; message?: string }) =>
+  e.code === 'PGRST204' || e.code === '42703' || /app_instance_id|fb_anon_id/.test(e.message ?? '');
 
-function withoutInstanceId(row: AttributionRow): AttributionRow {
-  const { app_instance_id: _drop, ...rest } = row;
+function withoutOptionalIds(row: AttributionRow): AttributionRow {
+  const { app_instance_id: _dropApp, fb_anon_id: _dropFb, ...rest } = row;
   return rest;
 }
 
@@ -37,11 +38,14 @@ export class AdsAttributionService {
     const existing = await this.get(userId);
     const action = shouldReplace(existing, incoming);
     if (action === 'keep') {
-      // First touch stays, but a newly reported app instance id is still stored (GA4 join key).
-      if (incoming.app_instance_id && !existing!.app_instance_id) {
-        const { error } = await db().from('user_attribution').update({ app_instance_id: incoming.app_instance_id }).eq('user_id', userId);
-        if (error) console.warn('[ads/attribution] app_instance_id update failed:', error.message);
-        else return { attribution: { ...existing!, app_instance_id: incoming.app_instance_id }, created: false, updated: false };
+      // First touch stays, but newly reported join ids (GA4 app_instance_id / Meta fb_anon_id) are backfilled.
+      const patch: Partial<AttributionRow> = {};
+      if (incoming.app_instance_id && !existing!.app_instance_id) patch.app_instance_id = incoming.app_instance_id;
+      if (incoming.fb_anon_id && !existing!.fb_anon_id) patch.fb_anon_id = incoming.fb_anon_id;
+      if (Object.keys(patch).length > 0) {
+        const { error } = await db().from('user_attribution').update(patch).eq('user_id', userId);
+        if (error) console.warn('[ads/attribution] join id backfill failed:', error.message);
+        else return { attribution: { ...existing!, ...patch }, created: false, updated: false };
       }
       return { attribution: existing!, created: false, updated: false };
     }
@@ -49,8 +53,8 @@ export class AdsAttributionService {
     if (action === 'upgrade') {
       // Guarded on channel so two concurrent upgrades can't both win.
       let { data, error } = await db().from('user_attribution').update(row).eq('user_id', userId).eq('channel', 'unknown').select('*');
-      if (error && isMissingColumn(error) && 'app_instance_id' in row) {
-        row = withoutInstanceId(row);
+      if (error && isMissingColumn(error) && ('app_instance_id' in row || 'fb_anon_id' in row)) {
+        row = withoutOptionalIds(row);
         ({ data, error } = await db().from('user_attribution').update(row).eq('user_id', userId).eq('channel', 'unknown').select('*'));
       }
       if (error) throw new Error(`user_attribution update: ${error.message}`);
@@ -59,9 +63,9 @@ export class AdsAttributionService {
       return { attribution: (await this.get(userId)) ?? existing!, created: false, updated: false };
     }
     let { error } = await db().from('user_attribution').insert(row);
-    if (error && isMissingColumn(error) && 'app_instance_id' in row) {
-      // Backend deployed before migration 117: keep the attribution, drop the instance id.
-      row = withoutInstanceId(row);
+    if (error && isMissingColumn(error) && ('app_instance_id' in row || 'fb_anon_id' in row)) {
+      // Backend deployed before migration 117/151: keep the attribution, drop optional join ids.
+      row = withoutOptionalIds(row);
       ({ error } = await db().from('user_attribution').insert(row));
     }
     if (error) {

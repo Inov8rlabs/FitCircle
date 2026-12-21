@@ -213,6 +213,8 @@ export interface AttributionRow {
   reported_at?: string;
   /** Firebase app instance id (= GA4 BigQuery user_pseudo_id); Android only, migration 117. */
   app_instance_id?: string | null;
+  /** Meta anonymous install id (captured only when Meta SDK is active/permitted), migration 151. */
+  fb_anon_id?: string | null;
 }
 
 /** A computed slice (one table row, or totals). Ratios are null when the denominator is 0. */
