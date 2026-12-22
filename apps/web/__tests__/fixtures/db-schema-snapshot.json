@@ -1227,6 +1227,22 @@
     },
     {
       "columns": [
+        "subscription_event_id"
+      ],
+      "name": "meta_conversion_sends_subscription_event_id_fkey",
+      "ref": "subscription_events",
+      "table": "meta_conversion_sends"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "meta_conversion_sends_user_id_fkey",
+      "ref": "profiles",
+      "table": "meta_conversion_sends"
+    },
+    {
+      "columns": [
         "user_id"
       ],
       "name": "metric_streaks_user_id_fkey",
@@ -1509,6 +1525,14 @@
       "columns": [
         "user_id"
       ],
+      "name": "quick_save_logs_user_id_fkey",
+      "ref": "profiles",
+      "table": "quick_save_logs"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
       "name": "reactions_user_id_fkey",
       "ref": "profiles",
       "table": "reactions"
@@ -1736,6 +1760,14 @@
       "name": "user_attribution_user_id_fkey",
       "ref": "profiles",
       "table": "user_attribution"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "user_commitments_user_id_fkey",
+      "ref": "profiles",
+      "table": "user_commitments"
     },
     {
       "columns": [
@@ -3463,6 +3495,23 @@
       "share",
       "updated_at"
     ],
+    "meta_conversion_sends": [
+      "subscription_event_id",
+      "user_id",
+      "event_name",
+      "event_id",
+      "event_at",
+      "status",
+      "skip_reason",
+      "attempts",
+      "value",
+      "currency",
+      "http_status",
+      "error",
+      "created_at",
+      "updated_at",
+      "sent_at"
+    ],
     "metric_streaks": [
       "id",
       "user_id",
@@ -3835,6 +3884,15 @@
       "last_used_at",
       "created_at",
       "client_features"
+    ],
+    "quick_save_logs": [
+      "id",
+      "user_id",
+      "local_date",
+      "action_kind",
+      "source",
+      "streak_claimed",
+      "created_at"
     ],
     "reactions": [
       "id",
@@ -4211,7 +4269,25 @@
       "is_test",
       "raw",
       "reported_at",
-      "app_instance_id"
+      "app_instance_id",
+      "fb_anon_id"
+    ],
+    "user_commitments": [
+      "id",
+      "user_id",
+      "commitment_key",
+      "goal",
+      "template_key",
+      "equipment",
+      "days_per_week",
+      "duration_days",
+      "start_date",
+      "end_date",
+      "timezone",
+      "status",
+      "committed_at",
+      "completed_at",
+      "updated_at"
     ],
     "user_consent": [
       "id",

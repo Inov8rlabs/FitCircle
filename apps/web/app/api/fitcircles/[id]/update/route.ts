@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { isStarterSquadCircle } from '@/lib/squads/matching';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { CIRCLE_TYPE_ALIASES } from '@/lib/validation/circle-validation';
 
@@ -21,12 +22,17 @@ export async function PATCH(
     // Get the challenge to verify ownership
     const { data: challenge, error: fetchError } = await supabase
       .from('fitcircles')
-      .select('creator_id')
+      .select('creator_id, is_official, metadata')
       .eq('id', challengeId)
       .single();
 
     if (fetchError || !challenge) {
       return NextResponse.json({ error: 'Challenge not found' }, { status: 404 });
+    }
+
+    // A starter squad has no real owner: its creator_id is just the first person matched in.
+    if (isStarterSquadCircle(challenge)) {
+      return NextResponse.json({ error: 'Starter circles are managed by FitCircle and cannot be edited' }, { status: 403 });
     }
 
     // Only creator can update

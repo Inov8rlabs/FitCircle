@@ -57,8 +57,20 @@ describe('paywall plan keys (docs/PAYWALL_DEFAULT_PLAN.md)', () => {
     for (const bad of ['true', true, 'ON', 1, null]) expect(validValue('paywall_trial_timeline', bad)).toBeNull();
   });
 
-  it('only the paywall keys are client visible', () => {
-    expect([...CLIENT_VISIBLE_KEYS]).toEqual(['paywall_default_plan', 'paywall_badge_plan', 'paywall_trial_timeline', 'meal_share_prompt', 'streak_save_offer']);
+  it('only the paywall, engagement and Wave 0 switch keys are client visible', () => {
+    expect([...CLIENT_VISIBLE_KEYS]).toEqual([
+      'paywall_default_plan',
+      'paywall_badge_plan',
+      'paywall_trial_timeline',
+      'paywall_offering_id',
+      'meal_share_prompt',
+      'streak_save_offer',
+      'wave0_q5_enabled',
+      'onboarding_blueprint_enabled',
+      'starter_squad_enabled',
+      'quick_save_enabled',
+      'web_workouts_enabled',
+    ]);
     for (const k of CLIENT_VISIBLE_KEYS) expect(keyDef(k).type).toBe('enum');
   });
 });

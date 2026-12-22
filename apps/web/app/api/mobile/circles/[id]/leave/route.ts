@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { addAutoRefreshHeaders } from '@/lib/middleware/mobile-auto-refresh';
+import { isStarterSquadCircle } from '@/lib/squads/matching';
 import { createAdminSupabase } from '@/lib/supabase-admin';
 
 /**
@@ -28,7 +29,7 @@ export async function POST(
     // Get circle to check if user is creator
     const { data: circle, error: circleError } = await supabaseAdmin
       .from('fitcircles')
-      .select('creator_id, participant_count')
+      .select('creator_id, participant_count, is_official, metadata')
       .eq('id', circleId)
       .single();
 
@@ -53,8 +54,9 @@ export async function POST(
       );
     }
 
-    // Check if user is creator (creators cannot leave their own circle)
-    if (circle.creator_id === user.id) {
+    // Creators cannot leave their own circle. A starter squad is the exception: its "creator" is
+    // only whoever was matched in first, so they leave like any other member.
+    if (circle.creator_id === user.id && !isStarterSquadCircle(circle)) {
       return NextResponse.json(
         {
           success: false,

@@ -1,7 +1,9 @@
-import { circleViewFor, daysBetween as circleDaysBetween, circleDays } from '../circles/circle-days';
 import crypto from 'crypto';
-import { CircleLobbyService } from './circle-lobby-service';
 
+import { logIgnoredQueryError } from '@/lib/api/route-errors';
+
+import { circleViewFor, daysBetween as circleDaysBetween, circleDays } from '../circles/circle-days';
+import { isStarterSquadCircle } from '../squads/matching';
 import { createAdminSupabase } from '../supabase-admin';
 import {
   type Circle,
@@ -28,8 +30,9 @@ import {
   MAX_WEEKLY_WORKOUTS,
 } from '../types/circle';
 
+import { CircleLobbyService } from './circle-lobby-service';
 import { LeaderboardService } from './leaderboard-service';
-import { logIgnoredQueryError } from '@/lib/api/route-errors';
+
 
 /** Alphabet without look-alikes (no 0/O, 1/I/L). */
 const INVITE_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -963,7 +966,7 @@ export class CircleService {
     const reader: CircleReader = options.circleClient ?? supabaseAdmin;
     const { data: circle, error: circleError } = await reader
       .from('fitcircles')
-      .select('creator_id')
+      .select('creator_id, is_official, metadata')
       .eq('id', circle_id)
       .single();
 
@@ -978,7 +981,9 @@ export class CircleService {
 
     const creator = String(circle.creator_id ?? '').toLowerCase();
 
-    if (creator !== requester) {
+    // A starter squad has no real owner (creator_id is just the first person matched in),
+    // so nobody removes anybody from one.
+    if (creator !== requester || isStarterSquadCircle(circle)) {
       return { ok: false, reason: 'NOT_CREATOR' };
     }
     if (target === creator) {

@@ -104,6 +104,7 @@ const TYPE_CATEGORY_MAP: Record<string, NotificationCategory> = {
   circle_kickoff: 'circle',
   circle_wrapup: 'circle',
   circle_round_started: 'circle',
+  squad_rebalanced: 'circle',
 
   // Campaigns (docs/CAMPAIGNS_SPEC.md §5) — the Challenges toggle silences them.
   campaign: 'challenge',

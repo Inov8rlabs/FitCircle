@@ -92,10 +92,10 @@ describe('PATCH /onboarding/progress', () => {
 });
 
 describe('POST /onboarding/plan', () => {
-  it('birthYear stands in for age and is saved; response keys unchanged', async () => {
+  it('birthYear stands in for age and is saved; legacy response keys unchanged (+ additive Wave 0 blueprint)', async () => {
     const res = await POST_PLAN(req('/api/mobile/onboarding/plan', 'POST', { goal: 'lose_weight', heightCm: 180, weightKg: 90, sex: 'male', birthYear: 1991 }));
     const data = (await res.json()).data;
-    expect(Object.keys(data).sort()).toEqual(['assumptions', 'basis', 'calories', 'proteinG', 'steps', 'waterMl']);
+    expect(Object.keys(data).sort()).toEqual(['assumptions', 'basis', 'blueprint', 'calories', 'proteinG', 'steps', 'waterMl']);
     expect(data.assumptions).not.toContain('age_30');
     // Same as sending age 35 (born 1991-07-01, today 2026-10-28).
     const withAge = (await (await POST_PLAN(req('/api/mobile/onboarding/plan', 'POST', { goal: 'lose_weight', heightCm: 180, weightKg: 90, sex: 'male', age: 35 }))).json()).data;

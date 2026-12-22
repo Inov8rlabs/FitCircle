@@ -45,8 +45,8 @@ import { wave0Client } from '@/lib/api/wave0-client';
 import { defaultLayout, fetchHomeFeed, type HomeCardType, type HomeFeedCard, type HomeFeedLayout } from '@/lib/home-feed/feed-layout';
 import type { QuickSaveCardProps } from '@/lib/quick-save/types';
 import type { StarterSquadCardProps } from '@/lib/squads/types';
-import type { WorkoutTodayCardProps, WorkoutsTeaserCardProps } from '@/lib/workouts/types';
 import { supabase } from '@/lib/supabase';
+import type { WorkoutTodayCardProps, WorkoutsTeaserCardProps } from '@/lib/workouts/types';
 import { useAuthStore } from '@/stores/auth-store';
 
 /** Server layout if it arrives in time, else the built-in default (never reorders after first paint). */
@@ -224,8 +224,9 @@ export default function DashboardPage() {
           </div>
         ) : null,
     }),
+    // layout.decisionId: dismissCard reports with it, and the feed can land after everything else here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [vitals.summary, vitals.error, vitals.loading, unitSystem, unitLoading, isPro, entLoading, autoSync, hasData, tracking.rows, tracking.today, tracking.goals]
+    [vitals.summary, vitals.error, vitals.loading, unitSystem, unitLoading, isPro, entLoading, autoSync, hasData, tracking.rows, tracking.today, tracking.goals, layout.decisionId, webWorkoutsEnabled]
   );
 
   return (

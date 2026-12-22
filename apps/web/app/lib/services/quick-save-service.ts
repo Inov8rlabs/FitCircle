@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 
+import { localDateIn } from '../onboarding/blueprint';
 import { buildQuickSaveCard } from '../quick-save/rules';
 import {
   QUICK_SAVE_ACTION_KINDS,
@@ -16,11 +17,12 @@ import {
   type QuickSaveCompleteResult,
   type QuickSaveSource,
 } from '../quick-save/types';
-import { localDateIn } from '../onboarding/blueprint';
 import { type RemoteConfigContext } from '../remote-config';
-import { Wave0Flags } from '../wave0/flags';
 import { addDays, isValidTimezone } from '../streaks/streak-calculator';
 import { createAdminSupabase } from '../supabase-admin';
+import { Wave0Flags } from '../wave0/flags';
+import { completedOnly, withWorkoutSessionColumns } from '../workouts/session-columns';
+
 import { CommitmentService } from './commitment-service';
 import { StreakClaimingService } from './streak-claiming-service';
 
@@ -99,6 +101,9 @@ export class QuickSaveService {
       CommitmentService.getActive(profile.id, info.timezone, now),
     ]);
 
+    // getActive returns the row until its stored status changes; past the end date it is hydrated
+    // as 'completed' with dayNumber clamped to the last day, so only a live commitment counts here.
+    const activeCommitment = commitment?.status === 'active' ? commitment : null;
     const dates = new Set((recentClaims ?? []).map((r: any) => String(r.claim_date).slice(0, 10)));
     const checkedInToday = dates.has(info.localDate);
     const hasPriorActivity = dates.size > 0;
@@ -116,8 +121,8 @@ export class QuickSaveService {
       hasPriorActivity,
       localHour: info.localHour,
       currentStreak,
-      commitmentDay: commitment?.dayNumber ?? null,
-      commitmentTotalDays: commitment?.durationDays ?? null,
+      commitmentDay: activeCommitment?.dayNumber ?? null,
+      commitmentTotalDays: activeCommitment?.durationDays ?? null,
     });
   }
 
@@ -133,7 +138,7 @@ export class QuickSaveService {
     }
   ): Promise<QuickSaveCompleteResult> {
     const now = opts.now ?? new Date();
-    const tz = isValidTimezone(opts.timezone) ? opts.timezone! : 'America/New_York';
+    const tz = isValidTimezone(opts.timezone) ? opts.timezone : 'America/New_York';
     const localDate = localDateIn(tz, now);
     const source: QuickSaveSource = opts.source ?? 'home_feed';
     const db = createAdminSupabase();
@@ -147,13 +152,18 @@ export class QuickSaveService {
       const exerciseType = opts.actionKind === 'walk_10' ? 'Walking' : '5-Min Express Reset';
       const category = opts.actionKind === 'walk_10' ? 'cardio' : 'strength';
 
-      const { data: existingLog } = await db
-        .from('exercise_logs')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('exercise_date', localDate)
-        .eq('exercise_type', exerciseType)
-        .limit(1);
+      // Completed rows only: never attach today's save to a live or abandoned session (§3.12.1).
+      const { data: existingLog } = await withWorkoutSessionColumns((has) =>
+        completedOnly(
+          db
+            .from('exercise_logs')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('exercise_date', localDate)
+            .eq('exercise_type', exerciseType),
+          has
+        ).limit(1)
+      );
 
       let exerciseId: string | undefined = existingLog?.[0]?.id;
       if (!exerciseId) {
@@ -221,7 +231,7 @@ export class QuickSaveService {
       actionKind: opts.actionKind,
       streakClaimed,
       currentStreak,
-      commitmentDay: commitment?.dayNumber ?? null,
+      commitmentDay: commitment?.status === 'active' ? commitment.dayNumber : null,
     };
   }
 }

@@ -33,6 +33,8 @@ import type {
 } from '@/lib/workouts/types';
 
 interface DraftSet {
+  /** Client-generated row id (uuid). The finish endpoint requires one per set and per exercise. */
+  id: string;
   set_number: number;
   set_type: 'warmup' | 'normal' | 'drop' | 'failure' | 'amrap';
   reps: string;
@@ -46,7 +48,8 @@ interface DraftSet {
   pain_flag: boolean;
 }
 
-interface DraftExercise {
+export interface DraftExercise {
+  id: string;
   exercise: ExerciseRef;
   plan_exercise_id: string | null;
   position: number;
@@ -72,9 +75,35 @@ export interface LiveSessionStartPayload {
 
 const DRAFT_STORAGE_KEY = 'fitcircle_web_active_workout_v1';
 
-function buildInitialDraft(payload: LiveSessionStartPayload): DraftExercise[] {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A v4 uuid; `crypto.randomUUID` only exists in secure contexts, so fall back to getRandomValues. */
+export function newRowId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/** Give every exercise and set a uuid (drafts saved before ids existed, or a malformed one). */
+export function withRowIds<E extends { id?: unknown; sets: Array<{ id?: unknown }> }>(
+  exercises: E[]
+): Array<Omit<E, 'id' | 'sets'> & { id: string; sets: Array<E['sets'][number] & { id: string }> }> {
+  const keep = (id: unknown): string => (typeof id === 'string' && UUID_RE.test(id) ? id : newRowId());
+  return exercises.map((ex) => ({
+    ...ex,
+    id: keep(ex.id),
+    sets: ex.sets.map((set) => ({ ...set, id: keep(set.id) })),
+  }));
+}
+
+export function buildInitialDraft(payload: LiveSessionStartPayload): DraftExercise[] {
   if (payload.existingSession?.exercises?.length) {
     return payload.existingSession.exercises.map((ex, idx) => ({
+      id: ex.id,
       exercise: ex.exercise,
       plan_exercise_id: ex.plan_exercise_id,
       position: idx,
@@ -85,6 +114,7 @@ function buildInitialDraft(payload: LiveSessionStartPayload): DraftExercise[] {
       ended_reason: ex.ended_reason,
       last_time: null,
       sets: ex.sets.map((s) => ({
+        id: s.id,
         set_number: s.set_number,
         set_type: s.set_type,
         reps: s.reps != null ? String(s.reps) : s.target_reps != null ? String(s.target_reps) : '',
@@ -103,6 +133,7 @@ function buildInitialDraft(payload: LiveSessionStartPayload): DraftExercise[] {
   return (payload.prescriptions ?? [])
     .filter((p) => !p.dropped)
     .map((p, idx) => ({
+      id: newRowId(),
       exercise: p.exercise,
       plan_exercise_id: p.plan_exercise_id,
       position: idx,
@@ -123,6 +154,7 @@ function buildInitialDraft(payload: LiveSessionStartPayload): DraftExercise[] {
             target_seconds: p.target_seconds ?? null,
           }))
       ).map((s) => ({
+        id: newRowId(),
         set_number: s.set_number,
         set_type: s.set_type,
         reps: s.target_reps != null ? String(s.target_reps) : '',
@@ -136,6 +168,35 @@ function buildInitialDraft(payload: LiveSessionStartPayload): DraftExercise[] {
         pain_flag: false,
       })),
     }));
+}
+
+/** The `exercises` array of POST /sessions/{id}/finish (sessionFinishSchema: every exercise and set carries its id). */
+export function toFinishExercises(exercises: DraftExercise[]) {
+  return exercises.map((ex, pos) => ({
+    id: ex.id,
+    exerciseId: ex.exercise.id,
+    planExerciseId: ex.plan_exercise_id,
+    position: pos,
+    supersetGroup: ex.superset_group,
+    restSeconds: ex.rest_seconds,
+    effort: ex.effort,
+    swappedFromExerciseId: ex.swapped_from_exercise_id,
+    endedReason: ex.ended_reason,
+    sets: ex.sets.map((s, sIdx) => ({
+      id: s.id,
+      setNumber: sIdx + 1,
+      setType: s.set_type,
+      reps: s.reps.trim() ? Number(s.reps) : null,
+      weightKg: s.weight_kg.trim() ? Number(s.weight_kg) : null,
+      durationSeconds: s.duration_seconds,
+      targetReps: s.target_reps,
+      targetWeightKg: s.target_weight_kg,
+      targetRir: s.target_rir,
+      isCompleted: s.is_completed,
+      completedAt: s.completed_at,
+      painFlag: s.pain_flag,
+    })),
+  }));
 }
 
 export function LiveSessionPlayer({
@@ -157,7 +218,7 @@ export function LiveSessionPlayer({
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed?.clientSessionId === payload.clientSessionId && Array.isArray(parsed.exercises)) {
-          return parsed.exercises as DraftExercise[];
+          return withRowIds(parsed.exercises as DraftExercise[]);
         }
       }
     } catch {
@@ -270,6 +331,7 @@ export function LiveSessionPlayer({
           sets: [
             ...ex.sets,
             {
+              id: newRowId(),
               set_number: ex.sets.length + 1,
               set_type: 'normal',
               reps: last?.reps ?? '10',
@@ -350,29 +412,7 @@ export function LiveSessionPlayer({
         activeDurationSeconds: Math.max(60, elapsedSec),
         perceivedEffort,
         shortenedToMinutes: payload.shortenedToMinutes,
-        exercises: exercises.map((ex, pos) => ({
-          exerciseId: ex.exercise.id,
-          planExerciseId: ex.plan_exercise_id,
-          position: pos,
-          supersetGroup: ex.superset_group,
-          restSeconds: ex.rest_seconds,
-          effort: ex.effort,
-          swappedFromExerciseId: ex.swapped_from_exercise_id,
-          endedReason: ex.ended_reason,
-          sets: ex.sets.map((s, sIdx) => ({
-            setNumber: sIdx + 1,
-            setType: s.set_type,
-            reps: s.reps.trim() ? Number(s.reps) : null,
-            weightKg: s.weight_kg.trim() ? Number(s.weight_kg) : null,
-            durationSeconds: s.duration_seconds,
-            targetReps: s.target_reps,
-            targetWeightKg: s.target_weight_kg,
-            targetRir: s.target_rir,
-            isCompleted: s.is_completed,
-            completedAt: s.completed_at,
-            painFlag: s.pain_flag,
-          })),
-        })),
+        exercises: toFinishExercises(exercises),
       });
       try {
         localStorage.removeItem(DRAFT_STORAGE_KEY);

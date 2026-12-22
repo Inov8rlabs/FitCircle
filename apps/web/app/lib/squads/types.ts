@@ -1,6 +1,8 @@
 /**
  * Wave 0 Pillar 2: Auto-matched 21-day Starter Squads (docs/WAVE0_Q5_SPRINT_SPEC.md §4).
  */
+import type { CircleType } from '../types/circle';
+
 export const SQUAD_TRACKS = [
   'weight_loss_reset',
   'strength_starter',
@@ -18,7 +20,8 @@ export interface SquadTrackDefinition {
   track: SquadTrack;
   title: string;
   subtitle: string;
-  circleType: 'step_count' | 'workout_frequency';
+  /** Written to `fitcircles.type` (DB enum challenge_type), so it must be a real CircleType. */
+  circleType: CircleType;
   dailyGoalSteps: number | null;
 }
 

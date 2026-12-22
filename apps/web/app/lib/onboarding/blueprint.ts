@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { addDays } from '../streaks/streak-calculator';
 import type { TemplateKey } from '../workouts/types';
+
 import type { PlanTargets } from './plan';
 
 /** Local YYYY-MM-DD in `timezone` at `now` (deterministic for tests). */

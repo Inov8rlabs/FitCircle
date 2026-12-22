@@ -1,13 +1,14 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { circleDay, circleViewFor } from '@/lib/circles/circle-days';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { addAutoRefreshHeaders } from '@/lib/middleware/mobile-auto-refresh';
 import { CircleService } from '@/lib/services/circle-service';
 import { CircleStepsLeaderboardService } from '@/lib/services/circle-steps-leaderboard-service';
+import { isStarterSquadCircle } from '@/lib/squads/matching';
 import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
 import { createAdminSupabase } from '@/lib/supabase-admin';
-import { circleDay, circleViewFor } from '@/lib/circles/circle-days';
 import {
   normalizeUpdateCircleBody,
   toCalendarDate,
@@ -174,7 +175,7 @@ export async function PUT(
     // Get circle to verify permissions
     const { data: circle, error: fetchError } = await supabaseAdmin
       .from('fitcircles')
-      .select('creator_id, start_date, end_date, status')
+      .select('creator_id, start_date, end_date, status, is_official, metadata')
       .eq('id', circleId)
       .single();
 
@@ -196,6 +197,24 @@ export async function PUT(
           meta: null,
         },
         { status: 404 }
+      );
+    }
+
+    // A starter squad has no real owner: its creator_id is just the first person matched in.
+    if (isStarterSquadCircle(circle)) {
+      return NextResponse.json(
+        {
+          success: false,
+          data: null,
+          error: {
+            code: 'FORBIDDEN',
+            message: 'Starter circles are managed by FitCircle and cannot be edited',
+            details: {},
+            timestamp: new Date().toISOString(),
+          },
+          meta: null,
+        },
+        { status: 403 }
       );
     }
 
@@ -395,7 +414,7 @@ export async function DELETE(
     // Get circle to verify permissions
     const { data: circle, error: fetchError } = await supabaseAdmin
       .from('fitcircles')
-      .select('creator_id, status, start_date, end_date')
+      .select('creator_id, status, start_date, end_date, is_official, metadata')
       .eq('id', circleId)
       .single();
 
@@ -417,6 +436,24 @@ export async function DELETE(
           meta: null,
         },
         { status: 404 }
+      );
+    }
+
+    // A starter squad has no real owner: its creator_id is just the first person matched in.
+    if (isStarterSquadCircle(circle)) {
+      return NextResponse.json(
+        {
+          success: false,
+          data: null,
+          error: {
+            code: 'FORBIDDEN',
+            message: 'Starter circles are managed by FitCircle and cannot be deleted',
+            details: {},
+            timestamp: new Date().toISOString(),
+          },
+          meta: null,
+        },
+        { status: 403 }
       );
     }
 

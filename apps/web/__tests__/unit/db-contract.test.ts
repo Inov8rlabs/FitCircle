@@ -98,6 +98,114 @@ function queries(): Query[] {
   return out;
 }
 
+/**
+ * Top-level keys of the object literal that opens at `src[open]` (`{`). A spread makes the
+ * key set unknowable, so it is reported as `...` and the caller skips that write.
+ */
+function literalKeys(src: string, open: number): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let expectKey = false;
+  for (let j = open; j < src.length; j++) {
+    const c = src[j];
+    if (c === '{' || c === '[' || c === '(') {
+      depth++;
+      if (depth === 1) expectKey = true;
+      continue;
+    }
+    if (c === '}' || c === ']' || c === ')') {
+      depth--;
+      if (depth === 0) break;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      let k = j + 1;
+      while (k < src.length && src[k] !== c) k += src[k] === '\\' ? 2 : 1;
+      if (depth === 1 && expectKey && /^\s*:/.test(src.slice(k + 1))) out.push(src.slice(j + 1, k));
+      j = k;
+      expectKey = false;
+      continue;
+    }
+    if (depth !== 1) continue;
+    if (c === ',') {
+      expectKey = true;
+      continue;
+    }
+    if (!expectKey) continue;
+    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*([:,}])/.exec(src.slice(j));
+    if (m) {
+      out.push(m[1]);
+      j += m[0].length - 2;
+      expectKey = false;
+    } else if (/\S/.test(c)) {
+      if (src.startsWith('...', j)) out.push('...');
+      expectKey = false;
+    }
+  }
+  return out;
+}
+
+/**
+ * Column names a query uses that the table does not have: the plain columns of a literal
+ * `.select('a, b')` (embeds, `*`, casts and json paths are skipped) and the keys of a literal
+ * `.insert({..})` / `.update({..})` / `.upsert({..})` right after `.from('table')`.
+ */
+function unknownColumns(): string[] {
+  const bad: string[] = [];
+  for (const file of sourceFiles(APP_DIR)) {
+    const src = readFileSync(file, 'utf8');
+    const fromRe = /(?<!storage\s*)(?<!storage\??)\.from\(\s*['"`]([a-z_][a-z0-9_]*)['"`]\s*\)/g;
+    for (let m = fromRe.exec(src); m; m = fromRe.exec(src)) {
+      const table = m[1];
+      const columns = relations[table];
+      if (!columns) continue;
+      const before = src.slice(Math.max(0, m.index - 40), m.index);
+      if (/storage\s*\??\s*$/.test(before) || /\.storage\s*$/.test(before)) continue;
+      const after = src.slice(m.index + m[0].length, m.index + m[0].length + 3000);
+      const where = `${relative(APP_DIR, file)} ${table}`;
+      const has = (c: string) => columns.includes(c) || PENDING_COLUMNS.includes(`${table}.${c}`);
+
+      const sel = /^\s*\.select\(\s*(['"`])([\s\S]*?)\1/.exec(after);
+      if (sel && !sel[2].includes('${') && !sel[2].includes('(')) {
+        for (const raw of sel[2].split(',')) {
+          let c = raw.trim();
+          if (!c || c === '*') continue;
+          if (c.includes(':')) c = c.split(':')[1].trim();
+          c = c.split('->')[0].split('::')[0].trim();
+          if (/^[a-z_][a-z0-9_]*$/.test(c) && !has(c)) bad.push(`select ${where}.${c}`);
+        }
+      }
+      const write = /^\s*\.(insert|update|upsert)\(\s*\{/.exec(after);
+      if (write) {
+        const keys = literalKeys(after, write[0].length - 1);
+        if (!keys.includes('...')) for (const k of keys) if (!has(k)) bad.push(`${write[1]} ${where}.${k}`);
+      }
+    }
+  }
+  return [...new Set(bad)].sort();
+}
+
+/**
+ * Column mismatches that predate this check (2026-12-21), in older services. Each one is a
+ * query PostgREST rejects, so the code path is dead or failing quietly: fix or delete the
+ * code and drop the line. Nothing may be added here.
+ */
+const LEGACY_UNKNOWN_COLUMNS: string[] = [
+  'select api/fitcircles/[id]/participants/route.ts fitcircle_members.challenge_id',
+  'select api/fitcircles/suggested/route.ts fitcircle_members.challenge_id',
+  'select api/health/route.ts profiles.count',
+  'select lib/services/daily-goals.ts fitcircle_members.goal_value',
+  'select lib/services/daily-goals.ts fitcircle_members.goal_weight_kg',
+  'select lib/services/daily-goals.ts fitcircle_members.starting_value',
+  'select lib/services/daily-goals.ts fitcircle_members.starting_weight_kg',
+  'select lib/services/leaderboard-service-v2.ts engagement_streaks.last_checkin_date',
+  'select lib/services/leaderboard-service-v2.ts fitcircle_members.target_weight',
+  'select lib/services/streak-service-v2.ts daily_goals.completed',
+  'update lib/services/challenge-service.ts fitcircle_members.current_weight_kg',
+  'update lib/services/goal-service.ts daily_goals.actual_value',
+  'update lib/services/goal-service.ts daily_goals.completed',
+];
+
 const known = (name: string) => name in relations || PENDING_RELATIONS.includes(name);
 
 /** Embedded resources in a select: `alias:target!hint(` or `target!hint(` or `target(`. */
@@ -152,6 +260,16 @@ describe('DB contract (app queries vs production schema)', () => {
         .map((c) => `${q.file}:${q.line} ${q.table}.${c}`),
     );
     expect(badColumns).toEqual([]);
+  });
+
+  // Fake DBs accept any column too. That is how a starter-squad kickoff insert with four
+  // columns circle_messages never had, and a profiles select of three columns that do not
+  // exist, shipped with green tests (Wave 0, 2026-12-21).
+  it('every selected, inserted and updated column exists (no new mismatches)', () => {
+    const found = unknownColumns();
+    expect(found.filter((c) => !LEGACY_UNKNOWN_COLUMNS.includes(c))).toEqual([]);
+    // A fixed legacy line must leave the list, so the list only ever shrinks.
+    expect(LEGACY_UNKNOWN_COLUMNS.filter((c) => !found.includes(c))).toEqual([]);
   });
 
   it('every .from() table exists', () => {

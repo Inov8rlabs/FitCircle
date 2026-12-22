@@ -43,11 +43,14 @@ import { RemoteConfigService } from '../remote-config/service';
 import { addDays } from '../streaks/streak-calculator';
 import { GRACE_PERIOD_HOURS, SHIELD_RULES } from '../streaks/streak-config';
 import { createAdminSupabase } from '../supabase-admin';
+import { Wave0Flags } from '../wave0/flags';
 
 import { CommitmentService } from './commitment-service';
 import { NotificationOrchestrator } from './notification-orchestrator';
-import { Wave0Flags } from '../wave0/flags';
 import { StreakClaimingService } from './streak-claiming-service';
+
+/** Opens the 5-Minute Save sheet (iOS DeepLinkRouter / Android NotificationDeepLink, 1.2.1+). */
+export const QUICK_SAVE_DEEP_LINK = 'fitcircle://quick-save';
 
 type Row = Record<string, any>;
 
@@ -278,7 +281,11 @@ export class DontMissTwiceService {
             title: `Day ${activeCommitment.dayNumber} of ${activeCommitment.durationDays} — don't miss twice`,
             body: 'Take 5 minutes for a quick reset today to keep your momentum going.',
             screen: 'dashboard' as const,
-            route: 'fitcircle://quick-save',
+            // Sent as data.deepLink: 1.2.1+ opens the 5-Minute Save from it, older builds ignore an
+            // unknown deepLink and fall back to `screen`. (data.route is allow-listed per type.)
+            deepLink: QUICK_SAVE_DEEP_LINK,
+            // This push is about the save, not the meal camera the base copy may route to.
+            route: null,
           }
         : baseCopy;
     decision.type = choice.type;
@@ -296,6 +303,7 @@ export class DontMissTwiceService {
             body: copy.body,
             screen: copy.screen,
             ...(copy.route ? { route: copy.route } : {}),
+            ...('deepLink' in copy && copy.deepLink ? { deepLink: copy.deepLink } : {}),
             ...(copy.mealType ? { mealType: copy.mealType } : {}),
             variant: choice.variant,
             missedDate,

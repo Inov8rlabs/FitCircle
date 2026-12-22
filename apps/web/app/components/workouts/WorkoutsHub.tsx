@@ -39,6 +39,7 @@ import type {
   TemplateDetailResponse,
   TemplateSummary,
   TodayResponse,
+  TrainingGoal,
   TrainingProfileDto,
   WorkoutPaywall,
 } from '@/lib/workouts/types';
@@ -977,6 +978,17 @@ export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }
   );
 }
 
+/**
+ * The server's TRAINING_GOALS, with the labels the apps use. Typed by key so a goal the
+ * profile endpoint rejects cannot be offered (three of the first four were, behind `as any`).
+ */
+export const TRAINING_GOAL_OPTIONS: ReadonlyArray<{ key: TrainingGoal; label: string }> = [
+  { key: 'build_muscle', label: 'Build muscle' },
+  { key: 'get_stronger', label: 'Get stronger' },
+  { key: 'general_fitness', label: 'General fitness' },
+  { key: 'build_habit', label: 'Build a habit' },
+];
+
 function TrainingProfileDialog({
   open,
   onOpenChange,
@@ -994,6 +1006,18 @@ function TrainingProfileDialog({
   const [sessionMinutes, setSessionMinutes] = useState(current?.session_minutes ?? 45);
   const [equipmentKey, setEquipmentKey] = useState(current?.active_equipment_profile ?? 'gym');
   const [saving, setSaving] = useState(false);
+
+  // The dialog mounts with the hub, before the profile has loaded, so the initial state above is
+  // only the defaults. Re-seed from the saved profile each time the dialog opens, or Save would
+  // overwrite the user's real settings with those defaults.
+  useEffect(() => {
+    if (!open || !current) return;
+    setGoal(current.goal ?? 'general_fitness');
+    setExperience(current.experience ?? 'beginner');
+    setDaysPerWeek(current.days_per_week ?? 3);
+    setSessionMinutes(current.session_minutes ?? 45);
+    setEquipmentKey(current.active_equipment_profile ?? 'gym');
+  }, [open, current]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -1052,16 +1076,11 @@ function TrainingProfileDialog({
           <div>
             <label className="text-xs font-semibold text-[#AEB6CC]">Goal</label>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
-              {[
-                { key: 'fat_loss', label: 'Fat loss' },
-                { key: 'hypertrophy', label: 'Build muscle' },
-                { key: 'strength', label: 'Strength' },
-                { key: 'general_fitness', label: 'Stay consistent' },
-              ].map((g) => (
+              {TRAINING_GOAL_OPTIONS.map((g) => (
                 <button
                   key={g.key}
                   type="button"
-                  onClick={() => setGoal(g.key as any)}
+                  onClick={() => setGoal(g.key)}
                   className={`h-10 rounded-xl border text-xs font-semibold ${
                     goal === g.key ? 'border-[#8B5CF6] bg-[#1A1640] text-white' : 'border-white/10 bg-[#1A2036] text-[#AEB6CC]'
                   }`}

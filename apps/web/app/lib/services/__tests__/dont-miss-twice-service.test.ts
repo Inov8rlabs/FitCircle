@@ -137,6 +137,33 @@ describe('DontMissTwiceService.run', () => {
     }));
   });
 
+  it('Wave 0: with a live commitment the push opens the 5-Minute Save through data.deepLink, not a dropped route', async () => {
+    (db.tables as Record<string, unknown[]>).user_commitments = [{
+      id: 'c1', user_id: U, commitment_key: 'beat_quitters_2027', goal: 'lose_weight', template_key: 'express_30', equipment: 'bodyweight',
+      days_per_week: 3, duration_days: 21, start_date: '2026-11-10', end_date: '2026-11-30', timezone: 'America/New_York',
+      status: 'active', committed_at: '2026-11-10T15:00:00Z',
+    }];
+    // lostStreak 6 with the save offer off → the meal variant, whose base copy routes to the meal camera.
+    db.rows('remote_config_defaults').push({ config_key: 'streak_save_offer', value: 'off', updated_by: null, updated_at: '2026-11-13T00:00:00Z' });
+    resetRemoteConfigCache();
+    await DontMissTwiceService.run({ now: NOW, env: ON });
+
+    expect(send).toHaveBeenCalledTimes(1);
+    const [, type, data] = send.mock.calls[0];
+    expect(type).toBe('dont_miss_twice');
+    expect(data).toMatchObject({
+      title: "Day 4 of 21 — don't miss twice",
+      screen: 'dashboard',
+      // The orchestrator forwards data.deepLink as is; data.route is allow-listed per type and a
+      // URL there was dropped, so the push opened plain Home on both platforms.
+      deepLink: 'fitcircle://quick-save',
+      commitmentDay: 4,
+      quickSave: true,
+    });
+    // Not the meal camera either: this push is about the save.
+    expect(data).not.toHaveProperty('route');
+  });
+
   it('skips: the user claimed D or today, D was not a first miss, the per-user switch is off', async () => {
     claim('2026-11-13');
     expect((await DontMissTwiceService.run({ now: NOW, env: ON })).skipped.claimed_today).toBe(1);

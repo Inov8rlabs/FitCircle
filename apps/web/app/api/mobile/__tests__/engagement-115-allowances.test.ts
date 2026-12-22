@@ -323,9 +323,11 @@ describe('F3 Pro and gate dark', () => {
   });
 
   it('clientConfig defaults on; remote config can switch each off', async () => {
-    expect((await ent(as(IOS, '1.1.5'))).clientConfig).toEqual({ mealSharePrompt: true, streakSaveOffer: true });
+    // Wave 0 switches are additive keys (default on); 1.1.5–1.2.0 clients decode a typed struct and ignore them.
+    const wave0 = { wave0Q5: true, onboardingBlueprint: true, starterSquad: true, quickSave: true, webWorkouts: true };
+    expect((await ent(as(IOS, '1.1.5'))).clientConfig).toEqual({ mealSharePrompt: true, streakSaveOffer: true, ...wave0 });
     getDb().remote_config_defaults.push({ config_key: 'meal_share_prompt', value: 'off', updated_by: 'ops', updated_at: '2026-11-13T00:00:00Z' });
     resetRemoteConfigCache();
-    expect((await ent(as(IOS, '1.1.5'))).clientConfig).toEqual({ mealSharePrompt: false, streakSaveOffer: true });
+    expect((await ent(as(IOS, '1.1.5'))).clientConfig).toEqual({ mealSharePrompt: false, streakSaveOffer: true, ...wave0 });
   });
 });

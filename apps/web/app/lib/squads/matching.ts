@@ -3,6 +3,7 @@
  * No I/O — unit-tested directly.
  */
 import { addDays } from '../streaks/streak-calculator';
+
 import {
   SQUAD_DURATION_DAYS,
   SQUAD_MAX_MEMBERS,
@@ -23,7 +24,8 @@ export const SQUAD_TRACK_DEFS: Readonly<Record<SquadTrack, SquadTrackDefinition>
     track: 'strength_starter',
     title: '21-Day Strength Circle',
     subtitle: 'Guided workouts and protein goals with a small training crew.',
-    circleType: 'workout_frequency',
+    // Not a steps circle. 'workout_frequency' is a member goal type, not a fitcircles.type value.
+    circleType: 'custom',
     dailyGoalSteps: null,
   },
   steps_and_protein: {
@@ -42,6 +44,14 @@ export const SQUAD_TRACK_DEFS: Readonly<Record<SquadTrack, SquadTrackDefinition>
   },
 });
 
+/** True for an official auto-matched starter pod (nobody owns these, whoever happened to join first). */
+export function isStarterSquadCircle(
+  circle: { is_official?: unknown; metadata?: unknown } | null | undefined
+): boolean {
+  const meta = circle?.metadata as { is_starter_squad?: unknown } | null | undefined;
+  return circle?.is_official === true && meta?.is_starter_squad === true;
+}
+
 export function isSquadTrack(v: unknown): v is SquadTrack {
   return typeof v === 'string' && (SQUAD_TRACKS as readonly string[]).includes(v);
 }
@@ -50,7 +60,7 @@ export function isSquadTrack(v: unknown): v is SquadTrack {
 export function trackForGoal(goal: string | null | undefined): SquadTrack {
   const g = (goal ?? '').trim().toLowerCase();
   if (g === 'lose_weight' || g === 'weight_loss') return 'weight_loss_reset';
-  if (g === 'build_muscle' || g === 'muscle_gain' || g === 'strength') return 'strength_starter';
+  if (g === 'build_muscle' || g === 'muscle_gain' || g === 'strength' || g === 'get_stronger') return 'strength_starter';
   if (g === 'eat_healthier' || g === 'nutrition') return 'steps_and_protein';
   return 'consistency_habit';
 }

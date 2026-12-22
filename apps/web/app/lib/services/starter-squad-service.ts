@@ -5,8 +5,9 @@
  * `metadata.is_starter_squad = true`) so chat, leaderboards, Circle Streak, Circle Wrap-Up
  * and Round 2 work natively on iOS, Android, and Web.
  */
+import { primaryGoalOf } from '../analytics/user-properties';
+import { localDateIn } from '../onboarding/blueprint';
 import { RemoteConfigService, type RemoteConfigContext } from '../remote-config';
-import { Wave0Flags } from '../wave0/flags';
 import {
   cohortKeyForDate,
   isSquadTrack,
@@ -24,13 +25,31 @@ import {
   type SquadTrack,
   type StarterSquadCardProps,
 } from '../squads/types';
-import { localDateIn } from '../onboarding/blueprint';
 import { addDays, isValidTimezone } from '../streaks/streak-calculator';
 import { createAdminSupabase } from '../supabase-admin';
+import { Wave0Flags } from '../wave0/flags';
+
+import { ChatActivityHooks } from './chat-activity-hooks';
 import { CircleService } from './circle-service';
 import { NotificationOrchestrator } from './notification-orchestrator';
 
 type Row = Record<string, any>;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * The account that owns every starter squad, from STARTER_SQUAD_OWNER_ID (a profile id).
+ *
+ * `fitcircles.creator_id` is NOT NULL and the apps treat whoever it names as the circle's
+ * owner: they show that person "Creator: You" and remove-member controls and hide Leave.
+ * Without an owner account the creator is simply the first person matched in, who then
+ * cannot leave from the app (the server allows it, and refuses the owner actions, but the
+ * buttons are decided on the device). With it set, no member is the creator.
+ */
+export function starterSquadOwnerId(env: Record<string, string | undefined> = process.env): string | null {
+  const id = (env.STARTER_SQUAD_OWNER_ID ?? '').trim();
+  return UUID_RE.test(id) ? id.toLowerCase() : null;
+}
 
 export interface RebalanceResult {
   enabled: boolean;
@@ -47,13 +66,10 @@ export class StarterSquadService {
     const db = createAdminSupabase();
     const [{ data: commitment }, { data: profile }] = await Promise.all([
       db.from('user_commitments').select('goal').eq('user_id', userId).eq('status', 'active').maybeSingle(),
-      db.from('profiles').select('goals, primary_goal, fitness_goal, onboarding_persona').eq('id', userId).maybeSingle(),
+      // profiles has `goals` (strings or { type } objects); there is no primary_goal / fitness_goal column.
+      db.from('profiles').select('goals').eq('id', userId).maybeSingle(),
     ]);
-    const goal =
-      (commitment?.goal as string | null) ??
-      (profile?.primary_goal as string | null) ??
-      (profile?.fitness_goal as string | null) ??
-      (Array.isArray(profile?.goals) ? String(profile.goals[0] ?? '') : null);
+    const goal = (commitment?.goal as string | null) ?? primaryGoalOf(profile?.goals) ?? null;
     return trackForGoal(goal);
   }
 
@@ -85,7 +101,7 @@ export class StarterSquadService {
     opts: { track?: string | null; timezone?: string | null; now?: Date } = {}
   ): Promise<SquadMatchPreview> {
     const now = opts.now ?? new Date();
-    const tz = isValidTimezone(opts.timezone) ? opts.timezone! : 'America/New_York';
+    const tz = isValidTimezone(opts.timezone) ? opts.timezone : 'America/New_York';
     const today = localDateIn(tz, now);
     const track = await this.resolveTrack(userId, opts.track);
     const def = SQUAD_TRACK_DEFS[track];
@@ -132,10 +148,10 @@ export class StarterSquadService {
   /** Enroll the user in the best open starter squad pod (or spin up a fresh pod). Idempotent. */
   static async joinMatch(
     userId: string,
-    opts: { track?: string | null; timezone?: string | null; now?: Date } = {}
+    opts: { track?: string | null; timezone?: string | null; now?: Date; env?: Record<string, string | undefined> } = {}
   ): Promise<SquadJoinResult> {
     const now = opts.now ?? new Date();
-    const tz = isValidTimezone(opts.timezone) ? opts.timezone! : 'America/New_York';
+    const tz = isValidTimezone(opts.timezone) ? opts.timezone : 'America/New_York';
     const today = localDateIn(tz, now);
     const track = await this.resolveTrack(userId, opts.track);
     const def = SQUAD_TRACK_DEFS[track];
@@ -188,7 +204,9 @@ export class StarterSquadService {
       .insert({
         name: podName,
         description: def.subtitle,
-        creator_id: userId,
+        // The owner account when one is configured; otherwise the first person matched in
+        // (who gets no owner powers: see isStarterSquadCircle and its callers).
+        creator_id: starterSquadOwnerId(opts.env) ?? userId,
         type: def.circleType,
         start_date: firstDay,
         end_date: lastDay,
@@ -220,17 +238,8 @@ export class StarterSquadService {
 
     await this.enrollMember(userId, String(created.id));
 
-    // Post clean, emoji-free kickoff message to circle chat (best-effort)
-    try {
-      await db.from('circle_messages').insert({
-        circle_id: created.id,
-        user_id: userId,
-        content: `Welcome to ${podName}. Log one meal or workout each day to keep the 21-day circle moving.`,
-        message_type: 'system',
-      });
-    } catch {
-      // Non-critical welcome post
-    }
+    // Kickoff post through the chat engine (a `circle_kickoff` system event; never throws, never pushes).
+    await ChatActivityHooks.onCircleKickoff(String(created.id), podName, 1, 'manual');
 
     return {
       circle_id: String(created.id),
@@ -381,9 +390,26 @@ export class StarterSquadService {
           target.activeMembers.push(userId);
 
           if (!dryRun) {
-            await db.from('fitcircle_members').update({ status: 'left' }).eq('fitcircle_id', quiet.pod.id).eq('user_id', userId);
+            // 'dropped' is the status a member who leaves gets (the CHECK has no 'left'). If the
+            // move out fails, stop: enrolling anyway would leave this user active in two squads.
+            const leftAt = now.toISOString();
+            const { error: leaveErr } = await db
+              .from('fitcircle_members')
+              .update({ status: 'dropped', dropped_at: leftAt, updated_at: leftAt })
+              .eq('fitcircle_id', quiet.pod.id)
+              .eq('user_id', userId);
+            if (leaveErr) {
+              console.error('[starter-squad] rebalance: could not move member out of quiet pod:', leaveErr.message);
+              out.moves.pop();
+              out.movedMembers--;
+              target.allMembers.pop();
+              target.activeMembers.pop();
+              continue;
+            }
+            quiet.allMembers = quiet.allMembers.filter((id) => id !== userId);
             await this.enrollMember(userId, String(target.pod.id));
             await db.from('fitcircles').update({ participant_count: target.allMembers.length }).eq('id', target.pod.id);
+            await db.from('fitcircles').update({ participant_count: quiet.allMembers.length }).eq('id', quiet.pod.id);
             await NotificationOrchestrator.send(userId, 'squad_rebalanced', {
               circleId: String(target.pod.id),
               circleName: String(target.pod.name),
@@ -447,7 +473,7 @@ export class StarterSquadService {
       .maybeSingle();
     if (existing) {
       if (existing.status !== 'active') {
-        await db.from('fitcircle_members').update({ status: 'active' }).eq('id', existing.id);
+        await db.from('fitcircle_members').update({ status: 'active', dropped_at: null }).eq('id', existing.id);
       }
       return;
     }

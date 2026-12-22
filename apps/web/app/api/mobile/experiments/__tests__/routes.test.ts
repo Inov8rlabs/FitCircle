@@ -372,7 +372,10 @@ describe('onboarding progress + status resume (R2)', () => {
 describe('POST /api/mobile/onboarding/plan', () => {
   it('computes from the body, falling back to the saved profile', async () => {
     const res = await POST_PLAN(req('/api/mobile/onboarding/plan', { body: { goal: 'lose_weight', heightCm: 180, weightKg: 90, targetWeightKg: 80, sex: 'male', age: 35 } }));
-    expect((await res.json()).data).toEqual({ calories: 2100, proteinG: 128, waterMl: 2700, steps: 8000, basis: 'personal', assumptions: [] });
+    // Wave 0: `blueprint` is additive (shipped clients ignore unknown keys); the legacy targets are unchanged.
+    const { blueprint, ...legacyTargets } = (await res.json()).data;
+    expect(legacyTargets).toEqual({ calories: 2100, proteinG: 128, waterMl: 2700, steps: 8000, basis: 'personal', assumptions: [] });
+    expect(blueprint).toMatchObject({ durationDays: 21, targets: { dailyCalories: 2100, dailyProteinG: 128, dailySteps: 8000 } });
     authedUser = profile({ height_cm: 170, weight_kg: '70.00', date_of_birth: '1996-11-10' });
     const fromProfile = (await (await POST_PLAN(req('/api/mobile/onboarding/plan', { body: { goal: 'build_habits' } }))).json()).data;
     expect(fromProfile).toMatchObject({ basis: 'personal', calories: 2070, assumptions: ['sex_neutral'] });

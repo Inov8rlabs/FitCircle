@@ -18,7 +18,8 @@ import {
 } from '../onboarding/blueprint';
 import { addDays, isValidTimezone } from '../streaks/streak-calculator';
 import { createAdminSupabase } from '../supabase-admin';
-import type { TemplateKey } from '../workouts/types';
+import { completedOnly, withWorkoutSessionColumns } from '../workouts/session-columns';
+import { SESSION_MINUTES, type SessionMinutes, type TemplateKey, type TrainingGoal } from '../workouts/types';
 
 type Row = Record<string, any>;
 
@@ -31,11 +32,17 @@ function toEquipmentProfileKey(eq: BlueprintEquipment | null | undefined): 'gym'
   return 'gym';
 }
 
-function toTrainingGoal(goal: string): 'fat_loss' | 'hypertrophy' | 'general_fitness' {
+/** Onboarding goal → a `training_profiles.goal` the table accepts (TRAINING_GOALS; there is no fat-loss goal). */
+export function toTrainingGoal(goal: string): TrainingGoal {
   const g = goal.toLowerCase();
-  if (g === 'lose_weight' || g === 'weight_loss') return 'fat_loss';
-  if (g === 'build_muscle' || g === 'muscle_gain') return 'hypertrophy';
+  if (g === 'build_muscle' || g === 'muscle_gain') return 'build_muscle';
+  if (g === 'get_stronger' || g === 'strength') return 'get_stronger';
   return 'general_fitness';
+}
+
+/** Nearest session length the table accepts (SESSION_MINUTES); a tie goes to the longer one (25 → 30, 35 → 30). */
+export function toSessionMinutes(minutes: number): SessionMinutes {
+  return SESSION_MINUTES.reduce((best, m) => (Math.abs(m - minutes) <= Math.abs(best - minutes) ? m : best));
 }
 
 export class CommitmentService {
@@ -47,7 +54,7 @@ export class CommitmentService {
     now: Date = new Date()
   ): Promise<UserCommitmentView> {
     const db = createAdminSupabase();
-    const tz = isValidTimezone(timezone) ? timezone! : 'America/New_York';
+    const tz = isValidTimezone(timezone) ? timezone : 'America/New_York';
     const commitmentKey = input.commitmentKey ?? DEFAULT_COMMITMENT_KEY;
     const durationDays = input.durationDays ?? DEFAULT_COMMITMENT_DURATION_DAYS;
     const matched = matchBlueprintWorkout({
@@ -57,7 +64,7 @@ export class CommitmentService {
     });
     const templateKey = (input.templateKey ?? matched.templateKey) as TemplateKey;
     const daysPerWeek = input.daysPerWeek ?? matched.daysPerWeek;
-    const equipment = (input.equipment ?? matched.equipment) as BlueprintEquipment;
+    const equipment = (input.equipment ?? matched.equipment);
 
     // Preserve existing start_date if the user already committed to this key.
     const { data: existing, error: readErr } = await db
@@ -157,7 +164,7 @@ export class CommitmentService {
         throw error;
       }
       if (!data) return null;
-      const tz = isValidTimezone(timezone) ? timezone! : isValidTimezone(data.timezone) ? data.timezone : 'America/New_York';
+      const tz = isValidTimezone(timezone) ? timezone : isValidTimezone(data.timezone) ? data.timezone : 'America/New_York';
       return this.hydrate(userId, data as Row, tz, now);
     } catch {
       return null;
@@ -185,12 +192,18 @@ export class CommitmentService {
         .eq('user_id', userId)
         .gte('claim_date', startDate)
         .lte('claim_date', endDate),
-      db
-        .from('exercise_logs')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .gte('exercise_date', startDate)
-        .lte('exercise_date', endDate),
+      // Completed workouts only: a live (in_progress) or abandoned session is not a workout done (§3.12.1).
+      withWorkoutSessionColumns((has) =>
+        completedOnly(
+          db
+            .from('exercise_logs')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', userId)
+            .gte('exercise_date', startDate)
+            .lte('exercise_date', endDate),
+          has
+        )
+      ),
     ]);
 
     const templateKey = (row.template_key as TemplateKey | null) ?? null;
@@ -230,13 +243,17 @@ export class CommitmentService {
       .maybeSingle();
     if (error || existing) return;
 
-    await db.from('training_profiles').insert({
+    const { error: insertError } = await db.from('training_profiles').insert({
       user_id: userId,
       goal: toTrainingGoal(opts.goal),
       days_per_week: opts.daysPerWeek,
       schedule_mode: 'rotation',
-      session_minutes: opts.sessionMinutes,
+      session_minutes: toSessionMinutes(opts.sessionMinutes),
       active_equipment_profile: toEquipmentProfileKey(opts.equipment),
     });
+    // Best-effort, but never silent: a rejected prefill means the user meets Workouts setup from scratch.
+    if (insertError && insertError.code !== '23505') {
+      console.error('[commitment] training profile prefill failed:', insertError.message);
+    }
   }
 }

@@ -74,7 +74,7 @@ const CURRENCY_RE = /^[A-Z]{3}$/;
 const UK_COUNTRIES = new Set(['GB', 'GBR']);
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function metaCapiConfig(env: NodeJS.ProcessEnv = process.env): MetaCapiConfig | null {
+export function metaCapiConfig(env: Record<string, string | undefined> = process.env): MetaCapiConfig | null {
   if (env.META_CAPI_ENABLED !== 'true') return null;
   const datasetId = (env.META_DATASET_ID ?? env.META_APP_ID ?? env.FACEBOOK_APP_ID ?? '').trim();
   const accessToken = (env.META_CAPI_ACCESS_TOKEN ?? '').trim();

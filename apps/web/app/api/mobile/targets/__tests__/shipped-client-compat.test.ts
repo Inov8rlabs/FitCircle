@@ -263,7 +263,11 @@ describe('onboarding save points: shipped bodies unchanged', () => {
     const progress = (await (await PATCH_PROGRESS(req('/api/mobile/onboarding/progress', 'PATCH', { flow: 'v2', step: 'v2_goal', data: { goal: 'lose_weight' } }))).json()).data;
     expect(progress).toEqual({ flow: 'v2', step: 'v2_goal', data: { goal: 'lose_weight' }, updatedAt: NOW.toISOString() });
     const plan = (await (await POST_PLAN(req('/api/mobile/onboarding/plan', 'POST', { goal: 'lose_weight', heightCm: 180, weightKg: 90, targetWeightKg: 80, sex: 'male', age: 35 }))).json()).data;
-    expect(plan).toEqual({ calories: 2100, proteinG: 128, waterMl: 2700, steps: 8000, basis: 'personal', assumptions: [] });
+    // Wave 0 adds one key, `blueprint`. Shipped clients decode a typed struct and ignore unknown keys
+    // (iOS Decodable; Android Json { ignoreUnknownKeys = true }), so every key they read must be unchanged.
+    const { blueprint, ...shippedKeys } = plan;
+    expect(shippedKeys).toEqual({ calories: 2100, proteinG: 128, waterMl: 2700, steps: 8000, basis: 'personal', assumptions: [] });
+    expect(blueprint).toMatchObject({ durationDays: 21 });
     expect(db.getRows('profiles')[0].date_of_birth).toBeUndefined();
   });
 });
