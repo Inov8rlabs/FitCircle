@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { AdsAttributionService } from '@/lib/ads/services/attribution-service';
 import { createServerSupabase } from '@/lib/supabase-server';
 
 /**
@@ -46,6 +47,10 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
+    // Opting out also withdraws the server-side Meta conversions: the stored Meta install id
+    // is dropped and unsent conversions end (never throws; lib/ads/meta/conversions.ts).
+    if (optOut) await AdsAttributionService.optOutOfMetaSharing(user.id);
 
     // Log the preference change for audit trail
     await supabase.from('user_consent').insert({

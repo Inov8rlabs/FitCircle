@@ -3510,7 +3510,10 @@
       "error",
       "created_at",
       "updated_at",
-      "sent_at"
+      "sent_at",
+      "next_attempt_at",
+      "locked_until",
+      "first_attempt_at"
     ],
     "metric_streaks": [
       "id",
@@ -4270,7 +4273,16 @@
       "raw",
       "reported_at",
       "app_instance_id",
-      "fb_anon_id"
+      "fb_anon_id",
+      "meta_advertiser_tracking",
+      "meta_application_tracking",
+      "meta_install_platform",
+      "meta_os_version",
+      "meta_app_version",
+      "meta_app_build",
+      "meta_event_ids_since",
+      "meta_reported_at",
+      "meta_consent_floor"
     ],
     "user_commitments": [
       "id",

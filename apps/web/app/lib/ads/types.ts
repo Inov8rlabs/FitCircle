@@ -213,8 +213,21 @@ export interface AttributionRow {
   reported_at?: string;
   /** Firebase app instance id (= GA4 BigQuery user_pseudo_id); Android only, migration 117. */
   app_instance_id?: string | null;
-  /** Meta anonymous install id (captured only when Meta SDK is active/permitted), migration 151. */
+  /**
+   * Meta SDK anonymous install id of the latest reporting install (migration 151). Held only
+   * while both meta_*_tracking values are `enabled`; cleared by any other report.
+   */
   fb_anon_id?: string | null;
+  /** Device-reported Meta tracking state, latest report wins (migration 152; lib/ads/meta/conversions.ts). */
+  meta_advertiser_tracking?: 'enabled' | 'disabled' | 'undetermined' | null;
+  meta_application_tracking?: 'enabled' | 'disabled' | 'undetermined' | null;
+  meta_install_platform?: 'ios' | 'android' | null;
+  meta_os_version?: string | null;
+  meta_app_version?: string | null;
+  meta_app_build?: string | null;
+  meta_event_ids_since?: string | null;
+  meta_reported_at?: string | null;
+  meta_consent_floor?: string | null;
 }
 
 /** A computed slice (one table row, or totals). Ratios are null when the denominator is 0. */

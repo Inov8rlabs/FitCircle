@@ -79,8 +79,10 @@ export async function POST(request: NextRequest) {
       const eventId = event.id;
       runAfterResponse(() => Ga4ConversionService.sendForEventId(eventId), 'ga4-conversion');
     }
-    // Server-side Meta Conversions API (StartTrial, Subscribe, Purchase): first delivery of a
-    // PRODUCTION event only, deduplicated via event_id = transaction_id, off unless configured.
+    // Server-side Meta Conversions API (StartTrial, Subscribe): queue the conversion and try it
+    // once, after the response. Off unless META_CAPI_ENABLED=true and configured; retries, the
+    // consent rules and the no-double-count rules live in MetaConversionService, and
+    // /api/cron/ads/meta-conversions picks up anything this task loses.
     if (outcome !== 'already_processed' && event.environment === 'PRODUCTION' && MetaConversionService.enabled()) {
       const eventId = event.id;
       runAfterResponse(() => MetaConversionService.sendForEventId(eventId), 'meta-conversion');

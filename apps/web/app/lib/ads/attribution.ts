@@ -38,8 +38,9 @@ export const attributionBodySchema = z.object({
       return t && /^[A-Za-z0-9._:-]{8,128}$/.test(t) ? t : null;
     }),
   /**
-   * Meta FBSDK anonymous install id (captured ONLY when Meta SDK is active:
-   * ATT authorized + non-UK on iOS, UMP non-GDPR + non-UK on Android).
+   * Meta SDK anonymous install id of this install. Stored only together with a
+   * `metaTracking` that allows tracking (lib/ads/meta/conversions.ts): without one nothing
+   * would say when the person later withdraws, so a bare id is ignored.
    */
   fbAnonId: z
     .string()
@@ -48,6 +49,32 @@ export const attributionBodySchema = z.object({
       const t = v?.trim();
       return t && /^[A-Za-z0-9._:-]{8,128}$/.test(t) ? t : null;
     }),
+  /**
+   * What this install currently allows Meta to do. Sent on every change and at least
+   * weekly, including when the answer is no (that is how a withdrawal reaches the server).
+   *  - advertiserTracking: the device permission. iOS: ATT (authorized → enabled, denied /
+   *    restricted → disabled, not asked yet → undetermined). Android: the advertising id
+   *    (available and not limited → enabled, limited / deleted → disabled, not read yet →
+   *    undetermined).
+   *  - applicationTracking: the app's own decision (in-app opt-out, UK, GDPR region, test
+   *    account → disabled; region not known yet → undetermined; otherwise enabled).
+   *  - osVersion: e.g. "18.2" / "15" (Meta requires it with every app event).
+   * An unknown value is a client bug and is rejected (400) rather than dropped: a dropped
+   * refusal would leave the previous permission standing.
+   */
+  metaTracking: z
+    .object({
+      advertiserTracking: z.enum(['enabled', 'disabled', 'undetermined']),
+      applicationTracking: z.enum(['enabled', 'disabled', 'undetermined']),
+      osVersion: z
+        .union([z.string(), z.number()])
+        .nullish()
+        .transform((v) => {
+          const t = v === null || v === undefined ? '' : String(v).trim();
+          return /^[A-Za-z0-9._ +()-]{1,32}$/.test(t) ? t : null;
+        }),
+    })
+    .nullish(),
 });
 
 export type AttributionBody = z.infer<typeof attributionBodySchema>;
@@ -135,7 +162,8 @@ export function attributionFromBody(userId: string, body: AttributionBody): Attr
     is_test: body.campaignId === APPLE_MOCK_CAMPAIGN_ID,
     raw: boundedRaw(body.raw ?? null),
     ...(body.appInstanceId ? { app_instance_id: body.appInstanceId } : {}),
-    ...(body.fbAnonId ? { fb_anon_id: body.fbAnonId } : {}),
+    // fbAnonId / metaTracking are not part of the first touch: the latest report wins
+    // (AdsAttributionService.recordMetaTracking).
   };
 }
 

@@ -19,6 +19,12 @@ const PK: Record<string, string[]> = {
   app_store_report_days: ['report', 'granularity', 'date'],
   app_store_campaign_daily: ['report', 'metric', 'date', 'campaign', 'instance_id'],
   app_store_import_lock: ['name'],
+  meta_conversion_sends: ['subscription_event_id'],
+};
+
+/** Unique indexes besides the primary key (a null in any column never conflicts, like PostgreSQL). */
+const UNIQUE: Record<string, string[][]> = {
+  meta_conversion_sends: [['event_name', 'event_id']],
 };
 
 /** Column defaults the real tables have (releases: jsonb/array defaults). */
@@ -57,6 +63,12 @@ export class AdsFakeDb {
    * without a unique order skips / repeats rows.
    */
   unstableTies = false;
+  /**
+   * Every `table.column` a statement that ran named: selected, written, filtered or ordered on.
+   * The fake accepts any column, so a test can check this against the real schema
+   * (see meta-conversion-service.test.ts).
+   */
+  usedColumns = new Set<string>();
   private seq = 0;
 
   rows(table: string): Row[] {
@@ -92,20 +104,32 @@ class FakeQuery implements PromiseLike<any> {
   ) {}
 
   private selected: string | null = null;
+  private named = new Set<string>();
+
+  private name(...cols: string[]) {
+    for (const c of cols) if (c && c !== '*') this.named.add(c);
+  }
+  private nameKeys(rows: Row | Row[] | null) {
+    for (const r of Array.isArray(rows) ? rows : [rows]) this.name(...Object.keys(r ?? {}));
+  }
 
   select(cols?: string) {
     if (this.op !== 'select') this.returning = true;
     else this.selected = cols ?? null;
+    // Plain column lists only (embeds / casts are not used by the services that check this).
+    if (cols && !/[(:>]/.test(cols)) this.name(...cols.split(',').map((c) => c.trim()));
     return this;
   }
   insert(rows: Row | Row[]) {
     this.op = 'insert';
     this.payload = rows;
+    this.nameKeys(rows);
     return this;
   }
   update(patch: Row) {
     this.op = 'update';
     this.payload = patch;
+    this.nameKeys(patch);
     return this;
   }
   delete() {
@@ -116,39 +140,48 @@ class FakeQuery implements PromiseLike<any> {
     this.ignoreDuplicates = opts?.ignoreDuplicates === true;
     this.op = 'upsert';
     this.payload = rows;
+    this.nameKeys(rows);
     this.conflict = opts?.onConflict ? opts.onConflict.split(',').map((s) => s.trim()) : (PK[this.table] ?? ['id']);
     return this;
   }
   eq(col: string, val: any) {
+    this.name(col);
     // jsonb columns: PostgREST compares `col=eq.<json text>` as jsonb.
     this.filters.push((r) => r[col] === val || (r[col] !== null && typeof r[col] === 'object' && typeof val === 'string' && JSON.stringify(r[col]) === val));
     return this;
   }
   in(col: string, vals: any[]) {
+    this.name(col);
     this.filters.push((r) => vals.includes(r[col]));
     return this;
   }
   gte(col: string, val: any) {
+    this.name(col);
     this.filters.push((r) => r[col] !== null && r[col] !== undefined && r[col] >= val);
     return this;
   }
   lte(col: string, val: any) {
+    this.name(col);
     this.filters.push((r) => r[col] !== null && r[col] !== undefined && r[col] <= val);
     return this;
   }
   lt(col: string, val: any) {
+    this.name(col);
     this.filters.push((r) => r[col] !== null && r[col] !== undefined && r[col] < val);
     return this;
   }
   is(col: string, val: null) {
+    this.name(col);
     this.filters.push((r) => (val === null ? r[col] === null || r[col] === undefined : r[col] === val));
     return this;
   }
   not(col: string, op: string, val: any) {
+    this.name(col);
     if (op === 'is' && val === null) this.filters.push((r) => r[col] !== null && r[col] !== undefined);
     return this;
   }
   order(col: string, opts?: { ascending?: boolean }) {
+    this.name(col);
     this.orderBy.push({ col, asc: opts?.ascending !== false });
     return this;
   }
@@ -182,6 +215,7 @@ class FakeQuery implements PromiseLike<any> {
   }
 
   private run(): { data: any; error: any } {
+    for (const c of this.named) this.db.usedColumns.add(`${this.table}.${c}`);
     if (this.db.failing.has(this.table) || this.db.failWhen?.(this.table, this.op)) return { data: null, error: { message: `${this.table} unavailable` } };
     const missing = this.db.missingColumns[this.table];
     if (missing?.size) {
@@ -205,6 +239,11 @@ class FakeQuery implements PromiseLike<any> {
       for (const r of list) {
         const row = { ...(DEFAULTS[this.table]?.() ?? {}), ...(pk.includes('id') ? { id: r.id ?? this.db.nextId() } : {}), created_at: r.created_at ?? now, ...r };
         if ([...rows, ...out].some((x) => this.keyOf(x, pk) === this.keyOf(row, pk))) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
+        for (const cols of UNIQUE[this.table] ?? []) {
+          const candidate: Row = row;
+          if (cols.some((c) => candidate[c] === null || candidate[c] === undefined)) continue;
+          if ([...rows, ...out].some((x) => cols.every((c) => x[c] === candidate[c]))) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
+        }
         out.push(row);
       }
       const fk = this.fkViolation(out);
