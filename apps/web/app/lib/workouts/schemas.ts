@@ -614,6 +614,10 @@ export type FitzyPlanRequestInput = z.infer<typeof fitzyPlanRequestSchema>;
 export const fitzyPlanReviseSchema = z.object({ message: fitzyText }).strict();
 export type FitzyPlanReviseInput = z.infer<typeof fitzyPlanReviseSchema>;
 
+/** POST /fitzy/plan/update (§8.10): what changed, in the person's own words. */
+export const fitzyPlanUpdateSchema = z.object({ message: fitzyText }).strict();
+export type FitzyPlanUpdateInput = z.infer<typeof fitzyPlanUpdateSchema>;
+
 export const fitzyPlanEditSchema = z.object({ planId: uuid, message: fitzyText }).strict();
 export type FitzyPlanEditInput = z.infer<typeof fitzyPlanEditSchema>;
 

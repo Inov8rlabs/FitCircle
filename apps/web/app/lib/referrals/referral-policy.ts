@@ -4,6 +4,8 @@
  * hub payload (`program`) and never hardcode them.
  */
 
+import { isStarterSquadCircle } from '../squads/matching';
+
 export const REFERRAL_POLICY = {
   /** Pro days the inviter earns per qualified friend. */
   inviterRewardDays: 7,
@@ -56,3 +58,20 @@ export const REFERRAL_GRANT = {
 
 /** Throwaway-inbox domains: one maintained list (lib/validation/disposable-email.ts). */
 export { DISPOSABLE_EMAIL_DOMAINS, isDisposableEmail } from '../validation/disposable-email';
+
+/**
+ * Circles where the owner earns no referral credit.
+ *
+ * A circle invite without a member's personal code is normally credited to the
+ * circle's creator. That is wrong for circles nobody invited anyone into: starter
+ * circles are filled by matching and owned by a FitCircle account, so crediting
+ * the owner would hand one account a referral for every person who joins by code.
+ * A member who shares such a circle with their own code is still credited.
+ *
+ * Add a category here to exempt it; `ReferralService.resolve` is the only reader.
+ */
+export function isReferralCreditExemptCircle(
+  circle: { is_official?: unknown; metadata?: unknown } | null | undefined
+): boolean {
+  return isStarterSquadCircle(circle);
+}

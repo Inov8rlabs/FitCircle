@@ -12,10 +12,10 @@
  *
  * Rewards are applied by ReferralRewardService (Pro time bank).
  */
-import { pastLastDay } from '@/lib/circles/circle-days';
 import { createHash } from 'node:crypto';
 
 import { logIgnoredQueryError } from '@/lib/api/route-errors';
+import { pastLastDay } from '@/lib/circles/circle-days';
 import { attestedDeviceIds } from '@/lib/integrity/attestations';
 import { enforceMode } from '@/lib/integrity/enforcement';
 import { recordSecurityEvent } from '@/lib/security/security-events';
@@ -31,10 +31,11 @@ import {
   personalShareMessage,
 } from '../referrals/links';
 import {
-  MILESTONES,
-  REFERRAL_POLICY,
   inviteeRewardDays,
   isDisposableEmail,
+  isReferralCreditExemptCircle,
+  MILESTONES,
+  REFERRAL_POLICY,
 } from '../referrals/referral-policy';
 import {
   ReferralError,
@@ -87,12 +88,20 @@ interface CircleLite {
   type: string | null;
   status?: string | null;
   end_date?: string | null;
+  is_official?: boolean | null;
+  metadata?: unknown;
 }
 
 interface Resolved {
   inviterId: string;
   code: string;
   circle: CircleLite | null;
+  /**
+   * True when this invite earns nobody referral credit: a circle in the no-credit
+   * category (see `isReferralCreditExemptCircle`) reached without a member's
+   * personal code. The circle's owner is only a stand-in there, not an inviter.
+   */
+  creditExempt: boolean;
 }
 
 export function firstNameOf(p: Pick<ProfileLite, 'display_name' | 'username'> | null | undefined): string {
@@ -200,22 +209,29 @@ export class ReferralService {
 
     if (kind === 'personal') {
       const inviterId = await ownerOf(code);
-      return inviterId ? { inviterId, code, circle: null } : null;
+      return inviterId ? { inviterId, code, circle: null, creditExempt: false } : null;
     }
 
     // Circle codes are stored as FITXXXXXX or FIT-XXXXXX; accept either spelling.
     const variants = Array.from(new Set([code, code.replace('-', ''), code.replace(/^FIT-?/, 'FIT-')]));
     const { data: circles, error: circlesError } = await supabase
       .from('fitcircles')
-      .select('id, name, invite_code, creator_id, type, status, end_date')
+      .select('id, name, invite_code, creator_id, type, status, end_date, is_official, metadata')
       .in('invite_code', variants)
       .limit(1);
     logIgnoredQueryError('ReferralService.resolve', circlesError);
     const circle = (circles?.[0] as CircleLite | undefined) ?? null;
     if (!circle) return null;
     const ref = normalizeCode(rawRef);
-    const inviterId = (ref && (await ownerOf(ref))) || circle.creator_id;
-    return { inviterId, code: ref && inviterId !== circle.creator_id ? ref : circle.invite_code, circle };
+    const refOwner = ref ? await ownerOf(ref) : null;
+    const inviterId = refOwner || circle.creator_id;
+    return {
+      inviterId,
+      code: ref && inviterId !== circle.creator_id ? ref : circle.invite_code,
+      circle,
+      // A member who shares with their own code still earns credit; the owner fallback does not.
+      creditExempt: !refOwner && isReferralCreditExemptCircle(circle),
+    };
   }
 
   static async preview(rawCode: string, rawRef?: string | null): Promise<ReferralPreview> {
@@ -252,7 +268,8 @@ export class ReferralService {
         avatarUrl: p.avatar_url ?? null,
       },
       circle,
-      inviteeRewardDays: inviteeRewardDays(),
+      // No referral is recorded for a no-credit invite, so no reward may be promised.
+      inviteeRewardDays: resolved.creditExempt ? 0 : inviteeRewardDays(),
     };
   }
 
@@ -268,6 +285,12 @@ export class ReferralService {
 
     const resolved = await this.resolve(input.code, input.ref);
     if (!resolved) throw new ReferralError('INVALID_CODE', "That invite code doesn't exist");
+    // No-credit category (starter circles): nobody invited this person, so no referral row,
+    // no reward and no "friend joined" push. PROGRAM_DISABLED is a code every shipped app
+    // already handles, and callers still seat the person in the circle.
+    if (resolved.creditExempt) {
+      throw new ReferralError('PROGRAM_DISABLED', "This circle doesn't earn invite rewards");
+    }
     if (resolved.inviterId === inviteeId) {
       throw new ReferralError('SELF_REFERRAL', "You can't use your own invite");
     }

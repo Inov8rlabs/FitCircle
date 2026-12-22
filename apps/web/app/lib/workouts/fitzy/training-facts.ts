@@ -42,6 +42,23 @@ export interface LoadedTraining {
 const CONTEXT_MUSCLES: readonly MuscleGroup[] = ['chest', 'quads', 'hamstrings', 'glutes', 'lats', 'upper_back', 'front_delts', 'side_delts', 'biceps', 'triceps'];
 const isoWeekdayOf = (date: string) => ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
 
+/** The profile lines of the training context (also used for a profile change that is not saved yet). */
+export function profileFactsOf(ctx: TrainingContext): TrainingFacts['profile'] {
+  const p = ctx.profile;
+  if (!p) return null;
+  return {
+    goal: p.goal,
+    experience: ctx.experience,
+    days_per_week: p.days_per_week,
+    schedule_mode: p.schedule_mode,
+    session_minutes: p.session_minutes,
+    equipment_key: p.active_equipment_profile,
+    equipment: ctx.equipment.filter((e) => e !== 'bodyweight'),
+    limitations: ctx.limitations,
+    needs_clearance: ctx.needsClearance,
+  };
+}
+
 export async function loadTraining(
   userId: string,
   headerTz: string | null,
@@ -111,19 +128,7 @@ export async function loadTraining(
   const facts: TrainingFacts = {
     today,
     unit: ctx.unit,
-    profile: p
-      ? {
-          goal: p.goal,
-          experience: ctx.experience,
-          days_per_week: p.days_per_week,
-          schedule_mode: p.schedule_mode,
-          session_minutes: p.session_minutes,
-          equipment_key: p.active_equipment_profile,
-          equipment: ctx.equipment.filter((e) => e !== 'bodyweight'),
-          limitations: ctx.limitations,
-          needs_clearance: ctx.needsClearance,
-        }
-      : null,
+    profile: profileFactsOf(ctx),
     plan:
       loaded && build && refs
         ? {

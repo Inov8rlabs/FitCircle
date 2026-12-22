@@ -14,7 +14,7 @@ import { EntitlementService } from '@/lib/services/entitlement-service';
 import { createAdminSupabase } from '@/lib/supabase-admin';
 import { stripEmoji } from '@/lib/text/strip-emoji';
 import { addDays as addDaysIso, localDateOf, mondayOf, type MuscleTotals, type PerformedSet } from '@/lib/workouts/engine';
-import type { FitzyExplainInput, FitzyPlanRequestInput } from '@/lib/workouts/schemas';
+import type { FitzyExplainInput, FitzyPlanRequestInput, FitzyPlanUpdateInput } from '@/lib/workouts/schemas';
 import {
   FITZY_MAX_REVISIONS,
   WORKOUTS_AI_ENABLED_ENV,
@@ -23,6 +23,8 @@ import {
   type FitzyPlanResponse,
   type FitzyProposalEditResponse,
   type FitzyTrainingProposalRow,
+  type ProfileDelta,
+  type ProposalProfilePart,
   type ProposalValidation,
   type ValidationError,
   type SessionSummary,
@@ -35,6 +37,7 @@ import { catalogExplain, engineExplain, painExplain, variationNames } from '../f
 import { applyOps, buildToWrite, mapEditOps, revalidate } from '../fitzy/ops';
 import { buildToOutput, planCtxFrom, type FitzyPlanCtx } from '../fitzy/plan-draft';
 import { generatePlan, type Generate } from '../fitzy/plan-generation';
+import { changesCall, describeChanges, isEmptyDelta, normalizeDelta, parseChangesOutput, profileUpdateFrom, readProfilePart } from '../fitzy/profile-changes';
 import {
   MEDICAL_MENTION,
   catalogBlock,
@@ -50,14 +53,14 @@ import {
   type NoteFacts,
   type RecapNoteFacts,
 } from '../fitzy/prompts';
-import { loadTraining } from '../fitzy/training-facts';
+import { loadTraining, profileFactsOf, type LoadedTraining } from '../fitzy/training-facts';
 import { textErrors } from '../fitzy/validator';
 import { weeklyCandidates, type ProgressFacts } from '../fitzy/weekly-proposals';
 
 import { WorkoutLibraryService } from './library-service';
 import { WorkoutHttpError, badRequest, check, notFound, workoutPaywall } from './plans-http';
 import { WorkoutPlanService } from './plans-service';
-import { TrainingProfileService, type TrainingContext } from './profile-service';
+import { TrainingProfileService, mergeProfile, withProfileRow, type TrainingContext } from './profile-service';
 import { WorkoutProposalService } from './proposals-service';
 import { loadPlanTree, sessionsPlanned } from './sessions-plan';
 import type { TreeExercise } from './sessions-store';
@@ -172,7 +175,8 @@ export class WorkoutFitzyService {
     userId: string,
     result: Awaited<ReturnType<typeof generatePlan>>,
     supersedes: FitzyTrainingProposalRow | null,
-    now: Date = new Date()
+    now: Date = new Date(),
+    profile: ProposalProfilePart | null = null
   ): Promise<FitzyTrainingProposalRow> {
     const validation: ProposalValidation = { attempts: result.attempts, errors: result.errors.slice(0, 20), fallback_template: result.fallbackKey };
     const row = await WorkoutProposalService.insert(
@@ -182,7 +186,7 @@ export class WorkoutFitzyService {
         source: 'fitzy_plan',
         title: result.build.name || 'Your Fitzy plan',
         rationale: result.rationale,
-        diff: { plan: buildToWrite(result.build, { activate: true }) },
+        diff: { plan: buildToWrite(result.build, { activate: true }), ...(profile ? { profile } : {}) },
         supersedes_id: supersedes?.id ?? null,
         model: result.model,
         validation,
@@ -210,8 +214,17 @@ export class WorkoutFitzyService {
     }
     if (depth >= FITZY_MAX_REVISIONS) throw new WorkoutHttpError(429, 'RATE_LIMITED', `You can revise a plan up to ${FITZY_MAX_REVISIONS} times`, { max: FITZY_MAX_REVISIONS });
 
-    const training = await loadTraining(userId, headerTz, { depth: 'full', now: opts.now });
-    this.requireProfile(training.ctx);
+    const loaded = await loadTraining(userId, headerTz, { depth: 'full', now: opts.now });
+    this.requireProfile(loaded.ctx);
+    // A "something changed" plan (§8.10) is revised against the same profile change, which is still unsaved.
+    let carried: ProposalProfilePart | null;
+    try {
+      carried = readProfilePart(prev.diff);
+    } catch {
+      throw new WorkoutHttpError(422, 'PLAN_INVALID', 'This suggestion cannot be revised');
+    }
+    const changed = carried ? this.withDelta(loaded, carried.delta, opts.now) : null;
+    const training = changed?.training ?? loaded;
     const ctx = planCtxFrom(training.ctx);
     const catalog = await WorkoutLibraryService.globalCatalog();
     const prevBuild = await WorkoutProposalService.writeToBuild(userId, (prev.diff as { plan: Parameters<typeof WorkoutProposalService.writeToBuild>[1] }).plan, 'fitzy', training.ctx);
@@ -223,8 +236,85 @@ export class WorkoutFitzyService {
       generate: opts.generate,
       usage: { userId, feature: 'workout_plan' },
     });
-    const row = await this.storePlanProposal(userId, result, prev, opts.now);
+    const row = await this.storePlanProposal(userId, result, prev, opts.now, changed?.part ?? null);
     return { proposal: await WorkoutProposalService.toDto(userId, row, training.ctx) };
+  }
+
+  // ------------------------------------------------------------------ "something changed" (§8.10)
+
+  /**
+   * `POST /fitzy/plan/update { message }`: the person says what is different (a new gym, new equipment,
+   * fewer days, shorter sessions, an ache). A small model call turns the message into a typed profile
+   * change; the plan is then built for the changed profile with the message as the request. Nothing is
+   * saved here except the suggestion: the profile changes when (and only when) they accept it.
+   */
+  static async planForChanges(
+    userId: string,
+    input: FitzyPlanUpdateInput,
+    headerTz: string | null,
+    opts: { generate?: Generate; now?: Date } = {}
+  ): Promise<FitzyPlanResponse> {
+    await this.assertAiPlans(userId);
+    await this.assertRewardedPlanAllowed(userId, opts.now);
+    const consent = await this.assertAi(userId, 'fitzy_plan');
+    const loaded = await loadTraining(userId, headerTz, { depth: 'full', now: opts.now });
+    this.requireProfile(loaded.ctx);
+
+    const delta = await this.readChanges(userId, input.message, loaded.ctx, { generate: opts.generate, health: consent.healthContext });
+    const changed = isEmptyDelta(delta) ? null : this.withDelta(loaded, delta, opts.now);
+    const training = changed?.training ?? loaded;
+
+    const catalog = await WorkoutLibraryService.globalCatalog();
+    const result = await generatePlan({
+      catalog,
+      ctx: planCtxFrom(training.ctx),
+      trainingContext: renderTrainingContext(training.facts, { health: consent.healthContext }),
+      request: input.message,
+      generate: opts.generate,
+      usage: { userId, feature: 'workout_plan' },
+    });
+    const row = await this.storePlanProposal(userId, result, null, opts.now, changed?.part ?? null);
+    return { proposal: await WorkoutProposalService.toDto(userId, row, training.ctx), fallback: result.fallback };
+  }
+
+  /**
+   * The message as a profile change. Two tries; an answer that is not the JSON object is never read as
+   * "nothing changed" (that would build a plan for the old equipment and spend one of the day's plans).
+   */
+  private static async readChanges(
+    userId: string,
+    message: string,
+    ctx: TrainingContext,
+    opts: { generate?: Generate; health: boolean }
+  ): Promise<ProfileDelta> {
+    const row = ctx.profile!;
+    const generate: Generate = opts.generate ?? ((c) => generateWithFallback(c));
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      let text: string;
+      try {
+        text = (await generate({ ...changesCall(message, row, { health: opts.health }), usage: { userId, feature: 'workout_plan_edit' } })).text;
+      } catch (err) {
+        console.warn('[WorkoutFitzyService.readChanges] model call failed:', (err as Error)?.message ?? err);
+        continue;
+      }
+      const parsed = parseChangesOutput(text);
+      if (parsed.ok) return normalizeDelta(row, parsed.delta);
+    }
+    throw aiUnavailable();
+  }
+
+  /** `loaded` as it would be with `delta` saved (context + the profile facts the model sees), and what to store. */
+  private static withDelta(loaded: LoadedTraining, delta: ProfileDelta, now: Date = new Date()): { training: LoadedTraining; part: ProposalProfilePart } | null {
+    const row = loaded.ctx.profile;
+    if (!row) return null;
+    const clean = normalizeDelta(row, delta);
+    if (isEmptyDelta(clean)) return null;
+    const merged = mergeProfile(row.user_id, row, profileUpdateFrom(row, clean), now.toISOString());
+    const ctx = withProfileRow(loaded.ctx, merged);
+    return {
+      training: { ...loaded, ctx, facts: { ...loaded.facts, profile: profileFactsOf(ctx) } },
+      part: { delta: clean, changes: describeChanges(row, clean) },
+    };
   }
 
   // ------------------------------------------------------------------ plan edits from chat (§8.3, §8.6)

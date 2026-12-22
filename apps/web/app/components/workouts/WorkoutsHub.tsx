@@ -31,29 +31,27 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { AnalyticsEvents, analytics } from '@/lib/analytics';
 import { WorkoutPremiumError, workoutsClient, type WorkoutHistoryItem, type WorkoutPrItem } from '@/lib/api/workouts-client';
-import type {
-  LibraryDetailResponse,
-  LibraryItem,
-  Plan,
-  PlansListResponse,
-  TemplateDetailResponse,
-  TemplateSummary,
-  TodayResponse,
-  TrainingGoal,
-  TrainingProfileDto,
-  WorkoutPaywall,
+import {
+  WORKOUT_PAYWALL_HEADLINES,
+  type LibraryDetailResponse,
+  type LibraryItem,
+  type Plan,
+  type PlansListResponse,
+  type TemplateDetailResponse,
+  type TemplateSummary,
+  type TodayResponse,
+  type TrainingGoal,
+  type TrainingProfileDto,
+  type WorkoutPaywall,
 } from '@/lib/workouts/types';
 
+import { FitzyPlanUpdateCard, FitzyPlanUpdateDialog, useFitzyPlanUpdate } from './FitzyPlanUpdateDialog';
 import { LiveSessionPlayer, type LiveSessionStartPayload } from './LiveSessionPlayer';
+import { prefersReducedMotion } from './motion';
 
 type SubView = 'plan' | 'history' | 'library';
 
 const DEMO_MODE_KEY = 'fitcircle_workout_demo_mode';
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
 
 export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }) {
   const router = useRouter();
@@ -199,7 +197,12 @@ export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }
     const trialEligible = workoutsAccess?.trial_eligible ?? true;
     setPaywallModal({
       trigger,
-      headline: trigger === 'workout_plan_save' ? 'Save your plan with Pro' : 'Start training with Pro',
+      headline:
+        trigger === 'workout_plan_save'
+          ? 'Save your plan with Pro'
+          : trigger === 'workout_plan_ai'
+            ? WORKOUT_PAYWALL_HEADLINES.workout_plan_ai
+            : 'Start training with Pro',
       bullets: [
         'Guided sessions with looping form demos and rest timer',
         'Plans adapted to your equipment and weekly schedule',
@@ -307,6 +310,27 @@ export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }
       if (e instanceof WorkoutPremiumError) openPaywall('workout_plan_save', e.paywall);
       else toast.error(e instanceof Error ? e.message : 'Could not skip today');
     }
+  };
+
+  // "Something changed": tell Fitzy what is different and get the plan rebuilt (FitzyPlanUpdateDialog).
+  const fitzyUpdate = useFitzyPlanUpdate({
+    onPaywall: (paywall) => openPaywall('workout_plan_ai', paywall),
+    onProfileRequired: () => setProfileOpen(true),
+    onAccepted: (plan) => {
+      // The accept saved the plan and (when listed) the training profile: show it now, then reload
+      // today, plans, the active plan and the profile.
+      setActivePlanDetail(plan);
+      toast.success(`${plan.name} is now your active plan`);
+      void loadCore();
+    },
+  });
+
+  const handleTellFitzy = () => {
+    if (!trainingAllowed) {
+      openPaywall('workout_plan_ai');
+      return;
+    }
+    fitzyUpdate.openDialog();
   };
 
   const visibleTodayExercises = useMemo(() => (today?.exercises ?? []).filter((e) => !e.dropped), [today]);
@@ -567,6 +591,7 @@ export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }
                   </div>
                 ))}
               </div>
+              {profile && <FitzyPlanUpdateCard phase={fitzyUpdate.phase} locked={!trainingAllowed} onOpen={handleTellFitzy} />}
             </div>
           )}
 
@@ -962,6 +987,9 @@ export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* "Something changed": tell Fitzy and rebuild the plan */}
+      <FitzyPlanUpdateDialog flow={fitzyUpdate} />
 
       {/* Training Profile Setup Dialog */}
       <TrainingProfileDialog

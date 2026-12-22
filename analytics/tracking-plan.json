@@ -1,7 +1,7 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 44,
-  "updated": "2026-12-19",
+  "version": 45,
+  "updated": "2026-12-22",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
     "propertyNames": "snake_case. Enum values are lowercase snake_case.",
@@ -2313,14 +2313,24 @@
       "category": "activity",
       "platforms": [
         "ios",
-        "android"
+        "android",
+        "web"
       ],
-      "description": "The Fitzy plan builder (F2b) was submitted.",
+      "description": "The Fitzy plan builder (F2b) was submitted. mode: build = a new plan from a request; update = the person told Fitzy what changed (place, equipment, schedule) and the plan is rebuilt for it. The message itself is never sent.",
       "properties": [
         {
           "name": "has_request",
           "type": "bool",
           "required": true
+        },
+        {
+          "name": "mode",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "build",
+            "update"
+          ]
         },
         {
           "name": "outcome",
@@ -2332,6 +2342,12 @@
             "error",
             "paywall"
           ]
+        },
+        {
+          "name": "profile_changes",
+          "type": "int",
+          "required": false,
+          "description": "mode update, outcome proposal/fallback: how many training-profile changes the plan came with (a count, never what changed)."
         }
       ]
     },

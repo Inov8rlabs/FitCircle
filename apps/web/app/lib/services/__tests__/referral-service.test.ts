@@ -41,7 +41,8 @@ function grantsOf(userId: string) {
   return db.rows('complimentary_grants').filter((g) => g.user_id === userId && !g.revoked_at);
 }
 function daysLeft(iso: string) {
-  return Math.round((new Date(iso).getTime() - Date.now()) / DAY);
+  // `|| 0`: a grant that ended a millisecond ago rounds to -0, which `toBe(0)` rejects.
+  return Math.round((new Date(iso).getTime() - Date.now()) / DAY) || 0;
 }
 let dayCursor = 0;
 /** Log activity on `days` distinct (today-or-earlier) days. Default = enough to qualify. */
@@ -171,6 +172,78 @@ describe('claim (attribution)', () => {
     flags.referrals = false;
     await expect(claimPersonal(SAM)).rejects.toMatchObject({ code: 'PROGRAM_DISABLED', status: 403 });
     expect(await ReferralService.getHub(MAYA)).toEqual({ enabled: false });
+  });
+
+  describe('starter circles (no referral credit)', () => {
+    const STARTER = 'c-starter';
+    const OWNER = '77777777-7777-4777-8777-777777777777';
+    beforeEach(() => {
+      db.addProfile({ id: OWNER, display_name: 'FitCircle Team', created_at: new Date(Date.now() - 400 * DAY).toISOString() });
+      db.rows('fitcircles').push({
+        id: STARTER,
+        name: 'Consistency Crew 3',
+        invite_code: 'FITST4RT1',
+        creator_id: OWNER,
+        type: 'step_count',
+        status: 'active',
+        end_date: null,
+        is_official: true,
+        metadata: { is_starter_squad: true, squad_track: 'consistency' },
+        created_at: new Date().toISOString(),
+      });
+    });
+
+    it('records no referral for the owner when someone joins by the circle code alone', async () => {
+      await expect(ReferralService.claim(SAM, { code: 'FITST4RT1', source: 'universal_link' })).rejects.toMatchObject({
+        code: 'PROGRAM_DISABLED',
+      });
+      expect(referralOf(SAM)).toBeUndefined();
+      expect(db.rows('referrals')).toHaveLength(0);
+      expect(sent).toHaveLength(0); // no "friend joined" push to the owner
+
+      // The join path stays silent and still records nothing.
+      await expect(ReferralService.attributeCircleJoin(SAM, 'FITST4RT1', null)).resolves.toBeUndefined();
+      expect(db.rows('referrals')).toHaveLength(0);
+    });
+
+    it('still credits a member who shares the starter circle with their own code', async () => {
+      const ref = await ReferralService.getOrCreateCode(MAYA);
+      const r = await ReferralService.claim(SAM, { code: 'FITST4RT1', ref, source: 'universal_link' });
+      expect(referralOf(SAM)).toMatchObject({ inviter_id: MAYA, circle_id: STARTER });
+      expect(r.inviter.firstName).toBe('Maya');
+    });
+
+    it('an unknown or malformed ref does not fall back to crediting the owner', async () => {
+      await expect(
+        ReferralService.claim(SAM, { code: 'FITST4RT1', ref: 'NOTACODE', source: 'universal_link' })
+      ).rejects.toMatchObject({ code: 'PROGRAM_DISABLED' });
+      expect(db.rows('referrals')).toHaveLength(0);
+    });
+
+    it('the preview promises no reward without a member code, and the usual reward with one', async () => {
+      const noRef = await ReferralService.preview('FITST4RT1');
+      expect(noRef).toMatchObject({ valid: true, kind: 'circle', circle: { name: 'Consistency Crew 3' }, inviteeRewardDays: 0 });
+      const ref = await ReferralService.getOrCreateCode(MAYA);
+      const withRef = await ReferralService.preview('FITST4RT1', ref);
+      expect(withRef).toMatchObject({ valid: true, inviter: { firstName: 'Maya' }, inviteeRewardDays: 7 });
+    });
+
+    it('an official circle that is not a starter circle keeps crediting its creator', async () => {
+      db.rows('fitcircles').push({
+        id: 'c-official',
+        name: 'Holiday Challenge',
+        invite_code: 'FITH0L1DY',
+        creator_id: OWNER,
+        type: 'step_count',
+        status: 'active',
+        end_date: null,
+        is_official: true,
+        metadata: {},
+        created_at: new Date().toISOString(),
+      });
+      await ReferralService.claim(SAM, { code: 'FITH0L1DY', source: 'universal_link' });
+      expect(referralOf(SAM)).toMatchObject({ inviter_id: OWNER, circle_id: 'c-official' });
+    });
   });
 
   it('circle-join attribution never throws', async () => {

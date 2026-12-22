@@ -4,10 +4,14 @@
  * contextual Workouts Pro modal without guessing.
  */
 import type {
+  FitzyPlanResponse,
   LibraryDetailResponse,
   LibraryListResponse,
   PlanResponse,
   PlansListResponse,
+  ProposalAcceptResponse,
+  ProposalDeclineReason,
+  ProposalDeclineResponse,
   SessionDetailResponse,
   SessionFinishResponse,
   SessionResponse,
@@ -28,6 +32,45 @@ export class WorkoutPremiumError extends Error {
   }
 }
 
+/**
+ * A failed workouts request that is not a Pro gate. Still an `Error` with the server's message, so
+ * call sites that only show `e.message` keep working; flows that need to tell failures apart read
+ * `status` / `code` / `detailCode`.
+ * - `code`: the envelope's `error.code` (`AI_CONSENT_REQUIRED`, `RATE_LIMITED`, `AI_UNAVAILABLE`, ...),
+ *   or `NETWORK_ERROR` / `TIMEOUT` when no answer arrived (`status` 0).
+ * - `detailCode`: `error.details.code` (e.g. `PROFILE_REQUIRED` on a 400).
+ */
+export class WorkoutApiError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+  readonly detailCode: string | null;
+  constructor(message: string, info: { status: number; code?: string | null; detailCode?: string | null }) {
+    super(message);
+    this.name = 'WorkoutApiError';
+    this.status = info.status;
+    this.code = info.code ?? null;
+    this.detailCode = info.detailCode ?? null;
+  }
+}
+
+/**
+ * How long the browser waits for `POST /fitzy/plan/update`. The route runs two model calls and may
+ * take its full `maxDuration` (120 s); a little longer here so the server's own answer always wins.
+ */
+export const FITZY_PLAN_UPDATE_TIMEOUT_MS = 130_000;
+
+/** The §0 envelope, as far as this client reads it. */
+interface WorkoutEnvelope {
+  data?: unknown;
+  message?: string;
+  error?: {
+    code?: unknown;
+    message?: string;
+    paywall?: WorkoutPaywall | null;
+    details?: { code?: unknown; paywall?: WorkoutPaywall | null } | null;
+  } | null;
+}
+
 function tzHeader(): Record<string, string> {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -37,30 +80,56 @@ function tzHeader(): Record<string, string> {
   }
 }
 
-async function wJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: 'include',
-    cache: 'no-store',
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-App-Platform': 'web',
-      'X-Client-Features': 'workouts_teaser@1,workout_today@1,streak_celebration_v1',
-      ...tzHeader(),
-      ...(init?.headers ?? {}),
-    },
-  });
-  const body = await res.json().catch(() => ({}));
-  if (res.status === 403 && body?.error?.code === 'PREMIUM_REQUIRED') {
-    throw new WorkoutPremiumError(
-      body?.error?.message || 'Workouts Pro required',
-      (body?.error?.paywall ?? body?.error?.details?.paywall ?? null) as WorkoutPaywall | null
-    );
+async function wJson<T>(url: string, init?: RequestInit, opts: { timeoutMs?: number } = {}): Promise<T> {
+  const controller = opts.timeoutMs ? new AbortController() : null;
+  let timedOut = false;
+  const timer = controller
+    ? setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, opts.timeoutMs)
+    : null;
+  let res: Response;
+  let body: WorkoutEnvelope;
+  try {
+    res = await fetch(url, {
+      credentials: 'include',
+      cache: 'no-store',
+      ...(controller ? { signal: controller.signal } : {}),
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-App-Platform': 'web',
+        'X-Client-Features': 'workouts_teaser@1,workout_today@1,streak_celebration_v1',
+        ...tzHeader(),
+        ...(init?.headers ?? {}),
+      },
+    });
+    body = ((await res.json().catch(() => ({}))) ?? {}) as WorkoutEnvelope;
+  } catch (err) {
+    // No answer at all (offline, dropped connection, or our own timeout).
+    throw new WorkoutApiError(err instanceof Error ? err.message : 'Workouts request failed', {
+      status: 0,
+      code: timedOut ? 'TIMEOUT' : 'NETWORK_ERROR',
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  // The timeout fired while the body was still arriving: what was read is not an answer.
+  if (timedOut) throw new WorkoutApiError('Workouts request timed out', { status: 0, code: 'TIMEOUT' });
+  if (res.status === 403 && body.error?.code === 'PREMIUM_REQUIRED') {
+    throw new WorkoutPremiumError(body.error.message || 'Workouts Pro required', body.error.paywall ?? body.error.details?.paywall ?? null);
   }
   if (!res.ok) {
-    throw new Error(body?.error?.message || body?.message || `Workouts request failed (${res.status})`);
+    const code = body.error?.code;
+    const detailCode = body.error?.details?.code;
+    throw new WorkoutApiError(body.error?.message || body.message || `Workouts request failed (${res.status})`, {
+      status: res.status,
+      code: typeof code === 'string' ? code : null,
+      detailCode: typeof detailCode === 'string' ? detailCode : null,
+    });
   }
-  return (body?.data ?? body) as T;
+  return (body.data ?? body) as T;
 }
 
 export interface WorkoutHistoryItem {
@@ -172,5 +241,31 @@ export const workoutsClient = {
   },
   markEndedSheetSeen(): Promise<{ seen: boolean }> {
     return wJson('/api/mobile/workouts/access/ended-sheet-seen', { method: 'POST', body: JSON.stringify({}) });
+  },
+  /**
+   * "Something changed" (docs/WORKOUTS_SPEC.md §3.13, §8.10): the person says what is different and
+   * Fitzy answers with a plan suggestion. Nothing is saved until `acceptProposal`. Slow (two model
+   * calls), so it has its own timeout; callers must not send it twice.
+   */
+  fitzyPlanUpdate(message: string): Promise<FitzyPlanResponse> {
+    return wJson(
+      '/api/mobile/workouts/fitzy/plan/update',
+      { method: 'POST', body: JSON.stringify({ message }) },
+      { timeoutMs: FITZY_PLAN_UPDATE_TIMEOUT_MS }
+    );
+  },
+  /** Creates and activates the suggested plan, and saves its `profile_changes` to the training profile (§3.11, §8.10). */
+  acceptProposal(id: string, body: { activate?: boolean; name?: string } = { activate: true }): Promise<ProposalAcceptResponse> {
+    return wJson(`/api/mobile/workouts/proposals/${encodeURIComponent(id)}/accept`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  /** Turns the suggestion down; nothing about the plan or the profile changes (§3.11). */
+  declineProposal(id: string, reason: ProposalDeclineReason = 'not_now'): Promise<ProposalDeclineResponse> {
+    return wJson(`/api/mobile/workouts/proposals/${encodeURIComponent(id)}/decline`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
   },
 };

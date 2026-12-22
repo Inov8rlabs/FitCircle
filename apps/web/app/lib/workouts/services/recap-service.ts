@@ -65,7 +65,8 @@ function bestE1rm(logs: readonly RangeLog[], exerciseId: string): number | null 
 const PREVIEW_KINDS = new Set<string>(['new_plan', 'new_block', 'reduce_days']);
 
 export function proposalDto(row: FitzyTrainingProposalRow): Proposal {
-  const diff = row.diff as { ops?: Proposal['ops'] } | null;
+  const diff = row.diff as { ops?: Proposal['ops']; profile?: { changes?: unknown } } | null;
+  const changes = diff?.profile?.changes;
   return {
     id: row.id,
     kind: row.kind,
@@ -78,6 +79,7 @@ export function proposalDto(row: FitzyTrainingProposalRow): Proposal {
     ops: Array.isArray(diff?.ops) ? diff.ops : [],
     // PlanDraft previews (new_plan / new_block / reduce_days) are built by the proposals service.
     preview: null,
+    profile_changes: Array.isArray(changes) ? (changes as Proposal['profile_changes']) : [],
     expires_at: row.expires_at,
     created_at: row.created_at,
   };

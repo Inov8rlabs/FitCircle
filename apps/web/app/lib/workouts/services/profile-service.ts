@@ -220,6 +220,28 @@ export class TrainingProfileService {
     }
     return { profile: toDto(saved ?? merged, unit), prefill: null };
   }
+
+  /**
+   * Put back the fields a plan suggestion's profile change touches (the plan it came with could not
+   * be created). Only those columns, so an unrelated edit made in the meantime is kept.
+   */
+  static async restoreChangeFields(before: TrainingProfileRow): Promise<void> {
+    check(
+      await createAdminSupabase()
+        .from('training_profiles')
+        .update({
+          goal: before.goal,
+          days_per_week: before.days_per_week,
+          weekdays: before.weekdays,
+          session_minutes: before.session_minutes,
+          equipment_profiles: before.equipment_profiles,
+          active_equipment_profile: before.active_equipment_profile,
+          limitations: before.limitations,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', before.user_id)
+    );
+  }
 }
 
 // ============================================================================
@@ -244,6 +266,24 @@ export function buildContext(
     // Stored ∪ PAR-Q-derived: a limitations-only PUT never drops pregnancy / hypertension_valsalva.
     limitations: effectiveLimitations(profile),
     experience: needsClearance ? 'beginner' : experience,
+    needsClearance,
+  };
+}
+
+/**
+ * `ctx` as it would be with `row` as the profile: the derived fields (active equipment, limitations,
+ * experience, clearance) are recomputed, nothing is read or written. Used to plan against a profile
+ * change the person has not accepted yet.
+ */
+export function withProfileRow(ctx: TrainingContext, row: TrainingProfileRow): TrainingContext {
+  const needsClearance = row.parq?.needs_clearance === true;
+  return {
+    ...ctx,
+    profile: row,
+    profileComplete: !!row.completed_at,
+    equipment: activeEquipment(row),
+    limitations: effectiveLimitations(row),
+    experience: needsClearance ? 'beginner' : (row.experience ?? ctx.experience),
     needsClearance,
   };
 }

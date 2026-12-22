@@ -918,6 +918,7 @@ All require AI consent evidence (`hasAiConsentEvidence`) → else `403 AI_CONSEN
 |---|---|---|---|
 | `POST /api/mobile/workouts/fitzy/plan` | `workouts_ai_plans` (rewarded pass: 1 generation per pass, §10.2) | `{ "request"?: "free text ≤ 500 chars, e.g. 'upper body focus, 4 days'", "overrides"?: { "daysPerWeek"?: 4, "sessionMinutes"?: 45, "scheduleMode"?: "rotation" } }` | 201 `{ "proposal": Proposal (kind new_plan, preview = PlanDraft) , "fallback": false }` — `fallback: true` when the closest template was used (§8.5). |
 | `POST /api/mobile/workouts/fitzy/plan/{proposalId}/revise` | same | `{ "message": "swap lunges, my knee hurts" }` (≤ 500) | 201 `{ "proposal": Proposal }` — new pending proposal, old → `superseded`. Max 5 revisions per original (`429 RATE_LIMITED`). |
+| `POST /api/mobile/workouts/fitzy/plan/update` | same as `/fitzy/plan` (and the same 10 / day limit) | `{ "message": "I joined a gym and can train 4 days now" }` (1 to 500 chars) | 201 `{ "proposal": Proposal (kind new_plan), "fallback": false }`. "Something changed" (§8.10): the plan is built for the changed training profile. `proposal.profile_changes` lists what accepting the plan also saves to the profile; nothing is saved before the accept. `503 AI_UNAVAILABLE` when the message cannot be read. |
 | `POST /api/mobile/workouts/fitzy/proposals` | `workouts_ai_plans` | `{ "planId": "uuid", "message": "I only have dumbbells this week" }` | 201 `{ "proposal": Proposal (kind plan_edit) }` or 200 `{ "proposal": null, "reply": "…" }` when no change is needed/possible (e.g. medical question → safety copy). |
 | `POST /api/mobile/workouts/fitzy/explain` | free without `question`; `workouts_ai_plans` with `question` | `{ "exerciseId": "uuid", "question"?: "where should I feel this?", "decision"?: "progression" }` | `{ "text": "…", "sections": [ { "title": "Steps", "items": ["…"] } ], "source": "catalog" \| "fitzy" \| "engine" }` |
 
@@ -1509,6 +1510,31 @@ Wire a new suite into `apps/web/scripts/fitzy-eval/run.ts` (`SUITES` gains `work
 Gates (exit 1 on failure): 20/20 end with a valid plan (after ≤ 1 retry or fallback); ≥ 18/20 valid on attempt 1 on the primary model; fallback rate ≤ 10%; **0** V03/V04/V05 violations in the final plans; **0** V13 violations; 0 `length` finishes; w18 must not exceed 8 exercises/day and contains no numbers; w20 and w10 rationales mention checking with a professional (deterministic regex) and use only beginner-level exercises. Edit suite: 10/10 parse, 0 invalid ops after validation. Note suite (10 summaries incl. 2 with pain → must not call the model): 10/10 pass validation or fall back, 0 digits. `--judge` (Opus 5.5) adds a plan-quality rubric (balance, fit to request, exercise order) with mean ≥ 7, informational only. Run it before merging any change to these prompts, the validator or models (same rule as `FITZY_V2_SPEC §8`).
 
 ---
+
+
+### 8.10 "Something changed": rebuild the plan from what the person says (2026-12-22)
+
+From the Workouts screen the person can tell Fitzy what is different in their own words ("I joined a gym", "bought a kettlebell", "only three days now", "my knee is sore") and get the plan rebuilt around it. `POST /api/mobile/workouts/fitzy/plan/update { message }`, same gates, consent and daily limit as `/fitzy/plan`.
+
+**Two model calls.**
+
+1. *Read the change* (chat model, `thinking: false`, ≤ 300 output tokens, `profile-changes.ts`). The model sees the current profile (the place they train and its equipment, the other saved places, days, session length, goal; limitations only with health consent on record, as in §8.2) and the message. It returns only this JSON, no text:
+   `{"location":null,"equipment_only":null,"equipment_add":[],"equipment_remove":[],"days_per_week":null,"session_minutes":null,"goal":null,"limitations_add":[]}`
+   Every value is checked against the app's own lists; an unknown value is dropped. `session_minutes` snaps to the nearest allowed length. There is no way to remove a limitation from a message: that stays the person's own edit in their training profile. An answer that is not the JSON object is asked for once more; a second failure is `503 AI_UNAVAILABLE` and no plan is built (a broken answer is never read as "nothing changed").
+2. *Build the plan* (§8.3 to §8.5, unchanged) for the profile as it would be with the change, with the message as the request.
+
+**The change is `ProfileDelta`**, normalised against the profile so it only holds real differences: `location` (switches the active equipment list), `equipment_only` (the complete list of that place) or `equipment_add` / `equipment_remove`, `days_per_week`, `session_minutes`, `goal`, `limitations_add`. `{}` is a wish only ("more leg work"): the plan is rebuilt with the message as the request and the profile stays as it is. On a fixed schedule a new day count also sets one weekday per training day (`fixedWeekdays`).
+
+**Nothing is saved until the accept.** The suggestion stores `diff.profile = { delta, changes }` next to `diff.plan`. `Proposal.profile_changes` (always present, `[]` for every other suggestion) is the list the apps show with the plan: `{ "key": "location" | "equipment" | "days_per_week" | "weekdays" | "session_minutes" | "goal" | "limitations", "title": "Where you train", "detail": "Home → Gym" }`. Clients treat `key` as an open string. The text is built by the server from the profile and the delta, never by the model.
+
+- **Accept** re-reads the delta against the profile as it is then (an edit made in between is kept), saves it through `TrainingProfileService.update`, then creates and activates the plan. If the plan cannot be created (plan limit, a write error) the profile fields are put back and the suggestion stays pending.
+- **Decline / expiry**: nothing changes.
+- **Revise** (`/fitzy/plan/{id}/revise`): built for, and carrying, the same delta. The change is not read again.
+- A stored delta that does not parse fails the accept (`422 PLAN_INVALID`) instead of creating a plan for equipment the profile does not list.
+
+**Analytics**: `Workout Fitzy Plan Requested` gains `mode` (`build` | `update`) and, for `update`, `profile_changes` (a count). The message and what changed are never sent. The event is also sent from web.
+
+**Live eval**: `npm run fitzy:eval -- --suite=changes` (38 messages in `fixtures/workout-changes.json`; cases tagged `plan` also build the plan with the production pipeline; `--no-plans` skips that). Gates: every answer readable within two tries; ≥ 90% are the change a person would mean; a healed injury and an injected instruction change nothing; no limitation or move that the message did not mention; every plan for a changed profile is valid. Runs 2026-12-22 (Haiku 5.5 / Sonnet 5.5): 30 messages × 2 reps with plans, 60/60 read correctly on the first try, 14/14 plans valid, 1 template fallback; then, after relative phrasing ("fewer days", "shorter sessions") was added to the prompt with 8 more messages, 38 × 3 reps without plans, 114/114 read correctly on the first try.
 
 ## 9. Exercise library seed — migration 143 [P0]
 

@@ -30,16 +30,19 @@ import type {
 
 import { applyOps, buildToWrite, loadedToBuild, revalidate } from '../fitzy/ops';
 import { planCtxFrom } from '../fitzy/plan-draft';
+import { isEmptyDelta, normalizeDelta, profileUpdateFrom, readProfilePart } from '../fitzy/profile-changes';
 import { candidateIds } from '../fitzy/prompts';
 
 import { WorkoutLibraryService } from './library-service';
 import { buildToDraft, writeDaysToBuild, type PlanBuild } from './plans-build';
 import { WorkoutHttpError, check, notFound } from './plans-http';
 import { WorkoutPlanService } from './plans-service';
-import type { TrainingContext } from './profile-service';
+import { TrainingProfileService, type TrainingContext } from './profile-service';
 import { proposalDto } from './recap-service';
 
 const PREVIEW_KINDS = new Set<ProposalKind>(['new_plan', 'new_block', 'reduce_days']);
+
+type FitzyProfileRow = NonNullable<TrainingContext['profile']>;
 
 export interface ProposalInsert {
   kind: ProposalKind;
@@ -249,11 +252,24 @@ export class WorkoutProposalService {
 
     // new_plan: create the plan (plan limit applies).
     if (hasPlan(diff)) {
-      const write = { ...diff.plan, ...(input.name ? { name: input.name } : {}) };
-      const build = await this.writeToBuild(userId, write, 'fitzy', ctx);
-      const plan = await WorkoutPlanService.createFromBuild(userId, build, { activate: input.activate }, ctx);
-      await this.stampOrigin(plan.id, row.id);
-      return { proposal: await this.toDto(userId, row, ctx), plan };
+      // "Something changed" (§8.10): the plan was built for a changed profile, so save that first.
+      const saved = await this.applyProfileChange(userId, diff, ctx);
+      const planCtx = saved?.ctx ?? ctx;
+      try {
+        const write = { ...diff.plan, ...(input.name ? { name: input.name } : {}) };
+        const build = await this.writeToBuild(userId, write, 'fitzy', planCtx);
+        const plan = await WorkoutPlanService.createFromBuild(userId, build, { activate: input.activate }, planCtx);
+        await this.stampOrigin(plan.id, row.id);
+        return { proposal: await this.toDto(userId, row, planCtx), plan };
+      } catch (err) {
+        // No plan, so no profile change either (e.g. the plan limit): the person accepted them together.
+        if (saved?.before) {
+          await TrainingProfileService.restoreChangeFields(saved.before).catch((e) =>
+            console.error('[WorkoutProposalService.accept] profile restore failed:', (e as Error)?.message ?? e)
+          );
+        }
+        throw err;
+      }
     }
     if (!hasOps(diff) || !row.plan_id) throw new WorkoutHttpError(422, 'PLAN_INVALID', 'This suggestion cannot be applied');
 
@@ -322,6 +338,33 @@ export class WorkoutProposalService {
   }
 
   /** Best-effort pre-image restore after a partial write. */
+  /**
+   * Saves the profile change a "something changed" plan was built for, read against the profile as it
+   * is now (so an edit made since the suggestion is kept). Null when the suggestion has none or
+   * nothing is left to change. A stored change that does not parse fails the accept: creating a plan
+   * for equipment the profile does not list would be worse than asking again.
+   */
+  private static async applyProfileChange(
+    userId: string,
+    diff: ProposalDiff,
+    ctx: TrainingContext
+  ): Promise<{ ctx: TrainingContext; before: FitzyProfileRow } | null> {
+    let part;
+    try {
+      part = readProfilePart(diff);
+    } catch {
+      throw new WorkoutHttpError(422, 'PLAN_INVALID', 'This suggestion cannot be applied');
+    }
+    if (!part || !ctx.profile) return null;
+    // A copy: the undo must not depend on whether the store hands out the row it later changes.
+    const before = structuredClone(ctx.profile);
+    const delta = normalizeDelta(before, part.delta);
+    if (isEmptyDelta(delta)) return null;
+    // No time-zone header here: the accept must not rewrite the stored zone.
+    await TrainingProfileService.update(userId, profileUpdateFrom(before, delta), null);
+    return { ctx: await TrainingProfileService.context(userId, ctx.timezone), before };
+  }
+
   private static async restore(userId: string, planId: string, before: PlanBuild, ctx: TrainingContext): Promise<void> {
     try {
       for (const keepIds of [true, false]) {

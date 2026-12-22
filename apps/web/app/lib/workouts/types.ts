@@ -1607,10 +1607,41 @@ export type ProposalOp =
 
 export type ProposalOpKind = ProposalOp['op'];
 
+/**
+ * "Something changed" (§8.10): what a message changes in the training profile. Every field is optional;
+ * `{}` means a preference only. Applied when the person accepts the plan it came with.
+ */
+export interface ProfileDelta {
+  /** Where they train now: switches the active equipment list. */
+  location?: EquipmentProfileKey;
+  /** The complete equipment list of the place they train (wins over add / remove). */
+  equipment_only?: Equipment[];
+  equipment_add?: Equipment[];
+  equipment_remove?: Equipment[];
+  days_per_week?: number;
+  session_minutes?: SessionMinutes;
+  goal?: TrainingGoal;
+  /** Added only; a limitation is never removed from a message. */
+  limitations_add?: Limitation[];
+}
+
+/** One line of the "what changed" list shown next to the new plan. `key` is open: clients ignore unknown keys. */
+export interface ProfileChange {
+  key: 'location' | 'equipment' | 'days_per_week' | 'weekdays' | 'session_minutes' | 'goal' | 'limitations';
+  title: string;
+  detail: string;
+}
+
+export interface ProposalProfilePart {
+  delta: ProfileDelta;
+  changes: ProfileChange[];
+}
+
 export type ProposalDiff =
   /** `target`: weekly proposals' kind target (plan_exercise_id / muscle / 'plan') for the §6.11 21-day decline rule. */
   | { ops: ProposalOp[]; base_plan_version: number | null; target?: string }
-  | { plan: PlanWriteInput };
+  /** `profile`: the training-profile change this plan was built for (§8.10), applied on accept. */
+  | { plan: PlanWriteInput; profile?: ProposalProfilePart };
 
 export interface Proposal {
   id: string;
@@ -1624,6 +1655,8 @@ export interface Proposal {
   ops: ProposalOp[];
   /** PlanDraft for new_plan / new_block / reduce_days, else null. */
   preview: PlanDraft | null;
+  /** Training-profile changes that accepting this suggestion also saves (§8.10). [] for every other suggestion. */
+  profile_changes: ProfileChange[];
   expires_at: string | null;
   created_at: string;
 }

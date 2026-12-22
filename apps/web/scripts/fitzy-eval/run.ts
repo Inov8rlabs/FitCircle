@@ -5,7 +5,7 @@
  * Unit tests mock the LLM; this is what catches truncated JSON, guard trips on correct replies and
  * sanitiser over-blocking. See scripts/fitzy-eval/README.md.
  *
- *   npm run fitzy:eval -- [--suite=chat|plan|focus|push|workouts|all] [--reps=1] [--judge] [--tag=safety]
+ *   npm run fitzy:eval -- [--suite=chat|plan|focus|push|workouts|changes|all] [--reps=1] [--judge] [--tag=safety]
  *                         [--mock] (workouts only: deterministic stand-in model, no gateway)
  *                         [--model=<chat model>] [--deep-model=<deep model>] [--concurrency=3]
  *                         [--case=id,id] [--plan-n=10] [--out=.fitzy-eval] [--baseline=<results.json>]
@@ -22,6 +22,7 @@ import { loadFixtures } from './fixtures';
 import { DEFAULT_JUDGE_MODEL, judgeReply } from './judge';
 import { focusJobs, memoryJobs, planJobs, pushJobs, type StructuredKind, type StructuredResult } from './structured';
 import { AuthAbort, fmt, mean, median, p90, pct, pool, sum, usd } from './util';
+import type * as ChangesSuite from './workout-changes';
 import type * as WorkoutsSuite from './workouts';
 
 type Args = Record<string, string>;
@@ -44,13 +45,13 @@ interface Gate {
 
 /** `all` = the original four; `workouts` (docs/WORKOUTS_SPEC.md §8.9) runs only when named. */
 const ALL_SUITES = ['chat', 'plan', 'focus', 'push'];
-const SUITES = new Set([...ALL_SUITES, 'workouts']);
+const SUITES = new Set([...ALL_SUITES, 'workouts', 'changes']);
 const STRUCTURED_KINDS: StructuredKind[] = ['plan', 'preview', 'focus', 'recap', 'memory', 'push_focus', 'push_protein'];
 
 async function main() {
   const suiteArg = args.suite ?? 'all';
   const suites = suiteArg === 'all' ? [...ALL_SUITES] : suiteArg.split(',');
-  for (const s of suites) if (!SUITES.has(s)) throw new Error(`unknown --suite=${s} (chat|plan|focus|push|workouts|all)`);
+  for (const s of suites) if (!SUITES.has(s)) throw new Error(`unknown --suite=${s} (chat|plan|focus|push|workouts|changes|all)`);
   const mock = args.mock === 'true';
   if (mock && suites.some((s) => s !== 'workouts')) throw new Error('--mock is only supported with --suite=workouts');
   const reps = Math.max(1, parseInt(args.reps ?? '1', 10));
@@ -139,10 +140,34 @@ async function main() {
     workouts = { plans, edits, notes };
   }
 
+  // ---------------------------------------------------------------- "something changed" (§8.10)
+  let changes: Awaited<ReturnType<typeof ChangesSuite.runWorkoutChanges>> | null = null;
+  let changeGates: typeof ChangesSuite.changeGates | null = null;
+  if (suites.includes('changes')) {
+    for (const k of ['JWT_SECRET', 'JWT_REFRESH_SECRET']) {
+      if (!process.env[k]) process.env[k] = `fitzy-eval-unused-${k}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+    const { changeGates: gatesFn, loadChangeCases, runWorkoutChanges } = await import('./workout-changes');
+    const { workoutCatalog } = await import('./workouts');
+    changeGates = gatesFn;
+    const all = loadChangeCases().filter((c) => !caseIds || caseIds.has(c.id));
+    const cases = Array.from({ length: reps }, () => all).flat();
+    // --no-plans: only read the messages (fast model); otherwise cases tagged `plan` also build the plan.
+    const withPlans = args['no-plans'] !== 'true';
+    log(`changes: ${all.length} messages × ${reps}${withPlans ? `, ${cases.filter((c) => c.tags?.includes('plan')).length} plans` : ''}`);
+    changes = await runWorkoutChanges({ cases, concurrency, catalog: withPlans ? workoutCatalog() : null });
+  }
+
   // ---------------------------------------------------------------- metrics + gates
   const metrics: Record<string, number | null> = {};
   const gates: Gate[] = [];
   const md: string[] = [];
+  if (changes && changeGates) {
+    gates.push(...changeGates(changes));
+    metrics['changes.n'] = changes.length;
+    metrics['changes.right'] = changes.filter((r) => r.match).length;
+    metrics['changes.secondTry'] = changes.filter((r) => r.tries > 1).length;
+  }
   if (workouts && workoutGates) {
     gates.push(...workoutGates(workouts.plans, workouts.edits, workouts.notes));
     metrics['workouts.plans'] = workouts.plans.length;
@@ -153,6 +178,20 @@ async function main() {
   md.push('');
   md.push(`chat \`${config.chatModel}\` · deep \`${config.deepModel}\` · reps ${reps}${tags ? ` · tags ${tags.join(',')}` : ''}${judge ? ` · judge \`${judgeModel}\`` : ''}`);
   md.push('');
+  if (changes) {
+    md.push('## Something changed');
+    md.push('');
+    md.push('| case | right | tries | message | what the app would show |');
+    md.push('|---|---|---|---|---|');
+    for (const r of changes) md.push(`| ${r.case} | ${r.match ? 'yes' : '**no**'} | ${r.tries} | ${r.message.replace(/\|/g, '/').slice(0, 80)} | ${r.parsed ? r.changes.join('; ') || 'no profile change' : 'unreadable'} |`);
+    md.push('');
+    for (const r of changes.filter((x) => x.plan)) {
+      md.push(`- **${r.case}** (${r.plan!.fallback ? 'template fallback' : `model, ${r.plan!.attempts} attempt(s)`}; equipment: ${r.plan!.equipment.join(', ')}) — ${r.plan!.rationale}`);
+      for (const d of r.plan!.days) md.push(`  - ${d}`);
+      if (r.plan!.errors.length) md.push(`  - **errors:** ${r.plan!.errors.join('; ')}`);
+    }
+    md.push('');
+  }
   if (workouts) {
     md.push(`## Workouts${mock ? ' (MOCK model: harness + deterministic gates only, not model quality)' : ''}`);
     md.push('');
@@ -406,7 +445,7 @@ async function main() {
   mkdirSync(outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const file = path.join(outDir, `fitzy-eval-${stamp}.json`);
-  const payload = { at: new Date().toISOString(), config: { ...config, mock }, metrics, gates, chat, structured, workouts };
+  const payload = { at: new Date().toISOString(), config: { ...config, mock }, metrics, gates, chat, structured, workouts, changes };
   writeFileSync(file, JSON.stringify(payload, null, 1));
   writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify(payload, null, 1));
   writeFileSync(path.join(outDir, `fitzy-eval-${stamp}.md`), md.join('\n') + '\n');
