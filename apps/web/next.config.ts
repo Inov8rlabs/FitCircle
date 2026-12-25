@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // The build type-checks app code only: with ~1,000 test files included it ran out
+  // of memory on Vercel's 8 GB machine. `tsc --noEmit` still covers the tests.
+  typescript: { tsconfigPath: 'tsconfig.build.json' },
   eslint: {
     // Temporarily ignore ESLint errors during builds
     // TODO: Fix all ESLint errors and remove this
