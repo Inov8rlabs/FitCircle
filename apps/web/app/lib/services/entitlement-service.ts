@@ -1,16 +1,21 @@
 import { logIgnoredQueryError } from '@/lib/api/route-errors';
+import { readComebackState } from '@/lib/conversion/comeback-state';
+import { ConversionFlags } from '@/lib/conversion/flags';
+import { FITZY_PLANS_GATE_KEY, PAYWALL_HIGHLIGHT_FITZY_PLAN_UPDATE, resolvePaywallHighlights } from '@/lib/conversion/highlights';
 import { Wave0Flags } from '@/lib/wave0/flags';
 
 import type { CampaignRow } from '../campaigns/model';
 import { TIER_LIMITS, LEGACY_LIMITS } from '../config/tier-limits';
 import { activeOffer, memberSinceFrom, MEMBER_EVENT_TYPES, proBadgeFor, type SubscriptionEventRow } from '../entitlements/pro-badge';
 import { swrCache } from '../home-feed/cache';
-import { RemoteConfigService } from '../remote-config/service';
+import { REMOTE_CONFIG_REGISTRY } from '../remote-config/registry';
+import { RemoteConfigService, type RemoteConfigContext } from '../remote-config/service';
 import { effectiveTier, proPassOf, rewardProExpired } from '../rewards/pro-state';
 import { isValidTimezone } from '../streaks/streak-calculator';
 import { createAdminSupabase } from '../supabase-admin';
 import {
   type EntitlementLimits,
+  type EntitlementsConversionConfig,
   type EntitlementsResponse,
   type FeatureEntitlement,
   type SubscriptionTier,
@@ -51,8 +56,17 @@ export class EntitlementService {
    * Full entitlement map for a user — the payload of GET /api/mobile/entitlements.
    * `timezone` (x-client-timezone) only decides which local day a campaign offer
    * is live on; absent → UTC.
+   *
+   * `conversion` (docs/CONVERSION_SPRINT_SPEC.md §3.3): the caller declared `conversion@1` (the web
+   * route always passes true). Only then may the payload carry `clientConfig.conversion` and
+   * `proPass.keepPro`; without it the payload is exactly what shipped apps get today.
+   * `platform`: set by the web route ('web'), which has no X-App-Platform header to read; the apps
+   * leave it out and remote config reads the platform from the request headers as before.
    */
-  static async getEntitlements(userId: string, opts: { timezone?: string | null; now?: Date } = {}): Promise<EntitlementsResponse> {
+  static async getEntitlements(
+    userId: string,
+    opts: { timezone?: string | null; now?: Date; conversion?: boolean; platform?: RemoteConfigContext['platform'] } = {}
+  ): Promise<EntitlementsResponse> {
     const supabase = createAdminSupabase();
     const now = opts.now ?? new Date();
     const timezone = isValidTimezone(opts.timezone) ? opts.timezone : 'UTC';
@@ -124,7 +138,9 @@ export class EntitlementService {
         console.error('[EntitlementService] workouts_access failed:', e instanceof Error ? e.message : String(e));
         return null;
       });
-    const [fitzyFree, foodAi, foodScans, fitzyAllowance, clientConfig] = await Promise.all([
+    // Remote-config context of the user-scoped switches. Unchanged ({ userId }) unless the caller named its platform.
+    const rcCtx: RemoteConfigContext = opts.platform ? { userId, platform: opts.platform } : { userId };
+    const [fitzyFree, foodAi, foodScans, fitzyAllowance, clientConfig, conversion] = await Promise.all([
       tier === 'free' && live('fitzy_unlimited')
         ? Promise.all([
             UsageService.freeFitzyLimit(userId).catch(() => TIER_LIMITS.free.fitzyMessagesPerDay),
@@ -145,7 +161,11 @@ export class EntitlementService {
         console.error('[EntitlementService] fitzyAllowance failed:', e instanceof Error ? e.message : String(e));
         return null;
       }),
-      readClientConfig(userId),
+      readClientConfig(rcCtx),
+      // Conversion sprint (§3.3): read only for callers that declared conversion@1. Never throws.
+      opts.conversion === true
+        ? readConversion(userId, { ctx: rcCtx, now, trialEndsAt: trialGate.trialEndsAt, fitzyPlansGateLive: live(FITZY_PLANS_GATE_KEY) })
+        : Promise.resolve(NO_CONVERSION),
     ]);
     // Legacy meter: 1.1.5 requests (daily allowance resolved > 0) see what the next scan may use;
     // every other request keeps the lifetime remaining (1.1.2–1.1.4 pre-gate on it).
@@ -155,6 +175,8 @@ export class EntitlementService {
     const subscriptionsEnabled = flag.enabled === true;
     const trial = trialState(tier, profile?.subscription_status, profile?.subscription_expires_at, trialGate.trialEndsAt);
     const workouts = await workoutsAccess;
+    const proPass = proPassOf(profile, now);
+    const keepPro = keepProOf(proPass, conversion.keepProHours, opts.now ?? new Date());
     return {
       ...(workouts ? { workouts_access: workouts } : {}),
       tier,
@@ -169,7 +191,7 @@ export class EntitlementService {
         foodScans: foodScans ?? fallbackFoodScans(tier === 'free' && live('food_ai_unlimited'), tier, foodAi, requestTz ?? DEFAULT_ALLOWANCE_TIMEZONE),
         fitzy: fitzyAllowance ?? { ...UNLIMITED_FITZY_ALLOWANCE },
       },
-      clientConfig,
+      clientConfig: conversion.config ? { ...clientConfig, conversion: conversion.config } : clientConfig,
       // Additive (1.1.0): the Home crown marker + "member since" for Pro status.
       proBadge: proBadgeFor({
         offer: extras.offer,
@@ -192,7 +214,7 @@ export class EntitlementService {
       subscriptionsEnabled,
       gate: trialGate.gate,
       locked: isLocked(trialGate.gate, tier, subscriptionsEnabled),
-      proPass: proPassOf(profile, now),
+      proPass: keepPro ? { ...proPass, keepPro } : proPass,
     };
   }
 
@@ -274,7 +296,7 @@ function fallbackFoodScans(
 }
 
 /** entitlements.clientConfig (ENGAGEMENT_115_SPEC §1.3, §8). Fail-soft to the code defaults (both on). */
-async function readClientConfig(userId: string): Promise<{
+async function readClientConfig(ctx: RemoteConfigContext): Promise<{
   mealSharePrompt: boolean;
   streakSaveOffer: boolean;
   wave0Q5: boolean;
@@ -284,9 +306,9 @@ async function readClientConfig(userId: string): Promise<{
   webWorkouts: boolean;
 }> {
   const [mealSharePrompt, streakSaveOffer, wave0] = await Promise.all([
-    RemoteConfigService.enumValue('meal_share_prompt', { userId }).catch(() => 'on'),
-    RemoteConfigService.enumValue('streak_save_offer', { userId }).catch(() => 'on'),
-    Wave0Flags.resolve({ userId }),
+    RemoteConfigService.enumValue('meal_share_prompt', ctx).catch(() => 'on'),
+    RemoteConfigService.enumValue('streak_save_offer', ctx).catch(() => 'on'),
+    Wave0Flags.resolve(ctx),
   ]);
   return {
     mealSharePrompt: mealSharePrompt !== 'off',
@@ -297,6 +319,105 @@ async function readClientConfig(userId: string): Promise<{
     quickSave: wave0.quickSave,
     webWorkouts: wave0.webWorkouts,
   };
+}
+
+/** What the conversion sprint adds for one caller: the `clientConfig.conversion` object (null = omit it) and the Keep Pro lead time. */
+interface ConversionExtras {
+  config: EntitlementsConversionConfig | null;
+  /** `pass_keep_pro_hours` under the master; 0 = no `proPass.keepPro`. */
+  keepProHours: number;
+}
+
+/** A caller without `conversion@1`, and every failure: nothing is added, so the client shows nothing. */
+const NO_CONVERSION: ConversionExtras = { config: null, keepProHours: 0 };
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * How long after a trial ended an offer of that trial can still be open: the widest
+ * `trial_comeback_open_days` plus the widest window the registry allows. The bounds, not the
+ * current values: a row keeps the `open_by` and `window_hours` it was created with, so lowering
+ * either key later must not hide an offer that is still open.
+ */
+const COMEBACK_HORIZON_MS =
+  (REMOTE_CONFIG_REGISTRY.trial_comeback_open_days.max * 24 + REMOTE_CONFIG_REGISTRY.trial_comeback_window_hours.max) * HOUR_MS;
+
+/**
+ * `clientConfig.conversion` and the Keep Pro lead time for a caller that declared `conversion@1`
+ * (docs/CONVERSION_SPRINT_SPEC.md §3.3). Fail-soft: anything unexpected adds nothing.
+ *
+ *  - Master on: the object, every field from remote config. `trialComeback` is true when the
+ *    switch is on, or when the person still holds an open, unexpired offer (the soft stop, §4.9).
+ *  - Master off: nothing, except for a person holding an open, unexpired offer whose deadline
+ *    sentence was shown. They get the object with `trialComeback: true` and every other field off,
+ *    so the date they were shown stays true.
+ *
+ * The offer read happens only when a switch is off and the profile's trial ended recently enough
+ * for an offer of it to still be open; a missing table reads as no offer.
+ */
+async function readConversion(
+  userId: string,
+  o: { ctx: RemoteConfigContext; now: Date; trialEndsAt: string | null; fitzyPlansGateLive: boolean }
+): Promise<ConversionExtras> {
+  try {
+    const flags = await ConversionFlags.resolve(o.ctx);
+    let trialComeback = flags.trialComeback;
+    let deadlineShown = false;
+    if (!trialComeback) {
+      const endedMs = o.trialEndsAt ? Date.parse(o.trialEndsAt) : Number.NaN;
+      const sinceEnd = o.now.getTime() - endedMs;
+      if (Number.isFinite(sinceEnd) && sinceEnd >= 0 && sinceEnd <= COMEBACK_HORIZON_MS) {
+        const { openOffer } = await readComebackState(userId, o.now);
+        trialComeback = openOffer !== null;
+        deadlineShown = openOffer?.deadlineShown === true;
+      }
+    }
+    if (!flags.master) {
+      if (!deadlineShown) return NO_CONVERSION;
+      return {
+        config: {
+          scanMeterSurfaces: 'legacy',
+          triggerHeroes: false,
+          firstMealResult: { enabled: false, waitSeconds: flags.firstMealResultWaitSeconds },
+          trialComeback: true,
+          fitzyTile: false,
+          webFunnel: false,
+        },
+        keepProHours: 0,
+      };
+    }
+    const highlights = await resolvePaywallHighlights(o.ctx, { flags, fitzyPlansGateLive: o.fitzyPlansGateLive });
+    return {
+      config: {
+        scanMeterSurfaces: flags.scanMeterSurfaces,
+        triggerHeroes: flags.paywallTriggerHeroes,
+        firstMealResult: { enabled: flags.firstMealResult, waitSeconds: flags.firstMealResultWaitSeconds },
+        trialComeback,
+        fitzyTile: highlights.includes(PAYWALL_HIGHLIGHT_FITZY_PLAN_UPDATE),
+        webFunnel: flags.webFunnel,
+      },
+      keepProHours: flags.passKeepProHours,
+    };
+  } catch (e: unknown) {
+    console.error('[EntitlementService] conversion config failed:', e instanceof Error ? e.message : String(e));
+    return NO_CONVERSION;
+  }
+}
+
+/**
+ * `proPass.keepPro` (§3.3, §8.3): from when the Keep Pro banner shows, plus the server clock.
+ * Null unless the rewarded pass is active (proPassOf already requires product 'rewarded_pass') and
+ * the lead time is above 0.
+ */
+function keepProOf(
+  proPass: { active: boolean; expiresAt?: string },
+  keepProHours: number,
+  serverNow: Date
+): { showFrom: string; serverTime: string } | null {
+  if (!proPass.active || !proPass.expiresAt || !(keepProHours > 0)) return null;
+  const expiresMs = Date.parse(proPass.expiresAt);
+  if (Number.isNaN(expiresMs)) return null;
+  return { showFrom: new Date(expiresMs - keepProHours * HOUR_MS).toISOString(), serverTime: serverNow.toISOString() };
 }
 
 /** profiles.trial_ends_at + onboarding_gate (migration 112). Never throws. */

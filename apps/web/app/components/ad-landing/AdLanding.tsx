@@ -14,8 +14,8 @@
  * OpenAI pixel may run on this page (marketing consent) and must not come along to a page with a
  * form (lib/ad-landing/signup-handoff.ts).
  *
- * Server-rendered per request (it reads the query string and the user agent; no data fetching, no
- * auth, nothing stored). Copy rules for ad traffic (OpenAI ad policies + our own): general wellness
+ * Server-rendered per request (it reads the query string, the user agent and the web_funnel switch;
+ * no auth, nothing stored). Copy rules for ad traffic (OpenAI ad policies + our own): general wellness
  * only, no medical or weight-loss claims, no body-image pressure, Fitzy is an "AI assistant" (never
  * a coach), and no invented ratings, reviews, user counts or testimonials.
  */
@@ -31,6 +31,7 @@ import { Reveal } from '@/components/landing/Reveal';
 import { Logo } from '@/components/ui/logo';
 import { CHATGPT_CAMPAIGNS, classifyLandingUtm, isChatgptTaggedVisit, storeHref, type AdLandingPage, type LandingSearch } from '@/lib/ad-landing/campaigns';
 import { detectPlatform, type DevicePlatform } from '@/lib/app-links';
+import { webFunnelOn } from '@/lib/funnel/server';
 import { cn } from '@/lib/utils';
 
 import styles from './ad-landing.module.css';
@@ -120,11 +121,12 @@ export function adLandingMetadata(page: AdLandingPage, { title, description }: {
 
 // --------------------------------------------------------------- CTAs
 
-function StartFree({ page, tagged, placement, className }: { page: AdLandingPage; tagged: boolean; placement: string; className?: string }) {
+function StartFree({ page, tagged, funnel, placement, className }: { page: AdLandingPage; tagged: boolean; funnel: boolean; placement: string; className?: string }) {
   return (
     <LandingSignupLink
       page={page}
       tagged={tagged}
+      funnel={funnel}
       placement={placement}
       className={cn(
         styles.sheen,
@@ -243,6 +245,8 @@ export async function AdLanding({ content, search = {} }: { content: AdLandingCo
   const campaign = CHATGPT_CAMPAIGNS[page];
   const tagged = isChatgptTaggedVisit(campaign, classifyLandingUtm(search));
   const platform = detectPlatform((await headers()).get('user-agent'));
+  // Kill switch of the web funnel: off (the default) keeps "Start free" on /register.
+  const funnel = await webFunnelOn();
   // Server render: untagged links only (no campaign token before consent; LandingStoreLink switches).
   const appStore = storeHref(campaign, 'app_store', false);
   const play = storeHref(campaign, 'play_store', false);
@@ -285,7 +289,7 @@ export async function AdLanding({ content, search = {} }: { content: AdLandingCo
               <p className="mx-auto mt-4 max-w-xl text-pretty text-[17px] leading-[1.5] text-fg-secondary sm:text-[19px] lg:mx-0">{content.lead}</p>
 
               <div className="mx-auto mt-7 flex max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center lg:justify-start">
-                <StartFree page={page} tagged={tagged} placement="hero" />
+                <StartFree page={page} tagged={tagged} funnel={funnel} placement="hero" />
                 <GetAppCta page={page} tagged={tagged} placement="hero" platform={platform} appStore={appStore} play={play} />
               </div>
 
@@ -420,7 +424,7 @@ export async function AdLanding({ content, search = {} }: { content: AdLandingCo
               {content.closingHeadline}
             </h2>
             <div className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-              <StartFree page={page} tagged={tagged} placement="final" />
+              <StartFree page={page} tagged={tagged} funnel={funnel} placement="final" />
               <GetAppCta page={page} tagged={tagged} placement="final" platform={platform} appStore={appStore} play={play} />
             </div>
             <p className="mt-4 text-footnote text-fg-tertiary">Free account. No card needed to sign up.</p>
@@ -443,7 +447,7 @@ export async function AdLanding({ content, search = {} }: { content: AdLandingCo
         </p>
       </footer>
 
-      <StickyStoreBar page={page} tagged={tagged} platform={platform} appStore={appStore} play={play} />
+      <StickyStoreBar page={page} tagged={tagged} funnel={funnel} platform={platform} appStore={appStore} play={play} />
     </div>
   );
 }

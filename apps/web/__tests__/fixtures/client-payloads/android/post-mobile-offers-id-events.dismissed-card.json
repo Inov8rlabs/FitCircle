@@ -1,0 +1,12 @@
+{
+  "body": {
+    "event": "dismissed",
+    "surface": "card"
+  },
+  "expect": {
+    "event": "dismissed",
+    "surface": "card"
+  },
+  "method": "POST",
+  "path": "/api/mobile/offers/66666666-6666-4666-8666-666666666666/events"
+}

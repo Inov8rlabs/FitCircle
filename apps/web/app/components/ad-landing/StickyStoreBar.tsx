@@ -27,12 +27,15 @@ export function StickyStoreBar({
   platform,
   appStore,
   play,
+  funnel = false,
 }: {
   page: AdLandingPage;
   tagged: boolean;
   platform: DevicePlatform;
   appStore: string;
   play: string;
+  /** The web funnel is on (resolved on the server); see LandingSignupLink. */
+  funnel?: boolean;
 }) {
   const [show, setShow] = useState(false);
 
@@ -71,6 +74,7 @@ export function StickyStoreBar({
           page={page}
           tagged={tagged}
           placement="sticky"
+          funnel={funnel}
           className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-brand px-4 text-headline font-semibold text-white shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           Start free

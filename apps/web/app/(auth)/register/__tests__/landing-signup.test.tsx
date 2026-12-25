@@ -33,6 +33,9 @@ vi.mock('@/hooks/useAuthEmailField', () => ({
 vi.mock('@/components/legal/TermsModal', () => ({ TermsModal: () => null }));
 vi.mock('@/components/legal/PrivacyModal', () => ({ PrivacyModal: () => null }));
 
+import { LandingSignupLink } from '@/components/ad-landing/LandingSignupLink';
+import { OPENAI_PIXEL_SRC } from '@/lib/ad-landing/openai-pixel';
+
 import RegisterPage from '../page';
 
 async function fillAndSubmit() {
@@ -104,5 +107,103 @@ describe('register after "Start free"', () => {
     await fillAndSubmit();
     await waitFor(() => expect(h.push).toHaveBeenCalledWith('/onboarding?returnUrl=%2Fjoin%2FABCD1234'));
     expect(h.report).toHaveBeenCalledWith('new_year', false);
+  });
+});
+
+/** The web funnel (docs/CONVERSION_SPRINT_SPEC.md §5.1, §5.4): ?flow=funnel. */
+describe('register with flow=funnel', () => {
+  it('sends the new account to /start/ready, asks the server for the funnel confirmation link, and still reports the landing sign-up', async () => {
+    h.query = 'lp=food_log&lpt=1&flow=funnel';
+    render(<RegisterPage />);
+    expect(screen.getByTestId('register-funnel-subtitle').textContent).toBe('Create your free account to save your 21-day Blueprint.');
+    expect(screen.queryByTestId('register-landing-steps')).toBeNull();
+    await fillAndSubmit();
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/start/ready'));
+    expect(h.push).toHaveBeenCalledTimes(1);
+    expect(h.register).toHaveBeenCalledWith(expect.objectContaining({ flow: 'funnel' }));
+    expect(h.report).toHaveBeenCalledWith('food_log', true);
+  });
+
+  it('works without a landing page, and then reports no landing sign-up', async () => {
+    h.query = 'flow=funnel';
+    render(<RegisterPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/start/ready'));
+    expect(h.report).not.toHaveBeenCalled();
+  });
+
+  it('an invite return URL still wins', async () => {
+    h.query = 'flow=funnel&returnUrl=%2Fjoin%2FABCD1234';
+    render(<RegisterPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/onboarding?returnUrl=%2Fjoin%2FABCD1234'));
+    expect(h.push).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['', 'flow=Funnel', 'flow=other'])('query "%s" is an ordinary sign-up: /onboarding, and no flow is sent', async (query) => {
+    h.query = query;
+    render(<RegisterPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/onboarding'));
+    expect(h.register.mock.calls[0]).toEqual([expect.not.objectContaining({ flow: expect.anything() as unknown })]);
+  });
+
+  it('a failed sign-up goes nowhere and reports nothing', async () => {
+    h.query = 'lp=food_log&flow=funnel';
+    h.register.mockRejectedValueOnce(new Error('Please check your email to confirm your account'));
+    render(<RegisterPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(h.register).toHaveBeenCalledTimes(1));
+    expect(h.push).not.toHaveBeenCalled();
+    expect(h.report).not.toHaveBeenCalled();
+  });
+
+  it('loads no pixel script on the sign-up form', async () => {
+    vi.stubEnv('NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID', 'px_test');
+    document.cookie = `fc_consent=${encodeURIComponent(JSON.stringify({ essential: true, analytics: true, marketing: true }))};path=/`;
+    h.query = 'lp=food_log&lpt=1&flow=funnel';
+    render(<RegisterPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/start/ready'));
+    expect(document.querySelectorAll(`script[src="${OPENAI_PIXEL_SRC}"]`)).toHaveLength(0);
+    expect((window as unknown as { oaiq?: unknown }).oaiq).toBeUndefined();
+    vi.unstubAllEnvs();
+    document.cookie = 'fc_consent=;max-age=0;path=/';
+  });
+});
+
+describe('"Start free" on the landing pages is a plain anchor', () => {
+  const link = (funnel?: boolean) => {
+    render(
+      <LandingSignupLink page="food_log" tagged placement="hero" {...(funnel === undefined ? {} : { funnel })}>
+        Start free
+      </LandingSignupLink>
+    );
+    return screen.getByTestId('lp-signup-hero');
+  };
+
+  it.each([
+    [undefined, '/register?lp=food_log&lpt=1'],
+    [false, '/register?lp=food_log&lpt=1'],
+    [true, '/start?lp=food_log&lpt=1'],
+  ])('funnel=%s leads to %s', (funnel, href) => {
+    expect(link(funnel).getAttribute('href')).toBe(href);
+  });
+
+  it('is a full page load: the click is not taken over, so the pixel stays behind', () => {
+    const anchor = link(true);
+    expect(anchor.tagName).toBe('A');
+    let prevented = true;
+    window.addEventListener(
+      'click',
+      (e) => {
+        prevented = e.defaultPrevented;
+        e.preventDefault(); // jsdom cannot navigate
+      },
+      { once: true }
+    );
+    anchor.click();
+    expect(prevented).toBe(false);
+    expect(h.push).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,10 @@
+--BOUNDARY
+Content-Disposition: form-data; name="image"; filename="meal_0.0_0.jpg"
+Content-Type: image/jpeg
+
+JPEG
+--BOUNDARY
+Content-Disposition: form-data; name="analysis_context"
+
+onboarding_first_meal
+--BOUNDARY--

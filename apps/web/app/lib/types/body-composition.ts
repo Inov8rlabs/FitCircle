@@ -105,6 +105,22 @@ export interface EntitlementSubscription {
   trialEndsAt?: string | null;
 }
 
+/** `clientConfig.conversion` (docs/CONVERSION_SPRINT_SPEC.md §3.3). Every value comes from remote config. */
+export interface EntitlementsConversionConfig {
+  /** §8.1: 'all' = the free scan meter on every surface that starts a scan. */
+  scanMeterSurfaces: 'legacy' | 'all';
+  /** §8.2: trigger-specific paywall heroes. */
+  triggerHeroes: boolean;
+  /** §6.1: the first-meal result inside onboarding, and the longest wait for the analysis. */
+  firstMealResult: { enabled: boolean; waitSeconds: number };
+  /** §4: the comeback offer endpoints are worth calling for this person. */
+  trialComeback: boolean;
+  /** §6.2: the paywall may show "Tell Fitzy what changed" (the signed-in web reads it). */
+  fitzyTile: boolean;
+  /** §5: the web quiz funnel is live. */
+  webFunnel: boolean;
+}
+
 export interface EntitlementsResponse {
   tier: SubscriptionTier;
   features: Record<string, FeatureEntitlement>;
@@ -146,9 +162,19 @@ export interface EntitlementsResponse {
     starterSquad?: boolean;
     quickSave?: boolean;
     webWorkouts?: boolean;
+    /**
+     * Conversion sprint switches (docs/CONVERSION_SPRINT_SPEC.md §3.3). Present only for callers that
+     * declared `conversion@1`. Absent = every feature of that spec is off on the client (no fallback).
+     */
+    conversion?: EntitlementsConversionConfig;
   };
-  /** Rewarded Pro pass (docs/REWARDED_PRO_SPEC.md §3.5): the countdown chip. Always present; {active:false} otherwise. */
-  proPass?: { active: boolean; expiresAt?: string };
+  /**
+   * Rewarded Pro pass (docs/REWARDED_PRO_SPEC.md §3.5): the countdown chip. Always present; {active:false} otherwise.
+   * `keepPro` (CONVERSION_SPRINT_SPEC §3.3, §8.3): only for `conversion@1` callers holding an active pass while
+   * `pass_keep_pro_hours` is above 0. The Keep Pro banner shows from `showFrom`; `serverTime` lets the client
+   * correct its own clock.
+   */
+  proPass?: { active: boolean; expiresAt?: string; keepPro?: { showFrom: string; serverTime: string } };
   /**
    * Workouts 1.2.0 Pro gate (docs/WORKOUTS_SPEC.md §10.4). snake_case like every Workouts payload
    * (names fixed by WORKOUTS_PRO_GATE_CONTRACT §2). Omitted only when the lookup failed.

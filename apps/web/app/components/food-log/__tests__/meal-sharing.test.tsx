@@ -29,10 +29,11 @@ vi.mock('@/lib/api/nutrition-client', async (orig) => {
 });
 vi.mock('@/lib/analytics', async () => {
   const { AnalyticsEvents } = await import('@/lib/analytics/events.generated');
-  return { AnalyticsEvents, analytics: { track } };
+  // The scan meter's entitlements store reports the plan when it loads.
+  return { AnalyticsEvents, analytics: { track, setUserProperties: vi.fn() }, proPlanOf: () => null, isUpgradeRequired: () => false };
 });
 vi.mock('@/lib/analytics/meal', () => ({ trackedPhotoParse: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), back: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), back: vi.fn() }), usePathname: () => '/food-log' }));
 vi.mock('next/image', () => ({ default: (p: any) => <img alt={p.alt} src={typeof p.src === 'string' ? p.src : ''} /> }));
 vi.mock('@/lib/supabase', () => ({ supabase: { auth: supabaseAuth } }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -233,9 +234,10 @@ describe('FoodLogEntryForm — manual meal', () => {
       expect(chipText('meal-sharing-control')).toBe('Private');
       fireEvent.click(screen.getByRole('switch', { name: 'Share with my circles' }));
       fireEvent.click(screen.getByRole('button', { name: /Save Entry/ }));
-      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-      expect(url).toBe('/api/mobile/food-log');
+      // The form also reads the scan allowance; the save is the one call to the food-log route.
+      const saves = () => (fetchMock.mock.calls as unknown as Array<[string, RequestInit]>).filter(([url]) => url === '/api/mobile/food-log');
+      await waitFor(() => expect(saves()).toHaveLength(1));
+      const [, init] = saves()[0];
       expect(JSON.parse(String(init.body))).toMatchObject({ entry_type: 'food', share_with_circles: true, is_private: false });
     } finally {
       vi.unstubAllGlobals();

@@ -3,10 +3,9 @@
 import { Camera, Check, ChevronDown, Loader2, Minus, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { AnalyticsEvents, analytics, type MealMethod } from '@/lib/analytics';
+import { applyFoodScanAllowance } from '@/hooks/useEntitlements';
+import { AnalyticsEvents, analytics, type AILimitReachedFeature, type MealMethod } from '@/lib/analytics';
 import { trackedPhotoParse } from '@/lib/analytics/meal';
-import { announceStreakAutoClaim } from '@/lib/streaks/auto-claim-events';
-
 import {
   LOW_CONFIDENCE_THRESHOLD,
   PHOTO_PARSE_MAX_IMAGES,
@@ -16,6 +15,8 @@ import {
   type UnitOption,
 } from '@/lib/api/nutrition-client';
 import { useNewMealShareChoice } from '@/lib/food-sharing';
+import { announceStreakAutoClaim } from '@/lib/streaks/auto-claim-events';
+import type { FoodScanAllowance } from '@/lib/usage/allowance';
 import { cn } from '@/lib/utils';
 import { compressImagesForUpload } from '@/lib/utils/image-compression';
 import {
@@ -29,6 +30,8 @@ import {
 import { MealSharingControl } from '../food-log/meal-sharing-control';
 
 import { AiEstimateNote } from './AiTextEstimate';
+import { FoodScanLimitPrompt, applyRefusalAllowance, foodScanRefusalOf } from './food-scan-limit';
+import { LastFreeScanPrompt, lastFreeScanMomentOf } from './last-free-scan';
 
 type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'other';
 const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack', 'other'];
@@ -67,6 +70,19 @@ interface NutritionConfirmProps {
     /** The entry's current sharing state (`isEntryShared(entry)`); seeds the control. */
     shared?: boolean;
   };
+  /**
+   * The person has no free scan left (the caller's `useFoodScanGate().blocked`). The AI actions of
+   * this screen ("Add another photo", "Reanalyze nutrition") then send nothing and show the limit
+   * prompt. Left out by callers that do not know: the server refuses and the same prompt shows.
+   */
+  scanBlocked?: boolean;
+}
+
+/** The scan limit on this screen. `serverMessage` is the server's refusal, or null when the action was stopped here. */
+interface ScanLimit {
+  feature: AILimitReachedFeature;
+  surface: string;
+  serverMessage: string | null;
 }
 
 function emptyItem(): NutritionDraftItem {
@@ -202,6 +218,7 @@ export function NutritionConfirm({
   onReanalyze,
   initialImages,
   editEntry,
+  scanBlocked = false,
 }: NutritionConfirmProps) {
   const lowConfidence = !draft || draft.overallConfidence < LOW_CONFIDENCE_THRESHOLD;
 
@@ -221,6 +238,18 @@ export function NutritionConfirm({
   const [healthScore, setHealthScore] = useState<number | null>(draft?.healthScore ?? null);
   const [addingPhoto, setAddingPhoto] = useState(false);
   const addPhotoRef = useRef<HTMLInputElement>(null);
+  // Free scans (docs/CONVERSION_SPRINT_SPEC.md §8.1, §8.2, §8.4). `scanAllowance` is the allowance of
+  // the newest parse response behind this result: it decides the "last free scan" card under the
+  // macros. This screen reads no entitlements itself; the two prompt components do, when shown.
+  const [scanAllowance, setScanAllowance] = useState<FoodScanAllowance | null>(() => draft?.allowance ?? null);
+  const [scanLimit, setScanLimit] = useState<ScanLimit | null>(null);
+
+  /** Puts a parse response's count into the shared store (the meters) and behind the last-scan card. */
+  const noteScanAllowance = (allowance: FoodScanAllowance | undefined) => {
+    if (!allowance) return;
+    applyFoodScanAllowance(allowance);
+    setScanAllowance(allowance);
+  };
   // "Share with my circles": a new meal starts from the user's default (private
   // when unknown); an edit starts from the entry's stored state.
   const [newMealShared, setNewMealShared] = useNewMealShareChoice(!editEntry);
@@ -250,16 +279,23 @@ export function NutritionConfirm({
     if (picked.length === 0) return;
     // The parse endpoint takes at most PHOTO_PARSE_MAX_IMAGES per request; analyze the
     // first batch and tell the user about anything dropped rather than failing the lot.
+    if (scanBlocked) {
+      // No free scan is left: nothing is uploaded.
+      setScanLimit({ feature: 'photo_log', surface: 'meal_review_add_photo', serverMessage: null });
+      return;
+    }
     const files = await compressImagesForUpload(picked.slice(0, PHOTO_PARSE_MAX_IMAGES));
     const dropped = picked.length - files.length;
     setAddingPhoto(true);
     setError(null);
+    setScanLimit(null);
     try {
       // One request, one vision call — the server analyzes all photos together.
       const merged = await trackedPhotoParse(() => nutritionClient.photoParse(files), {
         imageCount: files.length,
         source: 'meal_review_add_photo',
       });
+      noteScanAllowance(merged.allowance);
       const newItems = merged.items.filter((i) => i.name.trim());
       if (dropped > 0) {
         setError(`Only ${PHOTO_PARSE_MAX_IMAGES} photos can be analyzed at once — ${dropped} ${dropped === 1 ? 'photo was' : 'photos were'} skipped.`);
@@ -280,7 +316,14 @@ export function NutritionConfirm({
         return w > 0 ? Math.round(((prev * existingCal + merged.healthScore * addedCal) / w) * 10) / 10 : prev;
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not analyze that photo.');
+      const refusal = foodScanRefusalOf(err);
+      if (refusal) {
+        // The free limit (the event is tracked by trackedPhotoParse).
+        applyRefusalAllowance(refusal);
+        setScanLimit({ feature: 'photo_log', surface: 'meal_review_add_photo', serverMessage: refusal.message });
+      } else {
+        setError(err instanceof Error ? err.message : 'Could not analyze that photo.');
+      }
     } finally {
       setAddingPhoto(false);
     }
@@ -303,8 +346,15 @@ export function NutritionConfirm({
       setError('Add a name first, then reanalyze.');
       return;
     }
+    if (scanBlocked) {
+      // No free scan is left: nothing is sent.
+      setError(null);
+      setScanLimit({ feature: 'voice_log', surface: 'meal_review_reanalyze', serverMessage: null });
+      return;
+    }
     setReanalyzingIdx(idx);
     setError(null);
+    setScanLimit(null);
     try {
       const grams = it.grams && it.grams > 0 ? it.grams : (it.quantity || 0) * (it.gramsPerUnit || 0);
       const est = await nutritionClient.estimateItem({
@@ -313,6 +363,7 @@ export function NutritionConfirm({
         quantity: it.quantity > 0 ? it.quantity : undefined,
         servingUnit: it.servingUnit || undefined,
       });
+      noteScanAllowance(est.allowance);
       // Keep the user's corrected name; adopt the fresh nutrition + grounding.
       setItems((prev) =>
         prev.map((cur, i) =>
@@ -338,7 +389,14 @@ export function NutritionConfirm({
         )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Reanalyze failed');
+      const refusal = foodScanRefusalOf(err);
+      if (refusal) {
+        analytics.track(AnalyticsEvents.aiLimitReached({ feature: 'voice_log', source: 'meal_review_reanalyze' }));
+        applyRefusalAllowance(refusal);
+        setScanLimit({ feature: 'voice_log', surface: 'meal_review_reanalyze', serverMessage: refusal.message });
+      } else {
+        setError(err instanceof Error ? err.message : 'Reanalyze failed');
+      }
     } finally {
       setReanalyzingIdx(null);
     }
@@ -520,6 +578,9 @@ export function NutritionConfirm({
         )}
       </div>
 
+      {/* Last free scan (spec §8.2): mounted only for an allowance that is such a moment. */}
+      {lastFreeScanMomentOf(scanAllowance) !== null && <LastFreeScanPrompt allowance={scanAllowance} className="mt-3" />}
+
       {/* Servings */}
       <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-700/50 bg-slate-800/40 p-3">
         <div>
@@ -663,7 +724,15 @@ export function NutritionConfirm({
       <input ref={addPhotoRef} type="file" accept="image/*" multiple className="hidden" onChange={onAddPhotos} />
       <button
         type="button"
-        onClick={() => addPhotoRef.current?.click()}
+        onClick={() => {
+          if (scanBlocked) {
+            // No free scan is left: the picker does not open, there is nothing to upload to.
+            setError(null);
+            setScanLimit({ feature: 'photo_log', surface: 'meal_review_add_photo', serverMessage: null });
+            return;
+          }
+          addPhotoRef.current?.click();
+        }}
         disabled={addingPhoto}
         className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-4 py-2.5 text-sm font-medium text-indigo-200 hover:bg-indigo-500/20 disabled:opacity-50"
       >
@@ -703,6 +772,15 @@ export function NutritionConfirm({
         testId="confirm-sharing"
       />
 
+      {/* A stop made here lasts only while no scan is left; a refusal by the server stays until the next try. */}
+      {scanLimit !== null && (scanLimit.serverMessage !== null || scanBlocked) && (
+        <FoodScanLimitPrompt
+          feature={scanLimit.feature}
+          surface={scanLimit.surface}
+          serverMessage={scanLimit.serverMessage}
+          className="mt-3"
+        />
+      )}
       {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
 
       <div className="mt-4 flex gap-2">

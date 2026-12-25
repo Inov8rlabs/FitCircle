@@ -3,17 +3,21 @@ import { z } from 'zod';
 
 import { foodAiUpgradeDetails, foodAiUpgradeMessage } from '@/lib/fitzy/paywall';
 import { checkIntegrity } from '@/lib/integrity/enforcement';
+import { includeDraftsFor } from '@/lib/meal-drafts/config';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
+import { isFirstMealContext } from '@/lib/onboarding/first-meal-note';
 import { enforceAbuseLimits } from '@/lib/security/abuse-limits';
 import { AI_CONSENT_MESSAGE, AiConsentRequiredError, ConsentService, aiConsentErrorDetails } from '@/lib/services/consent-service';
+import { MealDraftService } from '@/lib/services/meal-draft-service';
 import { NutritionIntelligenceService } from '@/lib/services/nutrition-intelligence-service';
 import { NutritionTrainingService } from '@/lib/services/nutrition-training-service';
 import { UpgradeRequiredError } from '@/lib/services/usage-service';
+import { ANALYSIS_CONTEXT_ONBOARDING_FIRST_MEAL } from '@/lib/types/nutrition';
+import { readAnalysisJobId } from '@/lib/validation/analysis-job-id';
 import { safeParseLenient } from '@/lib/validation/lenient-parse';
 import { PARSE_FALLBACK_KEYS, readParseFallbackOptionsFromJson } from '@/lib/validation/nutrition-parse-options';
-import { readAnalysisJobId } from '@/lib/validation/analysis-job-id';
-import { includeDraftsFor } from '@/lib/meal-drafts/config';
-import { MealDraftService } from '@/lib/services/meal-draft-service';
+
+import { parseConversionFields, withConversionFields } from '../photo-parse/conversion-fields';
 
 // LLM parse can exceed the platform default function timeout; give it room.
 export const maxDuration = 60;
@@ -37,6 +41,13 @@ export const maxDuration = 60;
  * sample; any other value reads as "voice". The draft carries `assumptions` (0–3 short strings)
  * naming what the model assumed because the text did not say (quantity, size, preparation).
  *
+ * Optional `analysisContext`: "onboarding_first_meal" (onboarding step 6, apps 1.2.2+); any other
+ * value reads as absent. Callers that declare `conversion@1` (docs/CONVERSION_SPRINT_SPEC.md §6.1),
+ * while `conversion_sprint_enabled` is on, get two additive fields in a successful `data`:
+ * `allowance` (entitlements.allowances.foodScans after this analysis was counted) and, with that
+ * context and `first_meal_result` on, `mealNote` ({ text }). Every other caller gets exactly the
+ * response described above, and the analysis is counted the same either way.
+ *
  * Thin route: all nutrition logic lives in NutritionIntelligenceService (§7.2.1).
  */
 
@@ -46,6 +57,11 @@ const bodySchema = z.object({
   source: z.preprocess(
     (v) => (typeof v === 'string' && v.trim().toLowerCase() === 'text' ? 'text' : 'voice'),
     z.enum(['voice', 'text']),
+  ),
+  // Lenient like `source`: the one known value, else absent. No client can be rejected over it.
+  analysisContext: z.preprocess(
+    (v) => (isFirstMealContext(v) ? ANALYSIS_CONTEXT_ONBOARDING_FIRST_MEAL : undefined),
+    z.literal(ANALYSIS_CONTEXT_ONBOARDING_FIRST_MEAL).optional(),
   ),
 });
 
@@ -133,9 +149,15 @@ export async function POST(request: NextRequest) {
         }),
       );
 
+      // conversion@1 only (never throws; `{}` for every other caller, who gets today's `data`).
+      const conversionFields = await parseConversionFields(request, user.id, {
+        analysisContext: parsed.data.analysisContext,
+        totals: draft.totals,
+      });
+
       return NextResponse.json({
         success: true,
-        data: analysisId ? { ...draft, analysisId } : draft,
+        data: withConversionFields(analysisId ? { ...draft, analysisId } : draft, conversionFields),
         meta: { requestTime: Date.now() - startTime },
         error: null,
       });

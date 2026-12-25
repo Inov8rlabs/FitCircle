@@ -13,6 +13,7 @@ import { DEFAULT_TRIAL_DAYS, trialDayAdjective } from '../config/trial';
 import type { IconKey } from '../design/icons';
 import { SLOT_DEFS, slotForMinutes, type MealSlot } from '../journey/meal-slots';
 
+import { trialComeback, trialRecap } from './conversion-promos';
 import type { CreativeOption, PromoDefinition, PromoMatchInput } from './engine';
 import type { PromoAction, PromoTheme } from './types';
 
@@ -167,8 +168,9 @@ export function proValueCreatives(live: Set<string> | null): CreativeOption[] {
       eyebrow: 'FitCircle Pro',
       title: "See exactly what's in every bite",
       // No number: the free allowance is lifetime + remote config (TRIAL_FIRST_SPEC §5–§6), so a
-      // static count could be wrong for this viewer.
-      body: 'Pro makes AI meal analysis unlimited, so every photo and description gets its calories and macros.',
+      // static count could be wrong for this viewer. Never "unlimited" about scans: Pro scans are
+      // metered by a fair-use ceiling (CONVERSION_SPRINT_SPEC §8.6).
+      body: 'With Pro, every photo and description gets its calories and macros.',
       primary: { label: 'See Pro', action: paywallAction },
       dismissible: true,
     },
@@ -392,7 +394,11 @@ export const syncedWhileAway: PromoDefinition = {
   },
 };
 
-/** In evaluation order (ranking is by score, not this order). */
-export const SYSTEM_PROMOS: readonly PromoDefinition[] = [firstMeal, logMealNow, fitzyRecommendations, proValue, meetFitzy, syncedWhileAway];
+/**
+ * In evaluation order (ranking is by score, not this order). New promos are appended:
+ * api/admin/home-feed/__tests__/promo-styles-routes.test.ts pins the ordered key list.
+ * `trial_comeback` and `trial_recap` are defined in conversion-promos.ts (CONVERSION_SPRINT_SPEC §4.7, §7.1).
+ */
+export const SYSTEM_PROMOS: readonly PromoDefinition[] = [firstMeal, logMealNow, fitzyRecommendations, proValue, meetFitzy, syncedWhileAway, trialComeback, trialRecap];
 
 export const SYSTEM_PROMO_KEYS = SYSTEM_PROMOS.map((p) => p.key);

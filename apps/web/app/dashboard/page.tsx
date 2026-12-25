@@ -11,12 +11,13 @@
  * has nothing to show. Logging happens in sheets, not inline forms.
  */
 import { AnimatePresence } from 'framer-motion';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { CheckInHistoryList } from '@/components/activity';
 import { AppBanner } from '@/components/app-links/AppBanner';
 import { AutoSyncSubmissionCard } from '@/components/AutoSyncSubmissionCard';
+import { KeepProBanner } from '@/components/billing/KeepProBanner';
 import { BodyCompDashboardCard } from '@/components/body-composition/dashboard-card';
 import { DashboardCampaignCard } from '@/components/campaigns/DashboardCampaignCard';
 import { FitzyFocusCard, PastDateRow, ProUpsellCard, ReferralHomeCard } from '@/components/home/ExtraCards';
@@ -49,6 +50,17 @@ import { supabase } from '@/lib/supabase';
 import type { WorkoutTodayCardProps, WorkoutsTeaserCardProps } from '@/lib/workouts/types';
 import { useAuthStore } from '@/stores/auth-store';
 
+/**
+ * The comeback offer banner (docs/CONVERSION_SPRINT_SPEC.md §4.8) and the offers client behind it
+ * are loaded only for a person the server marked for the offer (`clientConfig.conversion.trialComeback`).
+ */
+const ComebackOfferBanner = lazy(() =>
+  import('@/components/billing/ComebackOfferBanner')
+    .then((m) => ({ default: m.ComebackOfferBanner }))
+    // A chunk that fails to load shows no banner; it must never take the dashboard down.
+    .catch(() => ({ default: (): null => null }))
+);
+
 /** Server layout if it arrives in time, else the built-in default (never reorders after first paint). */
 function useHomeLayout(): HomeFeedLayout {
   const [layout, setLayout] = useState<HomeFeedLayout>(() => defaultLayout(false));
@@ -74,7 +86,7 @@ export default function DashboardPage() {
   const { unitSystem, setUnitSystem, isLoading: unitLoading } = useUnitPreference();
   const vitals = useVitals();
   const tracking = useTracking();
-  const { entitlements, isPro, isLoading: entLoading } = useEntitlements();
+  const { entitlements, isPro, isLoading: entLoading, conversion } = useEntitlements();
   const webWorkoutsEnabled = entitlements?.clientConfig?.webWorkouts !== false;
   const layout = useHomeLayout();
 
@@ -240,6 +252,16 @@ export default function DashboardPage() {
           title={name ? `Welcome back, ${name}!` : 'Welcome back!'}
           subtitle="Track your progress and stay consistent"
         />
+        {/* Inline banners above the feed (CONVERSION_SPRINT_SPEC §8.3, §4.8). Each shows only when the
+            server says so, and the row collapses when neither does. */}
+        <div className="mb-4 flex flex-col gap-4 empty:hidden" data-testid="dashboard-banners">
+          <KeepProBanner />
+          {conversion?.trialComeback === true && (
+            <Suspense fallback={null}>
+              <ComebackOfferBanner />
+            </Suspense>
+          )}
+        </div>
         <div
           className="flex flex-col gap-4 lg:block lg:columns-2 lg:gap-5 [&>*]:lg:mb-5 [&>*]:lg:break-inside-avoid [&>div:empty]:hidden"
           data-testid="home-feed"

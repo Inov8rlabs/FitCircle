@@ -3,7 +3,10 @@
  * (free-tier limits) from Admin Tools rules / defaults, plus the admin CRUD + audit.
  *
  * Reads: rules + defaults are cached per instance (swrCache: fresh 30 s, served stale up to
- * 10 min while refreshing). Fail-safe: a failed load serves the last good snapshot, else the
+ * 10 min while refreshing). An admin write clears only the instance that handled it, so a change
+ * usually takes effect within about 30 seconds, but an instance whose copy is up to 10 minutes old
+ * answers its next request from that copy before the reload lands. `ensureFresh()` is the exception,
+ * for decisions that take money. Fail-safe: a failed load serves the last good snapshot, else the
  * code defaults — a config outage can never take down the quota checks. A missing table
  * (migration 129 not applied yet) is an empty snapshot, i.e. the code defaults.
  *
@@ -45,6 +48,7 @@ import {
   type DefaultRow,
   type Resolution,
   type RuleRow,
+  type ValueFilter,
 } from './resolve';
 
 /** List keys Admin Tools must not edit (security allow-lists); changed only by a reviewed SQL update. */
@@ -219,15 +223,25 @@ class FactLoader {
   }
 }
 
-async function resolveIn(snap: ConfigSnapshot, key: RemoteConfigKey, loader: FactLoader): Promise<Resolution> {
+async function resolveIn(snap: ConfigSnapshot, key: RemoteConfigKey, loader: FactLoader, accept?: ValueFilter): Promise<Resolution> {
   for (const rule of candidateRules(snap, key)) {
     const facts = await loader.for(rule.parsedAudience);
     if (audienceMismatch(rule.parsedAudience, facts, rule.id)) continue;
     const v = validValue(key, rule.value);
     if (v === null) continue;
+    if (accept && !accept(v)) continue; // not usable for this caller → next source (resolve.ts ValueFilter)
     return { value: v, source: 'rule', ruleId: rule.id, ruleName: rule.name };
   }
-  return fallbackResolution(snap, key);
+  return fallbackResolution(snap, key, accept);
+}
+
+/** Per-call resolution options. */
+export interface ResolveOptions {
+  /**
+   * Skip rules and admin defaults whose value this rejects, as if they were not there
+   * (the code default is never filtered). Omitted = today's resolution.
+   */
+  accept?: ValueFilter;
 }
 
 export interface AdminActor {
@@ -272,11 +286,27 @@ const ESTIMATE_IGNORED: Array<keyof RcAudience> = ['appVersionGte', 'appVersionL
 export class RemoteConfigService {
   // ------------------------------------------------------------------ resolution
 
+  /**
+   * For a decision that must honour a kill switch promptly (it takes money): make sure this
+   * instance's rules and defaults are inside the 30 s fresh window, reloading them now when they are
+   * older, instead of answering from a copy that may be up to 10 minutes stale. Resolves false when
+   * that reload fails; the caller must then fail closed. Reads made right after it use the fresh copy.
+   */
+  static async ensureFresh(): Promise<boolean> {
+    try {
+      await remoteConfigCache.getFresh();
+      return true;
+    } catch (err: any) {
+      console.warn('[remote-config] fresh reload failed', err?.message ?? err);
+      return false;
+    }
+  }
+
   /** Resolved value + where it came from. Never throws. */
-  static async resolveConfig(key: RemoteConfigKey, ctx: RemoteConfigContext): Promise<Resolution> {
+  static async resolveConfig(key: RemoteConfigKey, ctx: RemoteConfigContext, opts: ResolveOptions = {}): Promise<Resolution> {
     try {
       const snap = await snapshot();
-      return await resolveIn(snap, key, new FactLoader(ctx));
+      return await resolveIn(snap, key, new FactLoader(ctx), opts.accept);
     } catch (err: any) {
       console.warn(`[remote-config] resolve ${key} failed; code default`, err?.message ?? err);
       return { value: codeDefault(key), source: 'code' };
@@ -290,8 +320,8 @@ export class RemoteConfigService {
   }
 
   /** An enum key's resolved value (always one of the registry options). */
-  static async enumValue(key: EnumConfigKey, ctx: RemoteConfigContext): Promise<string> {
-    const v = (await this.resolveConfig(key, ctx)).value;
+  static async enumValue(key: EnumConfigKey, ctx: RemoteConfigContext, opts: ResolveOptions = {}): Promise<string> {
+    const v = (await this.resolveConfig(key, ctx, opts)).value;
     return typeof v === 'string' ? v : (codeDefault(key) as string);
   }
 

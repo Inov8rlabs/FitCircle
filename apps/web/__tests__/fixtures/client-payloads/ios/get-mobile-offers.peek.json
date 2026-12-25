@@ -1,0 +1,8 @@
+{
+  "body" : null,
+  "expect" : {
+
+  },
+  "method" : "GET",
+  "path" : "/api/mobile/offers?peek=1"
+}

@@ -18,6 +18,19 @@ export const SUBS = [
 ];
 export const PKG = 'com.inov8rlabs.apps.fitcircle';
 
+/**
+ * The exit-save annual plan, in every shape a store can give it (trial sync exclusion tests,
+ * docs/TRIAL_SYNC.md §3.4). The ids are fixtures: production code never names them.
+ */
+export const EXIT_SAVE = {
+  /** App Store subscription. */
+  appStore: { id: '6811899001', productId: 'com.inov8rlabs.fitcircle.pro.annual_2999_save', name: 'Pro Annual (exit-save)' },
+  /** Google Play: another base plan on the existing annual subscription. */
+  playBasePlan: { productId: 'com.inov8rlabs.fitcircle.pro.annual', basePlanId: 'annual-save' },
+  /** Google Play: a separate subscription with its own `annual` base plan. */
+  playSubscription: { productId: 'com.inov8rlabs.fitcircle.pro.annual_2999_save', basePlanId: 'annual' },
+} as const;
+
 const json = (status: number, body: unknown) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 export interface Call {
@@ -46,6 +59,8 @@ export class FakeAsc {
   offers: FakeAscOffer[] = [];
   calls: Call[] = [];
   fail: FailRule[] = [];
+  /** The app's subscriptions: the two shipped ones unless a test adds more. */
+  subs: Array<{ id: string; productId: string; name: string }> = [...SUBS];
   private seq = 0;
 
   constructor(duration = 'THREE_DAYS') {
@@ -54,6 +69,12 @@ export class FakeAsc {
 
   add(subscriptionId: string, territory: string, duration: string, extra: Partial<FakeAscOffer> = {}) {
     this.offers.push({ id: `asc-${++this.seq}`, subscriptionId, territory, duration, offerMode: 'FREE_TRIAL', numberOfPeriods: 1, startDate: '2026-10-28', endDate: null, targetSubscriptionPlanType: 'UPFRONT', ...extra });
+  }
+
+  /** Another subscription in the group; with `duration`, a current free trial of that length in every territory. */
+  addSubscription(sub: { id: string; productId: string; name: string }, duration?: string) {
+    this.subs.push({ ...sub });
+    if (duration) for (const t of TERRITORIES) this.add(sub.id, t, duration);
   }
 
   writes() {
@@ -74,7 +95,7 @@ export class FakeAsc {
     if (method === 'GET' && path.startsWith('/v1/apps/')) {
       return json(200, {
         data: [{ type: 'subscriptionGroups', id: 'g1', attributes: { referenceName: 'FitCircle Pro' } }],
-        included: SUBS.map((s) => ({ type: 'subscriptions', id: s.id, attributes: { name: s.name, productId: s.productId, state: 'APPROVED', subscriptionPeriod: 'ONE_MONTH' } })),
+        included: this.subs.map((s) => ({ type: 'subscriptions', id: s.id, attributes: { name: s.name, productId: s.productId, state: 'APPROVED', subscriptionPeriod: 'ONE_MONTH' } })),
       });
     }
     let m = /^\/v1\/subscriptions\/([^/]+)\/introductoryOffers/.exec(path);
@@ -146,11 +167,22 @@ export class FakePlay {
   offers: FakePlayOffer[] = [];
   calls: Call[] = [];
   fail: FailRule[] = [];
+  /** The app's base plans: one per shipped subscription unless a test adds more. */
+  basePlans: Array<{ productId: string; basePlanId: string }> = SUBS.map((s) => ({ productId: s.productId, basePlanId: s.productId.endsWith('annual') ? 'annual' : 'monthly' }));
   /** Play echoes a 7-day phase back as P1W. */
   echoWeeks = true;
 
   constructor(days = 3) {
     this.offers.push(playTrialOffer(SUBS[1].productId, 'annual', days), playTrialOffer(SUBS[0].productId, 'monthly', days));
+  }
+
+  /**
+   * Another base plan, on an existing subscription or a new one. With `trialDays`, a free-trial offer of
+   * that length in `state` (id `<basePlanId>-trial<N>d`).
+   */
+  addBasePlan(bp: { productId: string; basePlanId: string }, trialDays?: number, state = 'ACTIVE') {
+    this.basePlans.push({ productId: bp.productId, basePlanId: bp.basePlanId });
+    if (trialDays) this.offers.push(playTrialOffer(bp.productId, bp.basePlanId, trialDays, state));
   }
 
   writes() {
@@ -177,10 +209,11 @@ export class FakePlay {
     const u = new URL(url);
     const path = decodeURIComponent(u.pathname.replace('/androidpublisher/v3', ''));
     if (method === 'GET' && path === `/applications/${PKG}/subscriptions`) {
+      const productIds = [...new Set(this.basePlans.map((b) => b.productId))];
       return json(200, {
-        subscriptions: SUBS.map((s) => ({
-          productId: s.productId,
-          basePlans: [{ basePlanId: s.productId.endsWith('annual') ? 'annual' : 'monthly', state: 'ACTIVE', autoRenewingBasePlanType: { billingPeriodDuration: 'P1M' } }],
+        subscriptions: productIds.map((productId) => ({
+          productId,
+          basePlans: this.basePlans.filter((b) => b.productId === productId).map((b) => ({ basePlanId: b.basePlanId, state: 'ACTIVE', autoRenewingBasePlanType: { billingPeriodDuration: 'P1M' } })),
         })),
       });
     }

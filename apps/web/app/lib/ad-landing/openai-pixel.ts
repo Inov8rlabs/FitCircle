@@ -1,8 +1,9 @@
 /**
  * OpenAI ChatGPT ads Measurement Pixel (https://developers.openai.com/ads/measurement-pixel).
  *
- * Loaded only on the ad landing pages (and on /welcome/app right after a sign-up that started on
- * one: registration_completed), only when NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID is set, and only
+ * Loaded only on the ad landing pages, on the first field-free page after a sign-up that started on
+ * one (/welcome/app, or /start/ready in the web funnel: registration_completed) and, when a trial
+ * event is configured, on /start/done; only when NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID is set, and only
  * after the visitor allowed marketing cookies (fc_consent.marketing). Before that no OpenAI script
  * is requested at all. Withdrawing consent calls `oaiq("consent", false)`, which stops events and
  * deletes the pixel's own cookies (__oppref, __obref).
@@ -12,8 +13,12 @@
  *   - lead_created  (standard, `customer_action`) on the App Store button tap. The pixel can't
  *     send app_installed (Conversions API only), and only standard events can be a Conversions
  *     campaign's optimization goal, so the store tap is reported as the closest standard event.
- *   - registration_completed (standard, `customer_action`) once, on /welcome/app, after a web
- *     sign-up that started on a landing page's "Start free" button (lib/ad-landing/signup-handoff.ts).
+ *   - registration_completed (standard, `customer_action`) once, on /welcome/app or (web funnel)
+ *     /start/ready, after a web sign-up that started on a landing page's "Start free" button
+ *     (lib/ad-landing/signup-handoff.ts).
+ *   - the event named in NEXT_PUBLIC_OPENAI_TRIAL_EVENT (`customer_action`) once per checkout
+ *     session, on /start/done, when a web checkout started a trial or a plan. Unset (the default):
+ *     nothing is reported and the pixel script is not loaded on that page at all.
  * The pixel never runs on a page with personal-data form fields: it can be set to hash and attach
  * what it finds there ("automatic advanced matching"), which our privacy policy does not cover.
  *
@@ -99,7 +104,8 @@ export function measureStoreTap(
 
 /**
  * A web account was created after an ad landing page (registration_completed, standard,
- * `customer_action`). Sent only from /welcome/app (see lib/ad-landing/signup-handoff.ts for why).
+ * `customer_action`). Sent only from a page without form fields: /welcome/app, or /start/ready in
+ * the web funnel (see lib/ad-landing/signup-handoff.ts for why).
  */
 export function measureRegistration(
   eventId: string,
@@ -108,6 +114,34 @@ export function measureRegistration(
   const fn = oaiq(w);
   if (!fn) return false;
   fn('measure', REGISTRATION_EVENT, { type: 'customer_action' }, { event_id: eventId });
+  return true;
+}
+
+/** An event name as the pixel takes it: lower-case letters, digits and underscores. */
+const EVENT_NAME_RE = /^[a-z][a-z0-9_]{1,63}$/;
+
+/**
+ * The event reported when a web checkout started a trial or a plan, or null. Unset (the default)
+ * or malformed = the conversion is off: nothing is reported and /start/done loads no pixel script.
+ * Only the name is configured; which event it is stays the owner's choice (spec decision D7).
+ */
+export function openAiTrialEvent(envValue: string | null | undefined = process.env.NEXT_PUBLIC_OPENAI_TRIAL_EVENT): string | null {
+  const v = envValue?.trim();
+  return v && EVENT_NAME_RE.test(v) ? v : null;
+}
+
+/**
+ * A web checkout started a trial or a plan (`customer_action`). The call carries the event name
+ * and an event id for dedupe, and nothing else: no amount, no plan, no email, no Stripe id.
+ */
+export function measureCheckoutConversion(
+  eventName: string,
+  eventId: string,
+  w: PixelWindow = typeof window !== 'undefined' ? (window as PixelWindow) : {}
+): boolean {
+  const fn = oaiq(w);
+  if (!fn || !EVENT_NAME_RE.test(eventName)) return false;
+  fn('measure', eventName, { type: 'customer_action' }, { event_id: eventId });
   return true;
 }
 

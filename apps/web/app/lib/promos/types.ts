@@ -178,6 +178,63 @@ export interface JourneyContext {
    * null/undefined = none or not read.
    */
   healthSyncAway?: { title: string; body: string; kind: string } | null;
+  /**
+   * Conversion sprint facts (docs/CONVERSION_SPRINT_SPEC.md §4.7, §7.1). Promo definitions cannot
+   * see the client's capability token, so it travels here with the facts of the two cards.
+   * HomeFeedService.selectPromosFor fills it from the promo round. Absent = no promo round ran
+   * with these facts: neither card matches.
+   */
+  conversion?: JourneyConversion;
+}
+
+/**
+ * The person's comeback offer as the Home card needs it (§4.7): the fields of the served offer
+ * (lib/conversion/offers/types.ts ComebackOfferDto) that pick the copy. It carries no price, percent
+ * or date, because the card shows none.
+ */
+export interface JourneyComebackOffer {
+  id: string;
+  status: 'ready' | 'open';
+  variant: 'saved_plan' | 'trial_activity' | 'generic';
+  /** The store on this platform reported it cannot sell the offer (24 h hold): no card. */
+  platformHold?: boolean;
+  /** What the card may name. Absent for `generic`. */
+  hero?:
+    | { kind: 'saved_plan'; planName: string; weekNumber: number; nextDayName?: string }
+    | { kind: 'trial_activity'; mealsLogged?: number; workoutsCompleted?: number };
+}
+
+/**
+ * Trial recap facts for the `trial_recap` card (§7.1), read by TrialRecapService for a person whose
+ * recap is live (lib/conversion/trial-recap). Counts of the person's own rows, one Circle name and
+ * one date: no meal contents, no measurements, no price.
+ */
+export interface JourneyTrialRecap {
+  /** `active`: at least 2 meals or workouts in the trial; `kickstart`: 0 or 1; `renewal_off`: the trial will not renew. */
+  variant: 'active' | 'kickstart' | 'renewal_off';
+  /** Local days since the trial started, the start day included. */
+  dayNumber: number;
+  /** Confirmed meals logged inside the trial (a draft is not a logged meal). */
+  mealsLogged: number;
+  /** Completed workouts inside the trial. */
+  workoutsCompleted: number;
+  /** The current streak, when it is at least 2 days and still alive. */
+  streakDays?: number;
+  /** A live-board position that passed the honesty rule of §1.2 (recapRankPosition); absent otherwise. */
+  rank?: { position: number; circleName: string };
+  /** `renewal_off`: the trial's last day in the person's zone, e.g. "January 7". */
+  endsOn?: string;
+  /** `trial_recap = all_clients`: promo@1 requests without conversion@1 are served too. */
+  allClients?: boolean;
+}
+
+export interface JourneyConversion {
+  /** The feed request declared `conversion@1` (X-Client-Features or `features=`). */
+  client: boolean;
+  /** A `ready` or `open` comeback offer this person can be shown now; null = none or not read. */
+  offer: JourneyComebackOffer | null;
+  /** The person's live trial recap; null = none, not read, or not for this client. */
+  recap: JourneyTrialRecap | null;
 }
 
 /** What the client said it can render and run (`cards=…promo@1`, `actions=`, `promoLayouts=`). */

@@ -144,6 +144,50 @@ describe('WinbackService', () => {
     expect(second.decisions.find((x) => x.userId === ACTIVE)?.step).toBe('day3');
   });
 
+  // Suppression pair with the comeback push (docs/CONVERSION_SPRINT_SPEC.md §7.2).
+  it('skips a person who received trial_comeback in the last 24 h, in a dry run and a real run', async () => {
+    h.db.seed('notification_log', [{ id: 'tc1', user_id: LAPSED, notification_type: 'trial_comeback', data: { offerId: 'o-1' }, suppressed: false, sent_at: new Date(NOW.getTime() - 23 * 3_600_000).toISOString() }]);
+    const dry = await WinbackService.run({ dryRun: true, now: NOW });
+    expect(dry.decisions.find((x) => x.userId === LAPSED)).toMatchObject({ skip: 'recent_trial_comeback' });
+    expect(dry.decisions.find((x) => x.userId === LAPSED)?.step).toBeUndefined();
+    expect(dry.due.day3).toBe(0);
+    expect(dry.skipped.recent_trial_comeback).toBe(1);
+    const real = await WinbackService.run({ now: NOW });
+    expect(real.sent).toBe(0);
+    expect(h.calls).toHaveLength(0);
+    // No orchestrator call for the skipped person: only the seeded row is in the log.
+    expect(logs()).toHaveLength(1);
+  });
+
+  it('a trial_comeback older than 24 h, a suppressed one, or one of another person does not hold the ladder', async () => {
+    h.db.seed('notification_log', [
+      { id: 'tc1', user_id: LAPSED, notification_type: 'trial_comeback', data: {}, suppressed: false, sent_at: new Date(NOW.getTime() - 25 * 3_600_000).toISOString() },
+      { id: 'tc2', user_id: LAPSED, notification_type: 'trial_comeback', data: {}, suppressed: true, suppression_reason: 'quiet_hours', sent_at: new Date(NOW.getTime() - 1 * 3_600_000).toISOString() },
+      { id: 'tc3', user_id: ACTIVE, notification_type: 'trial_comeback', data: {}, suppressed: false, sent_at: new Date(NOW.getTime() - 1 * 3_600_000).toISOString() },
+    ]);
+    const r = await WinbackService.run({ now: NOW });
+    expect(r.decisions.find((x) => x.userId === LAPSED)).toMatchObject({ step: 'day3' });
+    expect(r.skipped.recent_trial_comeback).toBeUndefined();
+    expect(r.sent).toBe(1);
+    expect(h.calls).toHaveLength(1);
+  });
+
+  it('the step held by a comeback push is due again once the 24 h have passed', async () => {
+    h.db.seed('notification_log', [{ id: 'tc1', user_id: LAPSED, notification_type: 'trial_comeback', data: {}, suppressed: false, sent_at: new Date(NOW.getTime() - 20 * 3_600_000).toISOString() }]);
+    expect((await WinbackService.run({ now: NOW })).sent).toBe(0);
+    NotificationOrchestrator.resetInProcessGuards();
+    const next = await WinbackService.run({ now: new Date(NOW.getTime() + 86_400_000) }); // the same hour the next day
+    expect(next.decisions.find((x) => x.userId === LAPSED)).toMatchObject({ step: 'day3' });
+    expect(h.calls.filter((c) => c.userId === LAPSED)).toHaveLength(1);
+  });
+
+  it('a lapse that is not due for a step keeps its own skip reason', async () => {
+    h.db.seed('notification_log', [{ id: 'tc1', user_id: ACTIVE, notification_type: 'trial_comeback', data: {}, suppressed: false, sent_at: new Date(NOW.getTime() - 3_600_000).toISOString() }]);
+    const r = await WinbackService.run({ dryRun: true, now: NOW });
+    expect(r.skipped.recent_trial_comeback).toBeUndefined();
+    expect(r.skipped.not_lapsed).toBeGreaterThanOrEqual(1);
+  });
+
   it('Pro users and 0-left users never see a scans count', async () => {
     h.scans = { total: 5, remaining: 0 };
     const r = await WinbackService.run({ dryRun: true, now: NOW });

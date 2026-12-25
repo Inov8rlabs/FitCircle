@@ -10,6 +10,13 @@ const state = {
   reuse: false,
   dedupeKeys: [] as string[],
   parseOpts: [] as unknown[],
+  // Conversion sprint (conversion@1): what the parse returns, the in-memory database behind the
+  // remote-config / profile / gate reads, and what UsageService.foodScanAllowance is asked.
+  draft: null as Record<string, unknown> | null,
+  db: null as unknown,
+  allowance: null as Record<string, unknown> | null,
+  allowanceCalls: [] as unknown[][],
+  order: [] as string[],
 };
 
 // AI consent gate: allow-all here; the rule itself is tested in consent-service / ai-consent-routes tests.
@@ -43,14 +50,28 @@ vi.mock('@/lib/services/usage-service', () => {
       super('UPGRADE_REQUIRED');
     }
   }
-  return { UpgradeRequiredError };
+  const UsageService = {
+    foodScanAllowance: async (...args: unknown[]) => {
+      state.order.push('allowance');
+      state.allowanceCalls.push(args);
+      return state.allowance;
+    },
+  };
+  return { UpgradeRequiredError, UsageService };
+});
+// Only the conversion@1 block below sets a database; every other test keeps the real module.
+vi.mock('@/lib/supabase-admin', async (importOriginal) => {
+  const original: Record<string, unknown> = await importOriginal();
+  const real = original.createAdminSupabase as () => unknown;
+  return { ...original, createAdminSupabase: () => state.db ?? real() };
 });
 vi.mock('@/lib/services/nutrition-intelligence-service', () => ({
   NutritionIntelligenceService: {
     parsePhoto: async (...args: unknown[]) => {
+      state.order.push('parse');
       state.parseOpts.push(args[3]);
       if (state.parseError) throw state.parseError;
-      return { items: [], totals: {}, overallConfidence: 0.9 };
+      return state.draft ?? { items: [], totals: {}, overallConfidence: 0.9 };
     },
     saveUnparsedPhoto: async (_u: string, _n: string | null, opts: { dedupeKey?: string } = {}) => {
       state.saveCalls += 1;
@@ -66,8 +87,10 @@ vi.mock('@/lib/services/nutrition-intelligence-service', () => ({
   },
 }));
 
+import { resetRemoteConfigCache } from '@/lib/remote-config';
 import { UpgradeRequiredError } from '@/lib/services/usage-service';
 
+import { FakeSupabase } from '../../../../../../__tests__/helpers/fake-supabase';
 import { POST } from '../route';
 
 const NEW_ENTRY = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -338,5 +361,159 @@ describe('POST /api/mobile/food/photo-parse — analysisId for Draft meals (ENGA
     vi.stubEnv('MEAL_DRAFTS_ENABLED', 'true');
     expect((await (await post()).json()).data.analysisId).toBeUndefined();
     expect((await (await post({ skip_fallback_save: 'true' }, { 'X-Client-Features': 'meal_drafts' })).json()).data.analysisId).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Conversion sprint (docs/CONVERSION_SPRINT_SPEC.md §6.1): `allowance` and `mealNote` in a
+// successful `data`, only for callers that declare `conversion@1`. Real capability check, real
+// remote-config keys and real note template; the helper's own branches are in
+// conversion-fields.test.ts and the equality with entitlements in engagement-115-allowances.test.ts.
+// ---------------------------------------------------------------------------------------------
+describe('POST /api/mobile/food/photo-parse — conversion@1 fields (CONVERSION_SPRINT_SPEC §6.1)', () => {
+  const APP_122 = { 'X-Client-Features': 'chat_badge, meal_drafts, paywall_exit_save@1, conversion@1', 'X-App-Platform': 'ios', 'X-App-Version': '1.2.2' };
+  const APP_121 = { 'X-Client-Features': 'chat_badge, meal_drafts, workouts@1, promo@1', 'X-App-Platform': 'ios', 'X-App-Version': '1.2.1' };
+  const CONTEXT = { analysis_context: 'onboarding_first_meal' };
+  const ALLOWANCE = {
+    mode: 'starter', remaining: 20, starterTotal: 21, starterRemaining: 20, dailyLimit: 2, dailyRemaining: null,
+    resetsAt: null, timezone: 'America/New_York',
+  };
+  const DRAFT = {
+    items: [{ name: 'Chicken bowl', calories: 610, proteinG: 45 }],
+    totals: { calories: 610, proteinG: 45, carbsG: 52, fatG: 22, fiberG: 6, sugarG: 4, sodiumMg: 900 },
+    overallConfidence: 0.9,
+  };
+  const PROTEIN_NOTE = { text: '45 g of protein in one meal. That is a strong start to Day 1.' };
+
+  const setConfig = (values: Record<string, unknown>) =>
+    (state.db as FakeSupabase).seed('remote_config_defaults', Object.entries(values).map(([config_key, value]) => ({ config_key, value, updated_by: null, updated_at: '2026-12-28T17:00:00Z' })));
+  const dataOf = async (fields: Record<string, string> = {}, headers: Record<string, string> = {}) => {
+    const res = await post(fields, headers);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ success: true, error: null });
+    return body.data as Record<string, unknown>;
+  };
+
+  beforeEach(() => {
+    state.parseError = null;
+    state.parseOpts = [];
+    state.afterCalls = 0;
+    state.saveCalls = 0;
+    state.order = [];
+    state.allowanceCalls = [];
+    state.allowance = ALLOWANCE;
+    state.draft = DRAFT;
+    state.db = new FakeSupabase({
+      profiles: { uniqueKey: ['id'], rows: [{ id: 'user-1', subscription_tier: 'free', subscription_status: null, subscription_platform: null, subscription_product_id: null, subscription_expires_at: null }] },
+      feature_gates: { rows: [{ feature_key: 'food_ai_unlimited', required_tier: 'premium' }] },
+    });
+    resetRemoteConfigCache();
+  });
+  afterEach(() => {
+    state.db = null;
+    state.draft = null;
+    resetRemoteConfigCache();
+    vi.unstubAllEnvs();
+  });
+
+  it.each<Record<string, string>>([{}, APP_121, { 'X-Client-Features': 'paywall_exit_save@1' }, { 'X-Client-Features': 'conversion@10, xconversion@1, conversion' }])(
+    'shipped apps (%j): `data` is the draft, byte for byte, with or without the context field',
+    async (headers) => {
+      const plain = await dataOf({}, headers);
+      expect(plain).toEqual(DRAFT);
+      expect(JSON.stringify(plain)).toBe(JSON.stringify(DRAFT));
+      // A context field from a caller without the token changes nothing.
+      expect(JSON.stringify(await dataOf(CONTEXT, headers))).toBe(JSON.stringify(DRAFT));
+      expect(state.allowanceCalls).toEqual([]);
+    }
+  );
+
+  it('conversion@1: `allowance` beside the draft fields, read after the scan was counted', async () => {
+    const data = await dataOf({}, APP_122);
+    expect(Object.keys(data)).toEqual([...Object.keys(DRAFT), 'allowance']);
+    expect(data).toEqual({ ...DRAFT, allowance: ALLOWANCE });
+    expect(state.order).toEqual(['parse', 'allowance']);
+    expect(state.allowanceCalls).toEqual([['user-1', 'free', true, null]]);
+  });
+
+  it('the request time zone reaches the allowance read', async () => {
+    await dataOf({}, { ...APP_122, 'X-Client-Timezone': 'Asia/Tokyo' });
+    expect(state.allowanceCalls[0][3]).toBe('Asia/Tokyo');
+  });
+
+  it('the multipart field analysis_context=onboarding_first_meal adds the note (rule 1: protein)', async () => {
+    const data = await dataOf(CONTEXT, APP_122);
+    expect(Object.keys(data)).toEqual([...Object.keys(DRAFT), 'allowance', 'mealNote']);
+    expect(data.mealNote).toEqual(PROTEIN_NOTE);
+    expect(data.allowance).toEqual(ALLOWANCE);
+  });
+
+  it('rule 2: under 25 g of protein the note names the calories; with nothing counted there is no note', async () => {
+    state.draft = { ...DRAFT, totals: { ...DRAFT.totals, calories: 420, proteinG: 12 } };
+    expect((await dataOf(CONTEXT, APP_122)).mealNote).toEqual({
+      text: "420 kcal counted in seconds. Log your next meal and today's total keeps adding up.",
+    });
+    state.draft = { ...DRAFT, items: [], totals: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 } };
+    const empty = await dataOf(CONTEXT, APP_122);
+    expect(empty).not.toHaveProperty('mealNote');
+    expect(empty.allowance).toEqual(ALLOWANCE);
+  });
+
+  it('no note without the field, and any other value of it is ignored (never an error)', async () => {
+    expect(await dataOf({}, APP_122)).not.toHaveProperty('mealNote');
+    for (const analysis_context of ['food_log', 'ONBOARDING_FIRST_MEAL', 'true', '']) {
+      const data = await dataOf({ analysis_context }, APP_122);
+      expect(data).not.toHaveProperty('mealNote');
+      expect(data.allowance).toEqual(ALLOWANCE);
+    }
+  });
+
+  it('first_meal_result off: no note, the allowance stays', async () => {
+    setConfig({ first_meal_result: 'off' });
+    expect(await dataOf(CONTEXT, APP_122)).toEqual({ ...DRAFT, allowance: ALLOWANCE });
+  });
+
+  it('conversion_sprint_enabled off: a 1.2.2 app gets exactly what shipped apps get', async () => {
+    setConfig({ conversion_sprint_enabled: 'off' });
+    expect(JSON.stringify(await dataOf(CONTEXT, APP_122))).toBe(JSON.stringify(DRAFT));
+    expect(state.allowanceCalls).toEqual([]);
+  });
+
+  it('the onboarding scan is analysed and counted like any other: the service gets the same call', async () => {
+    await dataOf({}, APP_121);
+    await dataOf(CONTEXT, APP_122);
+    expect(state.parseOpts).toHaveLength(2);
+    expect(state.parseOpts[1]).toEqual(state.parseOpts[0]);
+  });
+
+  it('the note never names Fitzy and the response never says unlimited', async () => {
+    const text = JSON.stringify(await dataOf(CONTEXT, APP_122));
+    expect(text).not.toMatch(/fitzy/i);
+    expect(text).not.toMatch(/unlimited/i);
+  });
+
+  it('with Draft meals on, analysisId keeps its place and the new fields follow it', async () => {
+    vi.stubEnv('MEAL_DRAFTS_ENABLED', 'true');
+    const data = await dataOf(CONTEXT, APP_122);
+    expect(Object.keys(data)).toEqual([...Object.keys(DRAFT), 'analysisId', 'allowance', 'mealNote']);
+    const shipped = await dataOf({}, APP_121);
+    expect(Object.keys(shipped)).toEqual([...Object.keys(DRAFT), 'analysisId']);
+  });
+
+  it('a failed or refused analysis is unchanged for a 1.2.2 app: no allowance read, no new field', async () => {
+    // Everything but the two clock values (elapsed time, error timestamp).
+    const strip = (body: any) => ({ ...body, meta: null, error: { ...body.error, timestamp: null } });
+    for (const error of [new Error('ParseFailed'), new UpgradeRequiredError('food_ai_unlimited', 5, 5, true)]) {
+      state.parseError = error;
+      const shipped = await post({ skip_fallback_save: 'true' }, APP_121);
+      const next = await post({ skip_fallback_save: 'true', ...CONTEXT }, APP_122);
+      expect(next.status).toBe(shipped.status);
+      const nextBody = await next.json();
+      expect(strip(nextBody)).toEqual(strip(await shipped.json()));
+      expect(nextBody.data).toBeNull();
+      expect(JSON.stringify(nextBody)).not.toMatch(/mealNote/);
+    }
+    expect(state.allowanceCalls).toEqual([]);
   });
 });

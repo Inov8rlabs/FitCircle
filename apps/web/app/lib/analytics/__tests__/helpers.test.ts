@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { firstTimeFor, paywallSource, rememberCheckout, takeCheckout, webProductId } from '../checkout';
+import { analyticsPlanFor, firstTimeFor, paywallSource, rememberCheckout, takeCheckout, webPlanFrom, webProductId } from '../checkout';
+import { AnalyticsClient } from '../client';
 import { readAnalyticsConfig } from '../config';
-import { durationBand, isUpgradeRequired, toErrorKind } from '../helpers';
+import { AnalyticsEvents } from '../events.generated';
+import { durationBand, isUpgradeRequired, planFromProductId, toErrorKind } from '../helpers';
 import { proPlanOf, primaryGoalOf, signupUserProperties, userPropertiesFor } from '../user-properties';
 
 describe('toErrorKind', () => {
@@ -68,12 +70,50 @@ describe('checkout context', () => {
 
   it('round-trips plan and source, URL plan wins', () => {
     rememberCheckout({ plan: 'annual', source: 'streak_shield' });
-    expect(takeCheckout('monthly')).toEqual({ plan: 'monthly', source: 'streak_shield' });
+    expect(takeCheckout('monthly')).toEqual({ plan: 'monthly', webPlan: 'monthly', source: 'streak_shield' });
     expect(takeCheckout(null)).toBeNull(); // consumed
   });
 
   it('falls back to pricing_page without stored context', () => {
-    expect(takeCheckout('lifetime')).toEqual({ plan: 'lifetime', source: 'pricing_page' });
+    expect(takeCheckout('lifetime')).toEqual({ plan: 'lifetime', webPlan: 'lifetime', source: 'pricing_page' });
+  });
+
+  it('the exit-save plan reports as plan annual with its own product id', () => {
+    expect(webProductId('annual_save')).toBe('stripe_pro_annual_save');
+    expect(analyticsPlanFor('annual_save')).toBe('annual');
+    expect(analyticsPlanFor('monthly')).toBe('monthly');
+    // The return URL (?plan=annual_save) names it; nothing stored.
+    expect(takeCheckout('annual_save')).toEqual({ plan: 'annual', webPlan: 'annual_save', source: 'pricing_page' });
+    // Stored by the exit offer, read back without a URL hint.
+    rememberCheckout({ plan: 'annual_save', source: 'streak_shield' });
+    expect(takeCheckout(null)).toEqual({ plan: 'annual', webPlan: 'annual_save', source: 'streak_shield' });
+    // The URL still wins over what was stored.
+    rememberCheckout({ plan: 'annual', source: 'landing' });
+    const context = takeCheckout('annual_save');
+    expect(context).toEqual({ plan: 'annual', webPlan: 'annual_save', source: 'landing' });
+    expect(webProductId(context!.webPlan)).toBe('stripe_pro_annual_save');
+    // A cancelled annual checkout stays the annual product.
+    expect(webProductId(takeCheckout('annual')!.webPlan)).toBe('stripe_pro_annual');
+  });
+
+  it('only stores the plan and the source', () => {
+    rememberCheckout({ plan: 'annual_save', source: 'pricing_page' });
+    const stored = JSON.parse(sessionStorage.getItem('fc_checkout_context') ?? '{}');
+    expect(Object.keys(stored).sort()).toEqual(['at', 'plan', 'source']);
+    expect(stored.plan).toBe('annual_save');
+  });
+
+  it('reads only plans the web sells', () => {
+    expect(webPlanFrom('annual_save')).toBe('annual_save');
+    expect(webPlanFrom('annual')).toBe('annual');
+    expect(webPlanFrom('ANNUAL_SAVE')).not.toBe('annual_save');
+    expect(webPlanFrom(null)).toBeUndefined();
+    expect(webPlanFrom('weekly')).toBeUndefined();
+    expect(takeCheckout('weekly')).toBeNull();
+    // The analytics Plan enum has no annual_save value; only the web helper knows the plan.
+    expect(planFromProductId('annual_save')).toBeUndefined();
+    // A person on the exit-save product is an annual subscriber in user properties.
+    expect(proPlanOf(true, 'stripe_pro_annual_save')).toBe('annual');
   });
 
   it('dedupes per Stripe session', () => {
@@ -106,5 +146,66 @@ describe('readAnalyticsConfig', () => {
     const config = readAnalyticsConfig();
     expect(config.globals.environment).toBe('development');
     expect(config.replaySampleRate).toBe(1);
+  });
+});
+
+describe('exit-offer events respect analytics consent', () => {
+  const properties = {
+    source: 'pricing_page',
+    trigger: 'exit_intent' as const,
+    exit_offering_id: 'stripe_pro_annual_save',
+    discount_percent: 25,
+    is_hard: false,
+    primary_offering_id: 'stripe_pro_annual',
+    trial_eligible: true,
+    trial_days_offered: 3,
+  };
+  const provider = () => ({
+    name: 'fake',
+    start: vi.fn(),
+    track: vi.fn(),
+    identify: vi.fn(),
+    setUserProperties: vi.fn(),
+    reset: vi.fn(),
+    flush: vi.fn(),
+    setOptOut: vi.fn(),
+  });
+  const clientWith = (consent: boolean) => {
+    const fake = provider();
+    const createProviders = vi.fn(() => [fake]);
+    const client = new AnalyticsClient({
+      createProviders,
+      globals: { platform_app: 'web', environment: 'development', app_build: 'test' },
+      readConsent: () => consent,
+      isBrowser: () => true,
+    });
+    return { client, fake, createProviders };
+  };
+  const fireAll = (client: AnalyticsClient) => {
+    client.track(AnalyticsEvents.paywallExitOfferViewed(properties));
+    client.track(AnalyticsEvents.paywallExitOfferClaimed(properties));
+    client.track(AnalyticsEvents.paywallExitOfferDismissed(properties));
+  };
+
+  it('without consent nothing is sent and no provider is even created', () => {
+    const { client, fake, createProviders } = clientWith(false);
+    fireAll(client);
+    expect(createProviders).not.toHaveBeenCalled();
+    expect(fake.track).not.toHaveBeenCalled();
+  });
+
+  it('with consent the three events are sent under their tracking-plan names with only the plan properties', () => {
+    const { client, fake } = clientWith(true);
+    fireAll(client);
+    expect(fake.track.mock.calls.map((call) => call[0])).toEqual(['Paywall Exit Offer Viewed', 'Paywall Exit Offer Claimed', 'Paywall Exit Offer Dismissed']);
+    for (const call of fake.track.mock.calls) {
+      expect(call[1]).toEqual({ ...properties, platform_app: 'web', environment: 'development', app_build: 'test' });
+    }
+  });
+
+  it('the trigger values the web uses are in the tracking plan', () => {
+    for (const trigger of ['checkout_cancelled', 'exit_intent'] as const) {
+      expect(AnalyticsEvents.paywallExitOfferViewed({ ...properties, trigger }).properties.trigger).toBe(trigger);
+    }
   });
 });

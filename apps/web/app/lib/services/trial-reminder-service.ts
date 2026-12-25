@@ -25,20 +25,34 @@
  * marketing opt-out does not apply (billing notice); the bounce/complaint suppression list does.
  * `Trial Reminder Sent {channel, trial_days}` goes to Amplitude for real users only.
  *
+ * People billed through Stripe (docs/CONVERSION_SPRINT_SPEC.md §5.8), while remote-config key
+ * `web_billing_emails` is on (default on): the email is ALWAYS sent, not only when the push fails,
+ * because the web is where they pay and where they cancel. It adds the first charge and its date
+ * from the checkout ledger (web_checkout_sessions) when the ledger knows them, and the push says
+ * "Manage it in Settings, Billing on fitcircle.ai" (the orchestrator's `stripeBilled` wording).
+ * Quiet hours and a deferral still wait for a later run. With the key off, and for everyone billed
+ * by the App Store or Google Play in either state, the reminder is exactly as described above.
+ *
  * Kill switches: TRIAL_REMINDERS_ENABLED=false (everything, default ON);
- * TRIAL_REMINDER_EMAIL_ENABLED=false (the email fallback only, default ON).
+ * TRIAL_REMINDER_EMAIL_ENABLED=false (every reminder email, default ON);
+ * remote config web_billing_emails=off (the Stripe-billed changes only, no deploy).
  */
 import { trackServerEventInBackground } from '../analytics/amplitude-server';
 import { AnalyticsEvents } from '../analytics/events.generated';
+import { CheckoutLedger, chargeFacts } from '../billing/checkout-ledger';
+import { formatMinor } from '../config/pricing';
 import { sendEmail } from '../email/email-service';
-import { trialReminderEmail, type TrialStore } from '../email/trial-reminder-email';
+import { trialReminderEmail, type TrialReminderCharge, type TrialStore } from '../email/trial-reminder-email';
+import { formatBillingDate } from '../email/trial-started-email';
 import { testAccountReason, type AudienceTestReason } from '../notifications/audience';
 import { endsPhrase } from '../pro-lifecycle/copy';
 import { isValidTimezone } from '../streaks/streak-calculator';
 import { createAdminSupabase } from '../supabase-admin';
 import { planOf } from '../trials/classify';
 import { decideTrialReminder, REMINDER_LAST_CALL_MS, REMINDER_LOOKAHEAD_MS, type TrialReminderSkip } from '../trials/reminder';
+import type { TrialPlan } from '../trials/types';
 
+import { webBillingSwitch } from './billing-service';
 import { NotificationOrchestrator, isWithinQuietWindow } from './notification-orchestrator';
 import { NotificationPreferencesService } from './notification-preferences-service';
 import { UserAudienceService } from './user-audience-service';
@@ -48,6 +62,8 @@ const DEFAULT_TZ = 'America/New_York';
 const FINAL_REASONS = new Set(['no_delivery', 'category_disabled', 'duplicate', 'unknown_type']);
 /** Push outcomes that never trigger the email: wait for a later run, or a push already went out. */
 const NO_EMAIL_REASONS = new Set(['quiet_hours', 'deferred', 'duplicate']);
+/** Push outcomes a later run resolves; nothing is decided yet, for anyone. */
+const WAIT_REASONS = new Set(['quiet_hours', 'deferred']);
 /** Test-account kinds that still get the email (the team's own / review accounts; robots don't). */
 const EMAILABLE_TEST_KINDS: ReadonlySet<AudienceTestReason> = new Set<AudienceTestReason>(['internal', 'review']);
 /** sendEmail errorNames a retry won't fix (anything else, e.g. rate limit / network, is retried next run). */
@@ -83,7 +99,7 @@ export interface TrialReminderRunSummary {
   candidates: number;
   /** Reminders delivered on any channel. */
   sent: number;
-  /** Of `sent`, delivered by the email fallback. */
+  /** Of `sent`, those with an email: the fallback, and the email Stripe-billed people always get. */
   emailed: number;
   skipped: Record<string, number>;
 }
@@ -101,6 +117,29 @@ export interface Candidate {
 }
 
 type EmailOutcome = { sent: true } | { sent: false; reason: string; permanent: boolean };
+
+/** What the checkout ledger adds to the email of a Stripe-billed trial. */
+interface LedgerEmailFacts {
+  charge: TrialReminderCharge | null;
+  plan: TrialPlan | null;
+}
+
+/**
+ * The first charge of a Stripe-billed trial, from its checkout ledger row. No row, or a row whose
+ * first charge is not known (chargeFacts), gives no charge: the email then states no figure.
+ * Never throws.
+ */
+async function ledgerEmailFacts(c: Candidate, tz: string): Promise<LedgerEmailFacts> {
+  const row = await CheckoutLedger.trialRowFor(c.id, c.trial_ends_at);
+  if (!row) return { charge: null, plan: null };
+  const facts = chargeFacts(row);
+  const plan: TrialPlan | null = facts.interval === 'year' ? 'annual' : facts.interval === 'month' ? 'monthly' : null;
+  const chargeAt = facts.firstChargeAt ? new Date(facts.firstChargeAt) : null;
+  const amount = facts.firstAmount !== undefined ? formatMinor(facts.firstAmount, facts.currency) : '';
+  if (!amount || !chargeAt || Number.isNaN(chargeAt.getTime())) return { charge: null, plan };
+  const renewAmount = facts.renewAmount !== undefined ? formatMinor(facts.renewAmount, facts.currency) || null : null;
+  return { charge: { amount, date: formatBillingDate(chargeAt, tz), renewAmount }, plan };
+}
 
 /** Minutes past local midnight in `timezone`. */
 function localMinutes(now: Date, timezone: string): number {
@@ -152,7 +191,7 @@ export class TrialReminderService {
       try {
         const outcome = await this.remindOne(c, now);
         if (outcome === 'sent') summary.sent++;
-        else if (outcome === 'sent_email') {
+        else if (outcome === 'sent_email' || outcome === 'sent_push_email') {
           summary.sent++;
           summary.emailed++;
         } else bump(outcome);
@@ -165,8 +204,11 @@ export class TrialReminderService {
     return summary;
   }
 
-  /** One candidate → 'sent' (push), 'sent_email' (fallback) or the reason it wasn't (yet). */
-  static async remindOne(c: Candidate, now: Date): Promise<'sent' | 'sent_email' | TrialReminderSkip | string> {
+  /**
+   * One candidate → 'sent' (push), 'sent_email' (email only), 'sent_push_email' (both: a
+   * Stripe-billed person) or the reason it wasn't (yet).
+   */
+  static async remindOne(c: Candidate, now: Date): Promise<'sent' | 'sent_email' | 'sent_push_email' | TrialReminderSkip | string> {
     const prefs = await NotificationPreferencesService.getPreferences(c.id).catch(() => null);
     const tz = [prefs?.quiet_hours_timezone, c.timezone].find((z) => isValidTimezone(z)) ?? DEFAULT_TZ;
     const inQuietHours =
@@ -177,14 +219,20 @@ export class TrialReminderService {
 
     const phrase = endsPhrase(new Date(c.trial_ends_at), now, tz); // 'tomorrow' | 'on Friday' in the user's zone
     const planName = await savedPlanName(c.id, now, tz);
+    // Billed through Stripe while web_billing_emails is on. The key is read for those people only,
+    // so nothing changes (not even a read) for a trial billed by the App Store or Google Play.
+    const stripeBilled = c.subscription_platform === 'stripe' && (await webBillingSwitch('web_billing_emails', c.id));
     const res = await NotificationOrchestrator.send(c.id, 'trial_ending_reminder', {
       dedupeKey: trialReminderDedupeKey(c.id, c.trial_ends_at),
       trialEndsAt: c.trial_ends_at,
       endsPhrase: phrase,
       ...(planName ? { planName } : {}),
+      ...(stripeBilled ? { stripeBilled: true } : {}),
     });
     // The orchestrator loaded the audience (incl. mock attribution) for this user.
     const testReason = UserAudienceService.cachedTestReason(c.id) ?? testAccountReason({ email: c.email, isAdmin: c.is_admin, metadata: c.metadata });
+
+    if (stripeBilled) return this.finishStripeBilled(c, now, tz, phrase, res, testReason);
 
     if (res.sent) {
       await this.stamp(c.id, now);
@@ -208,7 +256,43 @@ export class TrialReminderService {
     return email ? `${reason}+email_${email.reason}` : reason;
   }
 
-  private static async sendEmailFallback(c: Candidate, now: Date, tz: string, phrase: string, testReason: AudienceTestReason | null): Promise<EmailOutcome> {
+  /**
+   * A Stripe-billed person (web_billing_emails on): the email goes out whatever the push did, once
+   * the push attempt is final. Quiet hours and a deferral wait for a later run, as they do for
+   * everyone. The reminder is stamped when the email went out, or when it never can (and the push
+   * is final); an email that failed for a passing reason is tried again by the next hourly run,
+   * where the push is a `duplicate` and is not sent twice.
+   */
+  private static async finishStripeBilled(
+    c: Candidate,
+    now: Date,
+    tz: string,
+    phrase: string,
+    res: { sent: boolean; reason?: string },
+    testReason: AudienceTestReason | null
+  ): Promise<'sent' | 'sent_email' | 'sent_push_email' | string> {
+    if (!res.sent && WAIT_REASONS.has(res.reason ?? '')) return res.reason ?? 'not_sent';
+
+    const email = await this.sendEmailFallback(c, now, tz, phrase, testReason, await ledgerEmailFacts(c, tz));
+    const pushFinal = res.sent || FINAL_REASONS.has(res.reason ?? '');
+    if (email.sent || (email.permanent && pushFinal)) await this.stamp(c.id, now);
+    // One event per reminder. A `duplicate` push means an earlier run delivered the push and
+    // counted it then; this run only completes the email.
+    if (res.sent || (email.sent && res.reason !== 'duplicate')) this.track(c, res.sent ? 'push' : 'email', testReason);
+
+    if (res.sent) return email.sent ? 'sent_push_email' : 'sent';
+    if (email.sent) return 'sent_email';
+    return `${res.reason ?? 'not_sent'}+email_${email.reason}`;
+  }
+
+  private static async sendEmailFallback(
+    c: Candidate,
+    now: Date,
+    tz: string,
+    phrase: string,
+    testReason: AudienceTestReason | null,
+    ledger: LedgerEmailFacts | null = null
+  ): Promise<EmailOutcome> {
     if (!trialReminderEmailEnabled()) return { sent: false, reason: 'disabled', permanent: true };
     if (testReason && !EMAILABLE_TEST_KINDS.has(testReason)) return { sent: false, reason: 'test_account', permanent: true };
     const to = typeof c.email === 'string' ? c.email.trim() : '';
@@ -219,10 +303,12 @@ export class TrialReminderService {
       timezone: tz,
       endsPhrase: phrase,
       store: toTrialStore(c.subscription_platform),
-      plan: planOf(c.subscription_product_id),
+      plan: ledger?.plan ?? planOf(c.subscription_product_id),
       // The server has no reliable post-trial price (the trial event carries price 0 and store
       // prices vary by territory), so the email never quotes one.
       price: null,
+      // Stripe-billed trials: the first charge the checkout ledger holds, when it holds one.
+      ...(ledger?.charge ? { charge: ledger.charge } : {}),
     });
     const result = await sendEmail({
       to,

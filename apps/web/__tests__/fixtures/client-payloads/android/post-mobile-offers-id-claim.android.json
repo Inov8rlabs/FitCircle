@@ -1,0 +1,10 @@
+{
+  "body": {
+    "platform": "android"
+  },
+  "expect": {
+    "platform": "android"
+  },
+  "method": "POST",
+  "path": "/api/mobile/offers/66666666-6666-4666-8666-666666666666/claim"
+}

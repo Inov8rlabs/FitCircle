@@ -34,7 +34,7 @@ import { AppBanner } from '@/components/app-links/AppBanner';
 import { GetAppButton } from '@/components/app-links/GetAppButton';
 import { QrCode } from '@/components/app-links/QrCode';
 import { StoreBadge } from '@/components/app-links/StoreBadge';
-import { FAQ_GROUPS, faqJsonLd } from '@/components/landing/faq';
+import { faqGroups, faqJsonLd, webPriceNote } from '@/components/landing/faq';
 import { HeroPhones } from '@/components/landing/HeroPhones';
 import styles from '@/components/landing/landing.module.css';
 import { LandingNav, WebCta } from '@/components/landing/LandingNav';
@@ -51,7 +51,8 @@ import {
   playStoreUrl,
   type GetAppParams,
 } from '@/lib/app-links';
-import { PRO_PRICES_USD } from '@/lib/config/pricing';
+import { publicWebPrices } from '@/lib/billing/web-prices';
+import { formatMinor } from '@/lib/config/pricing';
 import { cn } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
@@ -183,7 +184,14 @@ const PRO_PLAN = [
 // --------------------------------------------------------------------- page
 
 export default async function LandingPage({ searchParams }: Props) {
-  const [sp, h] = await Promise.all([searchParams, headers()]);
+  // Web prices come from the live Stripe Prices (never a constant). null = unreadable right now:
+  // the page then states no Pro price at all. The read is capped so it cannot hold up the page.
+  const [sp, h, livePrices] = await Promise.all([searchParams, headers(), publicWebPrices()]);
+  const annualPrice = livePrices ? formatMinor(livePrices.annualAmount, livePrices.currency) : '';
+  const monthlyPrice = livePrices ? formatMinor(livePrices.monthlyAmount, livePrices.currency) : '';
+  // Both figures or neither, and the FAQ (page and JSON-LD) follows the same rule.
+  const prices = livePrices && annualPrice && monthlyPrice ? livePrices : null;
+  const faq = faqGroups(prices);
   const parsed = parseGetAppParams(sp);
   const params: Omit<GetAppParams, 'placement'> = { ref: parsed.ref, circle: parsed.circle, utm: parsed.utm };
   const platform = detectPlatform(h.get('user-agent'));
@@ -194,8 +202,8 @@ export default async function LandingPage({ searchParams }: Props) {
     <div className="min-h-screen overflow-x-clip bg-canvas text-white">
       <script
         type="application/ld+json"
-        // Static FAQ copy from components/landing/faq.ts (no user input).
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd()).replace(/</g, '\\u003c') }}
+        // FAQ copy from components/landing/faq.ts plus the live web prices (no user input).
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(prices)).replace(/</g, '\\u003c') }}
       />
       <AppBanner placement="landing_banner" params={params} initialPlatform={platform} />
       <LandingNav params={params} initialPlatform={platform} />
@@ -556,11 +564,25 @@ export default async function LandingPage({ searchParams }: Props) {
                 <Reveal delay={100} className="relative overflow-hidden rounded-2xl border border-brand-purple/40 bg-gradient-to-br from-brand-purple/20 via-surface-raised/60 to-brand-pink/10 p-6 sm:p-8">
                   <h3 className="text-title3 text-white">FitCircle Pro</h3>
                   <p className="mt-1 text-subhead text-fg-secondary">Everything FitCircle has to offer, in one plan.</p>
-                  <p className="mt-5 flex items-baseline gap-2">
-                    <span className="text-[40px] font-bold leading-none">${PRO_PRICES_USD.annual}</span>
-                    <span className="text-subhead text-fg-secondary">/ year</span>
-                  </p>
-                  <p className="mt-1 text-footnote text-fg-secondary">or ${PRO_PRICES_USD.monthly} / month</p>
+                  {prices ? (
+                    <>
+                      <p className="mt-5 flex items-baseline gap-2" data-testid="landing-pro-annual">
+                        <span className="text-[40px] font-bold leading-none">{annualPrice}</span>
+                        <span className="text-subhead text-fg-secondary">/ year</span>
+                      </p>
+                      <p className="mt-1 text-footnote text-fg-secondary" data-testid="landing-pro-monthly">
+                        or {monthlyPrice} / month
+                      </p>
+                      <p className="mt-1 text-caption text-fg-tertiary" data-testid="landing-pro-price-note">
+                        {webPriceNote(prices.currency)}
+                      </p>
+                    </>
+                  ) : (
+                    // Prices unreadable right now: no figure is better than a guessed one.
+                    <p className="mt-5 text-subhead text-fg-secondary" data-testid="landing-pro-price-unavailable">
+                      Monthly and annual plans. The price is shown before you subscribe.
+                    </p>
+                  )}
                   <ul className="mt-6 space-y-3 text-callout text-white/90">
                     {PRO_PLAN.map((t) => (
                       <li key={t} className="flex gap-2.5">
@@ -585,7 +607,7 @@ export default async function LandingPage({ searchParams }: Props) {
               </H2>
             </Reveal>
             <div className="mt-10 space-y-8">
-              {FAQ_GROUPS.map((g) => (
+              {faq.map((g) => (
                 <div key={g.title}>
                   <h3 className="mb-3 px-1 text-footnote font-semibold uppercase tracking-wide text-fg-tertiary">{g.title}</h3>
                   <div className="divide-y divide-white/[0.07] overflow-hidden rounded-2xl border border-glass bg-surface-raised/40">

@@ -3,20 +3,28 @@
  * → SSV), idempotency, caps per user-local day, pass grant / extend / skip-for-subscribers,
  * expiry, Fitzy bonus, shields, winners and the per-surface helpers. All I/O is injected.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// No database, except in the last blocks of this file (the real expiry write, the push job and the
+// hourly sweep), which set `admin.client` to an in-memory one.
+const admin = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock('@/lib/supabase-admin', () => ({
   createAdminSupabase: () => {
-    throw new Error('no database in this test');
+    if (!admin.client) throw new Error('no database in this test');
+    return admin.client;
   },
 }));
 
+import { FakeSupabase } from '../../../../__tests__/helpers/fake-supabase';
 import { MemoryRewardClaimStore } from '../../rewards/__tests__/memory-store';
 import { signAdMobQuery, ssvMessage, testVerifierKeys } from '../../rewards/__tests__/ssv-signer';
+import { effectiveTier, proSourceOf } from '../../rewards/pro-state';
 import { setVerifierKeyFetcher, ssvUserToken } from '../../rewards/ssv';
 import { activeRewardPro } from '../../rewards/store';
 import { RewardNotFoundError, RewardUnavailableError, type RewardedConfig } from '../../rewards/types';
-import { RewardedProService, type RewardProfile } from '../rewarded-pro-service';
+import { NotificationOrchestrator } from '../notification-orchestrator';
+import { defaultRewardDeps, RewardedProService, type RewardProfile } from '../rewarded-pro-service';
 
 const U = '11111111-2222-4333-8444-555555555555';
 const OTHER = '99999999-2222-4333-8444-555555555555';
@@ -114,6 +122,7 @@ beforeEach(() => {
 afterEach(() => {
   RewardedProService.useDeps(null);
   setVerifierKeyFetcher(null);
+  admin.client = null;
 });
 
 const claimAndComplete = async (offer: 'pro_pass' | 'fitzy_messages' | 'streak_shield', userId = U) => {
@@ -396,12 +405,12 @@ describe('surfaces', () => {
     expect(card).toEqual({
       offer: 'pro_pass',
       title: 'Get Pro free for today',
-      body: 'Watch one short video to unlock unlimited AI meal scans, weekly plans from Fitzy and no ads for 24 hours.',
+      body: 'Watch one short video to scan every meal with AI, get weekly plans from Fitzy and remove ads for 24 hours.',
       cta: 'Unlock Pro free',
       reward: { type: 'pro_pass', hours: 24 },
       style: 'celebrate',
       eyebrow: 'FREE PRO DAY',
-      perks: ['Unlimited AI meal scans', 'Weekly plans from Fitzy', 'No ads'],
+      perks: ['Scan every meal with AI', 'Weekly plans from Fitzy', 'No ads'],
       note: 'One short video · no purchase needed',
     });
     cfg = { ...BASE_CFG, proPassHours: 12 };
@@ -516,5 +525,240 @@ describe('circle-round winners', () => {
     cfg.winnerProDays = 7;
     store.missing = true;
     expect(await RewardedProService.grantWinners('c1', 1, [U])).toEqual({});
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// A purchase made during a rewarded pass survives the pass expiry (docs/CONVERSION_SPRINT_SPEC.md
+// §14, Billing). A pass pins the profile as promotional Pro until its end; a person who buys (or
+// starts a store trial) while it runs is re-pinned to the store by the subscription service. No
+// expiry path may then take that Pro away: not the lazy settle on an entitlements read, not the
+// expiry write when it races the purchase, not the "pass ends soon" push, not the hourly sweep.
+// ---------------------------------------------------------------------------------------------
+
+/** The end of the 24-hour pass every test below starts with (claimed at 2026-12-05T18:00Z). */
+const PASS_END = '2026-12-06T18:00:00.000Z';
+const PASS_PIN = {
+  subscription_tier: 'premium',
+  subscription_status: 'active',
+  subscription_platform: 'promotional',
+  subscription_product_id: 'rewarded_pass',
+  subscription_expires_at: PASS_END,
+} as const;
+
+/**
+ * What a purchase writes on the profile (SubscriptionService: the store as platform, the store's
+ * own product id, the paid period's end). Product ids are the ones that exist in the stores.
+ */
+const PURCHASES: Array<[string, Partial<RewardProfile>]> = [
+  [
+    'an App Store annual purchase',
+    { subscription_tier: 'premium', subscription_status: 'active', subscription_platform: 'app_store', subscription_product_id: 'com.inov8rlabs.fitcircle.pro.annual_3999', subscription_expires_at: '2027-12-05T20:00:00.000Z' },
+  ],
+  [
+    'an App Store free trial (card on file with Apple)',
+    { subscription_tier: 'premium', subscription_status: 'trialing', subscription_platform: 'app_store', subscription_product_id: 'com.inov8rlabs.fitcircle.pro.annual_3999', subscription_expires_at: '2026-12-12T20:00:00.000Z' },
+  ],
+  [
+    'a Google Play annual purchase',
+    { subscription_tier: 'premium', subscription_status: 'active', subscription_platform: 'play_store', subscription_product_id: 'com.inov8rlabs.fitcircle.pro.annual:annual-3999', subscription_expires_at: '2027-12-05T20:00:00.000Z' },
+  ],
+  [
+    'a Stripe purchase (web checkout)',
+    { subscription_tier: 'premium', subscription_status: 'active', subscription_platform: 'stripe', subscription_product_id: 'prod_VMJ9kSPmFHVHNn', subscription_expires_at: '2027-12-05T20:00:00.000Z' },
+  ],
+];
+
+describe.each(PURCHASES)('purchase during a pass: %s', (_label, purchase) => {
+  it('is still Pro after the pass end; the lazy settle writes nothing', async () => {
+    await claimAndComplete('pro_pass');
+    expect(profiles.get(U)).toMatchObject(PASS_PIN);
+
+    // Two hours into the pass the purchase lands (webhook or the app's own sync).
+    advance(2 * HOUR);
+    profiles.set(U, { ...profiles.get(U)!, ...purchase });
+    const bought = { ...profiles.get(U)! };
+
+    // Checked while the pass would still run, just after its end, and a day later.
+    for (const wait of [HOUR, 22 * HOUR, HOUR, 24 * HOUR]) {
+      advance(wait);
+      expect(await RewardedProService.settleExpired(U)).toBe(false);
+      expect(profiles.get(U)).toEqual(bought);
+      expect(effectiveTier(profiles.get(U), clock)).toBe('premium');
+      expect(proSourceOf(profiles.get(U), clock)).toBe('store');
+    }
+    expect(clock.toISOString() > PASS_END).toBe(true);
+    expect(downgrade).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'Pro Pass Expired' }));
+
+    // The reward surfaces treat them as a subscriber: no pass, nothing to watch a video for.
+    const rewards = await RewardedProService.getRewards(U, ctx);
+    expect(rewards.proPass).toEqual({ active: false });
+    expect(rewards.offers.map((o) => o.reason)).toEqual(['has_pro', 'has_pro', 'has_pro']);
+  });
+
+  it('race: the expiry job read the ended pass, the purchase landed, then the write ran', async () => {
+    // The real write (defaultRewardDeps.downgrade) against a row that already holds the purchase.
+    const db = new FakeSupabase({ profiles: { uniqueKey: ['id'], rows: [{ ...freeProfile(U), ...purchase, subscription_will_renew: true }] } });
+    admin.client = db;
+    const before = { ...db.getRows('profiles')[0] };
+
+    await defaultRewardDeps.downgrade(U, freeProfile(U, PASS_PIN));
+    expect(db.getRows('profiles')[0]).toEqual(before);
+
+    // The same race through settleExpired: a stale read of the ended pin, nothing else to pin.
+    advance(25 * HOUR);
+    RewardedProService.useDeps({ ...RewardedProService.deps, profile: async () => freeProfile(U, PASS_PIN), pinPro: async () => false, downgrade: defaultRewardDeps.downgrade });
+    await RewardedProService.settleExpired(U);
+    expect(db.getRows('profiles')[0]).toEqual(before);
+    expect(effectiveTier(db.getRows('profiles')[0], clock)).toBe('premium');
+  });
+});
+
+describe('the expiry write (defaultRewardDeps.downgrade)', () => {
+  const rowOf = (db: FakeSupabase) => db.getRows('profiles')[0];
+  const seed = (state: Partial<RewardProfile>) => {
+    const db = new FakeSupabase({ profiles: { uniqueKey: ['id'], rows: [{ ...freeProfile(U), ...state, subscription_will_renew: false }] } });
+    admin.client = db;
+    return db;
+  };
+
+  it('control: it does end a pass that nobody replaced (so the guard above is not a no-op)', async () => {
+    const db = seed(PASS_PIN);
+    await defaultRewardDeps.downgrade(U, freeProfile(U, PASS_PIN));
+    expect(rowOf(db)).toMatchObject({
+      subscription_tier: 'free',
+      subscription_status: 'cancelled',
+      subscription_platform: null,
+      subscription_product_id: null,
+      subscription_will_renew: false,
+    });
+  });
+
+  it('a newer pass or winner days pinned meanwhile are left alone (product and end must both match)', async () => {
+    const extended = seed({ ...PASS_PIN, subscription_expires_at: '2026-12-07T18:00:00.000Z' });
+    await defaultRewardDeps.downgrade(U, freeProfile(U, PASS_PIN));
+    expect(rowOf(extended)).toMatchObject({ ...PASS_PIN, subscription_expires_at: '2026-12-07T18:00:00.000Z' });
+
+    const winner = seed({ ...PASS_PIN, subscription_product_id: 'winner_pro' });
+    await defaultRewardDeps.downgrade(U, freeProfile(U, PASS_PIN));
+    expect(rowOf(winner)).toMatchObject({ subscription_tier: 'premium', subscription_product_id: 'winner_pro' });
+  });
+
+  it('only the named person is written', async () => {
+    const db = new FakeSupabase({ profiles: { uniqueKey: ['id'], rows: [{ ...freeProfile(U), ...PASS_PIN }, { ...freeProfile(OTHER), ...PASS_PIN }] } });
+    admin.client = db;
+    await defaultRewardDeps.downgrade(U, freeProfile(U, PASS_PIN));
+    expect(db.getRows('profiles').map((r) => r.subscription_tier)).toEqual(['free', 'premium']);
+  });
+
+  it('a failed write is reported, never swallowed', async () => {
+    const failing: any = { update: () => failing, eq: () => failing, then: (resolve: (v: unknown) => unknown) => Promise.resolve({ error: { message: 'connection reset' } }).then(resolve) };
+    admin.client = { from: () => failing };
+    await expect(defaultRewardDeps.downgrade(U, freeProfile(U, PASS_PIN))).rejects.toThrow('downgrade failed: connection reset');
+  });
+});
+
+describe('the "pass ends soon" push (runPassEndingPushes)', () => {
+  it('goes to a pass holder with the corrected body, and never to a person who bought during the pass', async () => {
+    await claimAndComplete('pro_pass');
+    await claimAndComplete('pro_pass', OTHER);
+    // OTHER subscribes two hours into the pass.
+    profiles.set(OTHER, { ...profiles.get(OTHER)!, ...PURCHASES[0][1] });
+    admin.client = new FakeSupabase({ profiles: { uniqueKey: ['id'], rows: [...profiles.values()].map((p) => ({ ...p })) } });
+    const send = vi.spyOn(NotificationOrchestrator, 'send').mockResolvedValue({ sent: true });
+    try {
+      clock = new Date('2026-12-06T16:00:00Z'); // two hours before the pass ends
+      const summary = await RewardedProService.runPassEndingPushes();
+      expect(summary).toEqual({ candidates: 1, sent: 1, outcomes: { sent: 1 } });
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledWith(U, 'pro_pass_ending', {
+        dedupeKey: `pro_pass_ending:${U}:${PASS_END}`,
+        title: 'Your Pro pass ends in 2 hours',
+        // CONVERSION_SPRINT_SPEC §8.6: the body that is actually sent.
+        body: 'Keep Fitzy plans and scan every meal. Tap to keep Pro.',
+        proEndsAt: PASS_END,
+      });
+      const sent = send.mock.calls[0][2] as { title: string; body: string };
+      expect(`${sent.title} ${sent.body}`).not.toMatch(/unlimited/i);
+    } finally {
+      send.mockRestore();
+    }
+  });
+});
+
+describe('the hourly sweep (GET /api/cron/referrals) and a purchase made during a pass', () => {
+  // The route's own code runs: its selection of ended promotional Pro and its fallback write.
+  // Its collaborators are replaced for this import only (the modules above keep the real ones).
+  const sweep = { synced: [] as string[], revenueCatDown: false };
+  const MOCKED = [
+    '@/lib/utils/api-auth',
+    '@/lib/services/subscription-service',
+    '@/lib/services/complimentary-grant-service',
+    '@/lib/services/referral-service',
+    '@/lib/services/referral-reward-service',
+    '@/lib/services/referral-invite-service',
+    '@/lib/services/pro-lifecycle-push-service',
+  ];
+  const BUYERS = PURCHASES.map(([, purchase], i) => ({ ...freeProfile(`aaaaaaa${i}-2222-4333-8444-555555555555`), ...purchase, subscription_will_renew: true }));
+  let GET: (request: NextRequest) => Promise<Response>;
+  let db: FakeSupabase;
+
+  beforeAll(async () => {
+    vi.doMock('@/lib/utils/api-auth', () => ({ verifyCronSecret: () => true, createAdminSupabase: () => admin.client }));
+    vi.doMock('@/lib/services/subscription-service', () => ({
+      SubscriptionService: {
+        syncFromRevenueCat: async (userId: string) => {
+          sweep.synced.push(userId);
+          if (sweep.revenueCatDown) throw new Error('RevenueCat unavailable');
+        },
+      },
+    }));
+    vi.doMock('@/lib/services/complimentary-grant-service', () => ({ ComplimentaryGrantService: { holdIfGranted: async () => false } }));
+    vi.doMock('@/lib/services/referral-service', () => ({ ReferralService: { evaluatePending: async () => ({}), retryUndeliveredPushes: async () => ({}) } }));
+    vi.doMock('@/lib/services/referral-reward-service', () => ({ ReferralRewardService: { applyBanked: async () => ({ appliedDays: 0, lifetime: false }) } }));
+    vi.doMock('@/lib/services/referral-invite-service', () => ({ ReferralInviteService: { purgeStale: async () => 0 } }));
+    vi.doMock('@/lib/services/pro-lifecycle-push-service', () => ({ ProLifecyclePushService: { notifyExpired: async () => null } }));
+    ({ GET } = await import('../../../api/cron/referrals/route'));
+  });
+  afterAll(() => {
+    for (const id of MOCKED) vi.doUnmock(id);
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T19:00:00Z')); // one hour after the pass end
+    sweep.synced = [];
+    sweep.revenueCatDown = false;
+    // U let the pass end; every buyer bought during theirs.
+    db = new FakeSupabase({ profiles: { uniqueKey: ['id'], rows: [{ ...freeProfile(U), ...PASS_PIN, subscription_will_renew: false }, ...BUYERS.map((b) => ({ ...b }))] } });
+    admin.client = db;
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const run = async () => {
+    const res = await GET(new NextRequest('https://api.test/api/cron/referrals'));
+    expect(res.status).toBe(200);
+    return (await res.json()) as { expired: { checked: number; ended: number } };
+  };
+  const buyers = () => db.getRows('profiles').filter((r) => r.id !== U);
+
+  it('only the ended, unreplaced pass is picked up; the buyers are never offered to the expiry', async () => {
+    const out = await run();
+    expect(out.expired).toMatchObject({ checked: 1, ended: 1 });
+    expect(sweep.synced).toEqual([U]);
+    expect(buyers()).toEqual(BUYERS);
+    expect(track).toHaveBeenCalledWith(expect.objectContaining({ name: 'Pro Pass Expired', userId: U }));
+    expect(track).toHaveBeenCalledTimes(1);
+  });
+
+  it('with RevenueCat unreachable the fallback write ends the pass only; every buyer is still Pro', async () => {
+    sweep.revenueCatDown = true;
+    const out = await run();
+    expect(out.expired).toMatchObject({ checked: 1, ended: 1 });
+    expect(db.getRows('profiles').find((r) => r.id === U)).toMatchObject({ subscription_tier: 'free', subscription_status: 'cancelled', subscription_platform: null });
+    expect(buyers()).toEqual(BUYERS);
+    for (const row of buyers()) expect(effectiveTier(row, new Date())).toBe('premium');
   });
 });

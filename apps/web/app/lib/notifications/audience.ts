@@ -71,6 +71,14 @@ export const WINBACK_TYPES: ReadonlySet<NotificationType> = new Set<Notification
   'winback_day30',
 ]);
 
+/**
+ * Deliberately in NONE of the three sets above (docs/CONVERSION_SPRINT_SPEC.md §7.1, §7.2, §11):
+ * `trial_recap` and `trial_comeback`. Not transactional, so review, robot and QA accounts and
+ * dormant users are suppressed; not habit nudges, so a trialist who has been away for a few days
+ * (lapsed) still gets them; not win-back steps, so an active user gets them too.
+ * lifecycle-audience.test.ts pins this for both.
+ */
+
 /** Sent to dormant users too (a phone that still syncs is a strong win-back signal; §8.5). */
 const DORMANT_ALLOWED_TYPES: ReadonlySet<NotificationType> = new Set<NotificationType>(['health_sync_update']);
 

@@ -1,0 +1,16 @@
+{
+  "body": {
+    "analysisContext": "onboarding_first_meal",
+    "skip_fallback_save": true,
+    "source": "text",
+    "transcript": "salmon with rice and peas"
+  },
+  "expect": {
+    "analysisContext": "onboarding_first_meal",
+    "skip_fallback_save": true,
+    "source": "text",
+    "transcript": "salmon with rice and peas"
+  },
+  "method": "POST",
+  "path": "/api/mobile/food/voice-parse"
+}

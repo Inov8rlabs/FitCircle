@@ -45,6 +45,12 @@ export interface RevenueCatEvent {
   transferred_to?: string[];
   /** RENEWAL only: true when this renewal is a free trial converting to paid. */
   is_trial_conversion?: boolean;
+  /**
+   * The RevenueCat offering the purchase was made from. Not read here: it is stored with the event
+   * (`subscription_events.raw`) and read there by the comeback offer rules
+   * (lib/conversion/offers/rules.ts), which never key on a product id.
+   */
+  presented_offering_id?: string | null;
   /** RevenueCat customer attributes, e.g. `$mediaSource: { value, updated_at_ms }` (ads attribution fallback). */
   subscriber_attributes?: Record<string, { value?: string | null } | undefined>;
   country_code?: string | null;
@@ -68,6 +74,14 @@ const NO_ENTITLEMENT_EFFECT = new Set([
   'VIRTUAL_CURRENCY_TRANSACTION',
   'EXPERIMENT_ENROLLMENT',
 ]);
+
+/**
+ * A purchase by the person in a store: the events the comeback offer reconcile follows
+ * (docs/CONVERSION_SPRINT_SPEC.md §4.4). PRODUCT_CHANGE and UNCANCELLATION are not purchases by a
+ * lapsed trialist, and PROMOTIONAL (grants) is not a store. Never keyed on a product id.
+ */
+const COMEBACK_PURCHASE_TYPES = new Set(['INITIAL_PURCHASE', 'RENEWAL', 'NON_RENEWING_PURCHASE']);
+const COMEBACK_PURCHASE_STORES = new Set(['APP_STORE', 'MAC_APP_STORE', 'PLAY_STORE', 'STRIPE']);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -256,6 +270,9 @@ export class SubscriptionService {
           console.warn('[SubscriptionService] stale-event resync failed:', profile.id, event.type, err?.message);
         }
       }
+      // The purchase event is stored (step 1) even though it is not applied here. This is the
+      // usual path of an in-app purchase: the app's sync call lands before the webhook.
+      await this.reconcileComebackOffer(profile.id, event);
       return 'stale_event';
     }
 
@@ -332,7 +349,27 @@ export class SubscriptionService {
       }
     }
 
+    // After the grant and the payments row, so nothing above depends on it.
+    await this.reconcileComebackOffer(profile.id, event);
+
     return 'applied';
+  }
+
+  /**
+   * Comeback offer follower (docs/CONVERSION_SPRINT_SPEC.md §4.4): after a STORED store purchase
+   * event, close the person's live comeback offer (`redeemed` when the purchase followed a claim,
+   * else `void`). It is decided from stored subscription_events rows, so it gives the same result
+   * on the `stale_event` exit as on the applied one. For a person with no live offer it is one
+   * indexed read.
+   *
+   * A follower, like the streak save backstop: lazy import with `.catch`. It never throws into the
+   * webhook and never changes the outcome.
+   */
+  private static async reconcileComebackOffer(userId: string, event: RevenueCatEvent): Promise<void> {
+    if (!COMEBACK_PURCHASE_TYPES.has(event.type) || !COMEBACK_PURCHASE_STORES.has(event.store ?? '')) return;
+    await import('../conversion/offers/service')
+      .then(({ ConversionOfferService }) => ConversionOfferService.reconcilePurchases(userId))
+      .catch((err: unknown) => console.error('[SubscriptionService] comeback offer reconcile failed:', err instanceof Error ? err.message : String(err)));
   }
 
   /**
@@ -620,10 +657,15 @@ export class SubscriptionService {
       try {
         const { data, error } = await supabase.from('profiles').select('trial_started_at, trial_ends_at').eq('id', userId).maybeSingle();
         if (!error && data && (!data.trial_started_at || data.trial_ends_at !== state.expiresAt)) {
-          await supabase
+          // The stored trial is over and this one ends at another time: a second trial, which
+          // starts now. Keeping the old start would count days and meals from before it.
+          const storedEnd = Date.parse(data.trial_ends_at ?? '');
+          const secondTrial = storedEnd < Date.parse(now) && storedEnd !== Date.parse(state.expiresAt);
+          const { error: backfillError } = await supabase
             .from('profiles')
-            .update({ trial_started_at: data.trial_started_at ?? now, trial_ends_at: state.expiresAt })
+            .update({ trial_started_at: secondTrial ? now : (data.trial_started_at ?? now), trial_ends_at: state.expiresAt })
             .eq('id', userId);
+          if (backfillError) throw backfillError;
         }
       } catch (err: any) {
         console.warn('[SubscriptionService] trial backfill failed:', err?.message);

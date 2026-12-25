@@ -15,7 +15,7 @@ import { resetRemoteConfigCache } from '@/lib/remote-config/service';
 import { createAdminSupabase } from '@/lib/supabase-admin';
 
 import { FakeSupabase } from '../../../../__tests__/helpers/fake-supabase';
-import { FakeAsc, FakePlay, SUBS, TERRITORIES } from '../../stores/__tests__/fake-stores';
+import { EXIT_SAVE, FakeAsc, FakePlay, SUBS, TERRITORIES } from '../../stores/__tests__/fake-stores';
 import { TrialSyncService, effectiveTrialDays } from '../trial-sync';
 
 vi.mock('@/lib/supabase-admin', () => ({ createAdminSupabase: vi.fn() }));
@@ -289,5 +289,250 @@ describe('apply', () => {
     expect(r.ok).toBe(false);
     expect(r.steps.find((s) => s.id === 'verify')).toMatchObject({ status: 'failed', error: expect.stringMatching(/expected one active 7-day trial offer/) });
     expect(db.getRows('remote_config_defaults')[0].value).toBe(3);
+  });
+});
+
+/**
+ * Excluded products (remote config trial_sync_excluded_products, docs/TRIAL_SYNC.md §3.4): store products whose
+ * trial is set by hand (the exit-save annual plan keeps 3 days, or none) are skipped by the in-sync check, the
+ * plan, the apply and the read-back. With no list every test above is unchanged.
+ */
+describe('excluded products (trial_sync_excluded_products)', () => {
+  const IOS = EXIT_SAVE.appStore.productId; // com.inov8rlabs.fitcircle.pro.annual_2999_save
+  const PLAY = `${EXIT_SAVE.playBasePlan.productId}:${EXIT_SAVE.playBasePlan.basePlanId}`; // com.inov8rlabs.fitcircle.pro.annual:annual-save
+  const exclude = (value: unknown) => {
+    const rows = db.getRows('remote_config_defaults');
+    const at = rows.findIndex((r) => r.config_key === 'trial_sync_excluded_products');
+    if (at >= 0) rows.splice(at, 1);
+    db.seed('remote_config_defaults', [{ config_key: 'trial_sync_excluded_products', value, updated_by: ACTOR.email, updated_at: '2026-12-24T00:00:00Z' }]);
+    resetRemoteConfigCache();
+  };
+  /** Both stores: the two shipped plans at `days`, plus the exit-save plan with a 3-day trial. */
+  const storesWithExitSave = (days: 3 | 7) => {
+    asc = new FakeAsc(days === 7 ? 'ONE_WEEK' : 'THREE_DAYS');
+    asc.addSubscription(EXIT_SAVE.appStore, 'THREE_DAYS');
+    play = new FakePlay(days);
+    play.addBasePlan(EXIT_SAVE.playBasePlan, 3);
+  };
+  const exitSaveAscOffers = () => asc.offers.filter((o) => o.subscriptionId === EXIT_SAVE.appStore.id);
+  const exitSavePlayOffers = () => play.offers.filter((o) => o.basePlanId === EXIT_SAVE.playBasePlan.basePlanId);
+  const allInSyncAt7 = () => {
+    db.getRows('remote_config_rules').length = 0;
+    db.getRows('remote_config_defaults')[0].value = 7;
+  };
+
+  it('no list: the status carries none of the optional fields', async () => {
+    const s = await service().status();
+    expect('excludedProducts' in s.remoteConfig).toBe(false);
+    expect(s.appStore.subscriptions.some((x) => 'excluded' in x)).toBe(false);
+    expect(s.googlePlay.basePlans.some((x) => 'excluded' in x)).toBe(false);
+    // An explicitly empty list is the same status (apart from the timestamp-free fields compared here).
+    exclude([]);
+    const empty = await service().status();
+    expect(empty).toEqual(s);
+  });
+
+  it('status: a 3-day exit-save plan among 7-day ones reads consistent at 7 and in sync once excluded', async () => {
+    storesWithExitSave(7);
+    allInSyncAt7();
+    const before = await service().status();
+    expect(before.appStore).toMatchObject({ days: null, consistent: false });
+    expect(before.googlePlay).toMatchObject({ days: null, consistent: false });
+    expect(before.inSync).toBe(false);
+
+    exclude([PLAY, IOS]);
+    const s = await service().status();
+    expect(s.appStore).toMatchObject({ days: 7, consistent: true, territories: TERRITORIES, error: null });
+    expect(s.googlePlay).toMatchObject({ days: 7, consistent: true });
+    expect(s.inSync).toBe(true);
+    expect(s.issues).toEqual([]);
+    // Optional wire fields (addendum 2.6): `excluded: true` only on the excluded rows, the sorted list on remoteConfig.
+    expect(s.appStore.subscriptions.map((x) => [x.productId, x.excluded])).toEqual([
+      [SUBS[1].productId, undefined],
+      [IOS, true],
+      [SUBS[0].productId, undefined],
+    ]);
+    expect(s.googlePlay.basePlans.map((x) => [`${x.productId}:${x.basePlanId}`, x.excluded]).sort()).toEqual(
+      [
+        [`${SUBS[0].productId}:monthly`, undefined],
+        [`${SUBS[1].productId}:annual`, undefined],
+        [PLAY, true],
+      ].sort()
+    );
+    expect(s.remoteConfig.excludedProducts).toEqual([PLAY, IOS].sort());
+    // One warning line per excluded product, and the offers of an excluded product are still listed.
+    expect(s.warnings.filter((w) => w.includes('excluded from trial sync'))).toHaveLength(2);
+    expect(s.warnings.join(' ')).toMatch(/App Store Pro Annual \(exit-save\) \(com\.inov8rlabs\.fitcircle\.pro\.annual_2999_save\) is excluded/);
+    expect(s.warnings.join(' ')).toMatch(/Google Play com\.inov8rlabs\.fitcircle\.pro\.annual\/annual-save is excluded/);
+    expect(s.appStore.subscriptions.find((x) => x.excluded)!.offers).toHaveLength(TERRITORIES.length);
+    expect(asc.writes()).toEqual([]);
+    expect(play.writes()).toEqual([]);
+  });
+
+  it('plan: no step touches an excluded product; in sync at 7 the plan is a no-op', async () => {
+    storesWithExitSave(7);
+    allInSyncAt7();
+    exclude([IOS, PLAY]);
+    const noop = await service().plan(7);
+    expect(noop).toMatchObject({ valid: true, noop: true, steps: [] });
+
+    // Without the list the same state plans to rewrite the exit-save trial on both stores.
+    exclude([]);
+    const without = await service().plan(7);
+    expect(without.steps.filter((x) => x.store === 'app_store')).toHaveLength(TERRITORIES.length * 2);
+    expect(without.steps.filter((x) => x.store === 'google_play').map((x) => x.action)).toEqual(['create_offer', 'activate_offer', 'deactivate_offer']);
+  });
+
+  it('plan: an excluded product with no trial gets no create step', async () => {
+    asc = new FakeAsc('ONE_WEEK');
+    asc.addSubscription(EXIT_SAVE.appStore); // no introductory offer at all
+    play = new FakePlay(7);
+    play.addBasePlan(EXIT_SAVE.playBasePlan, 3, 'INACTIVE'); // a trial offer that was switched off
+    allInSyncAt7();
+
+    const without = await service().plan(7);
+    expect(without.steps.filter((x) => x.store === 'app_store').map((x) => x.action)).toEqual(TERRITORIES.map(() => 'create_offer'));
+    expect(without.steps.filter((x) => x.store === 'google_play').map((x) => x.action)).toEqual(['create_offer', 'activate_offer']);
+
+    exclude([IOS, PLAY]);
+    const p = await service().plan(7);
+    expect(p).toMatchObject({ valid: true, noop: true, steps: [] });
+    expect(p.status.inSync).toBe(true);
+    expect(p.warnings.join(' ')).not.toMatch(/one will be created/);
+  });
+
+  it('apply: the others move 3 → 7, the excluded products keep their 3-day trial and the read-back passes', async () => {
+    storesWithExitSave(3);
+    exclude([IOS, PLAY]);
+    const ascBefore = JSON.stringify(exitSaveAscOffers());
+    const playBefore = JSON.stringify(exitSavePlayOffers());
+
+    const svc = service();
+    const p = await svc.plan(7);
+    expect(p.valid).toBe(true);
+    expect(p.steps.filter((x) => x.store === 'app_store')).toHaveLength(SUBS.length * TERRITORIES.length * 2);
+    expect(p.steps.filter((x) => x.store === 'google_play')).toHaveLength(6);
+    expect(JSON.stringify(p.steps)).not.toContain(EXIT_SAVE.appStore.id);
+    expect(JSON.stringify(p.steps)).not.toContain('annual-save');
+
+    const r = await svc.apply(7, p.planHash, ACTOR);
+    expect(r.ok).toBe(true);
+    expect(r.steps.find((x) => x.id === 'verify')!.status).toBe('done');
+    expect(r.remoteConfigChanged).toBe(true);
+    // The excluded products are byte-for-byte what they were; no write named them.
+    expect(JSON.stringify(exitSaveAscOffers())).toBe(ascBefore);
+    expect(JSON.stringify(exitSavePlayOffers())).toBe(playBefore);
+    expect(asc.writes().some((c) => JSON.stringify(c.body ?? '').includes(EXIT_SAVE.appStore.id))).toBe(false);
+    expect(play.writes().some((c) => decodeURIComponent(c.url).includes('annual-save'))).toBe(false);
+    // Everything else is at 7 days.
+    expect(asc.offers.filter((o) => o.subscriptionId !== EXIT_SAVE.appStore.id).every((o) => o.duration === 'ONE_WEEK')).toBe(true);
+    expect(play.offers.filter((o) => o.state === 'ACTIVE').map((o) => o.offerId).sort()).toEqual(['annual-save-trial3d', 'annual-trial7d', 'monthly-trial7d']);
+    expect(r.status).toMatchObject({ inSync: true, appStore: { days: 7, consistent: true }, googlePlay: { days: 7, consistent: true } });
+    expect(r.status!.remoteConfig.excludedProducts).toEqual([PLAY, IOS].sort());
+    // A second run is a no-op.
+    expect((await svc.plan(7)).noop).toBe(true);
+  });
+
+  it('apply: already in sync apart from the excluded products: only the read-back runs, and it passes', async () => {
+    storesWithExitSave(7);
+    allInSyncAt7();
+    exclude([IOS, PLAY]);
+    const svc = service();
+    const p = await svc.plan(7);
+    const r = await svc.apply(7, p.planHash, ACTOR);
+    expect(r.ok).toBe(true);
+    expect(r.steps.map((x) => [x.id, x.status])).toEqual([['verify', 'done']]);
+    expect(r.message).toMatch(/Already in sync at 7 days/);
+    expect(asc.writes()).toEqual([]);
+    expect(play.writes()).toEqual([]);
+  });
+
+  it('the plan hash changes when the list changes; an empty list is the hash from before the list existed', async () => {
+    storesWithExitSave(7);
+    const none = (await service().plan(7)).planHash;
+    exclude([]);
+    expect((await service().plan(7)).planHash).toBe(none);
+    exclude([IOS]);
+    const one = (await service().plan(7)).planHash;
+    expect(one).not.toBe(none);
+    exclude([IOS, PLAY]);
+    const two = (await service().plan(7)).planHash;
+    expect(two).not.toBe(one);
+    expect(two).not.toBe(none);
+    // The order of the stored list is not a change.
+    exclude([PLAY, IOS]);
+    expect((await service().plan(7)).planHash).toBe(two);
+  });
+
+  it('apply refuses (PLAN_STALE) when the list changed after the preview, and writes nothing', async () => {
+    storesWithExitSave(3);
+    exclude([IOS, PLAY]);
+    const svc = service();
+    const p = await svc.plan(7);
+    exclude([IOS]); // the Play base plan is no longer protected: the previewed plan is not the plan any more
+    await expect(svc.apply(7, p.planHash, ACTOR)).rejects.toMatchObject({ status: 409, code: 'PLAN_STALE' });
+    expect(asc.writes()).toEqual([]);
+    expect(play.writes()).toEqual([]);
+    expect(auditRows()).toEqual([]);
+  });
+
+  it('an entry that names nothing in a store is called out; nothing is excluded by it', async () => {
+    storesWithExitSave(7);
+    allInSyncAt7();
+    exclude(['com.inov8rlabs.fitcircle.pro.annual_2999_sav', 'com.inov8rlabs.fitcircle.pro.annual:anual-save']);
+    const s = await service().status();
+    expect(s.inSync).toBe(false);
+    expect(s.warnings.join(' ')).toMatch(/"com\.inov8rlabs\.fitcircle\.pro\.annual_2999_sav" matches no App Store subscription/);
+    expect(s.warnings.join(' ')).toMatch(/"com\.inov8rlabs\.fitcircle\.pro\.annual:anual-save" matches no Google Play base plan/);
+    expect(s.warnings.some((w) => w.includes('excluded from trial sync'))).toBe(false);
+    expect(s.remoteConfig.excludedProducts).toHaveLength(2);
+  });
+
+  it('only the default value counts: rules on the key are ignored; an invalid stored value excludes nothing and blocks Apply', async () => {
+    storesWithExitSave(7);
+    allInSyncAt7();
+    db.seed('remote_config_rules', [
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        config_key: 'trial_sync_excluded_products',
+        name: 'iOS only',
+        enabled: true,
+        priority: 100,
+        audience: { platforms: ['ios'] },
+        value: [IOS, PLAY],
+        created_by: ACTOR.email,
+        created_at: '2026-12-24T00:00:00Z',
+        updated_by: ACTOR.email,
+        updated_at: '2026-12-24T00:00:00Z',
+      },
+    ]);
+    resetRemoteConfigCache();
+    const ruled = await service().status();
+    expect(ruled.inSync).toBe(false);
+    expect('excludedProducts' in ruled.remoteConfig).toBe(false);
+    expect(ruled.warnings.join(' ')).toMatch(/rule "iOS only" on trial_sync_excluded_products is ignored/);
+
+    exclude(['has a space']);
+    const invalid = await service().status();
+    expect(invalid.inSync).toBe(false);
+    expect('excludedProducts' in invalid.remoteConfig).toBe(false);
+    expect(invalid.warnings.join(' ')).toMatch(/trial_sync_excluded_products holds an invalid value/);
+
+    // Fail closed: the owner meant to protect something, so no plan is valid and nothing is written.
+    const svc = service();
+    const p = await svc.plan(3);
+    expect(p.valid).toBe(false);
+    expect(p.errors.join(' ')).toMatch(/trial_sync_excluded_products holds an invalid value\. Fix it in Remote config before applying/);
+    await expect(svc.apply(3, p.planHash, ACTOR)).rejects.toMatchObject({ status: 422, code: 'PLAN_INVALID' });
+    expect(asc.writes()).toEqual([]);
+    expect(play.writes()).toEqual([]);
+    expect(auditRows()).toEqual([]);
+    expect(db.getRows('remote_config_defaults').find((r) => r.config_key === 'trial_days')?.value).toBe(7);
+
+    // Fixed: the same change is valid again and the exit-save products are left alone.
+    exclude([IOS, PLAY]);
+    const fixed = await service().plan(3);
+    expect(fixed.valid).toBe(true);
+    expect(fixed.steps.some((step) => step.description.includes('annual-save') || step.description.includes('annual_2999_save'))).toBe(false);
   });
 });

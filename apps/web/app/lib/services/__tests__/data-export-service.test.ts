@@ -112,6 +112,8 @@ function seedEveryTable(target: ExportDb) {
   target.seed('exercise_sets', { id: 'set-theirs', workout_exercise_id: 'we-theirs', reps: 3 });
   target.seed('plan_days', { id: 'pd-mine', plan_id: 'workout_plans-mine', name: 'Push' });
   target.seed('plan_days', { id: 'pd-theirs', plan_id: 'workout_plans-theirs', name: 'Pull' });
+  target.seed('conversion_offer_events', { id: 'coe-mine', offer_id: 'conversion_offers-mine', event: 'viewed' });
+  target.seed('conversion_offer_events', { id: 'coe-theirs', offer_id: 'conversion_offers-theirs', event: 'viewed' });
   target.seed('plan_exercises', { id: 'pe-mine', plan_day_id: 'pd-mine', target_sets: 3 });
   target.seed('plan_exercises', { id: 'pe-theirs', plan_day_id: 'pd-theirs', target_sets: 4 });
 }

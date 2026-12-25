@@ -110,6 +110,44 @@ describe('planForcedTrialPatch (scripts/onboarding-forced-trial-experiment.ts)',
   it('refuses another experiment', () => {
     expect(() => planForcedTrialPatch({ key: 'onboarding_v2', arms: PROD_ARMS, audience: {} }, RECOMMENDED_ALLOCATION)).toThrow();
   });
+
+  describe('pricing overrides on the hard arm survive the script (docs/PAYWALL_DEFAULT_PLAN.md §6.4)', () => {
+    const OVERRIDES = { exit_save_offering_id: 'q5_exit_save_2999_notrial', offering_id: 'q5_annual_3999_3d' };
+    const live = (payload: Record<string, unknown>, name = FORCED_TRIAL_ARM_NAME) =>
+      planned.patch.arms!.map((a) => (a.key === planned.forcedKey ? { ...a, name, payload } : { ...a, payload: { ...a.payload } }));
+    const run = (arms: ExperimentArm[]) => planForcedTrialPatch({ key: 'onboarding_paywall', arms, audience: planned.patch.audience! }, RECOMMENDED_ALLOCATION);
+    const forcedOf = (p: ReturnType<typeof run>) => p.patch.arms!.find((a) => a.key === p.forcedKey)!;
+
+    it('a hard arm that already carries both keeps both, and the run is a no-op', () => {
+      const p = run(live({ ...FORCED_TRIAL_PAYLOAD, ...OVERRIDES }));
+      expect(p.changes).toEqual([]);
+      expect(forcedOf(p).payload).toEqual({ layout: 'plans', paywall: 'hard', trial_timeline: true, ...OVERRIDES });
+      expect(p.forcedKey).toBe(planned.forcedKey);
+    });
+
+    it('a drifted hard arm is normalised without dropping either key', () => {
+      // Renamed, timeline off, layout changed: the three owned keys are reset, the two overrides stay.
+      const p = run(live({ ...OVERRIDES, paywall: 'hard', layout: 'annual_savings', trial_timeline: false, note: 'kept too' }, 'Hard paywall'));
+      expect(p.changes).toHaveLength(1);
+      expect(forcedOf(p).name).toBe(FORCED_TRIAL_ARM_NAME);
+      expect(forcedOf(p).payload).toEqual({ layout: 'plans', paywall: 'hard', trial_timeline: true, ...OVERRIDES, note: 'kept too' });
+      expect(() => armsSchema.parse(p.patch.arms)).not.toThrow();
+      // And the result is stable.
+      expect(run(p.patch.arms!).changes).toEqual([]);
+    });
+
+    it('the key order of a stored payload is not a change', () => {
+      const p = run(live({ trial_timeline: true, paywall: 'hard', layout: 'plans' }));
+      expect(p.changes).toEqual([]);
+    });
+
+    it('other arms keep their payloads as well', () => {
+      const arms = live({ ...FORCED_TRIAL_PAYLOAD, ...OVERRIDES }).map((a) => (a.key === 'control' ? { ...a, payload: { ...a.payload, exit_save_offering_id: 'none' } } : a));
+      const p = run(arms);
+      expect(p.changes).toEqual([]);
+      expect(p.patch.arms!.find((a) => a.key === 'control')!.payload).toEqual({ layout: 'plans', paywall: 'soft', trial_timeline: true, exit_save_offering_id: 'none' });
+    });
+  });
 });
 
 describe('hard-paywall eligibility (lib/experiments/assign.ts)', () => {

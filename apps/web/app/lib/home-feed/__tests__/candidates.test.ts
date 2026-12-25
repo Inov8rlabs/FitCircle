@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildCandidates, clientSupports, ineligibleReason, parseClientCards } from '../candidates';
+import type { WorkoutsTeaserCardProps } from '../../workouts/types';
+import {
+  COMEBACK_PROMO_KEY,
+  COMEBACK_SUPERSEDED_PROMO_KEYS,
+  COMEBACK_SUPERSEDED_REASON,
+  COMEBACK_TEASER_REASON,
+  buildCandidates,
+  clientSupports,
+  comebackSupersededTypes,
+  ineligibleReason,
+  parseClientCards,
+} from '../candidates';
 import { CATALOG, DEFAULT_ORDER, PROMO_TYPES, cardId, catalogEntry, defaultIndex, isPromo } from '../catalog';
 
-import { IOS_SUPPORT, SPEC_SUPPORT, makeCtx, types, withCampaign } from './helpers';
+import { IOS_CARDS, IOS_SUPPORT, SPEC_SUPPORT, makeCtx, types, withCampaign } from './helpers';
 
 describe('catalog', () => {
   it('has every default-order type at version 1, and the spec promo set', () => {
@@ -113,5 +124,49 @@ describe('buildCandidates', () => {
 
   it('no context (kill switch) → every declared card eligible', () => {
     expect(types(buildCandidates(null, SPEC_SUPPORT).eligible)).toEqual([...DEFAULT_ORDER]);
+  });
+});
+
+describe('the comeback offer card steps the other paywall cards aside (CONVERSION_SPRINT_SPEC §4.7)', () => {
+  const teaser = (variant: 'intro' | 'plan_saved') => ({ variant }) as WorkoutsTeaserCardProps;
+  const SUPPORT_122 = parseClientCards(`${IOS_CARDS},promo@1,workouts_teaser@1`);
+
+  it('the promo key, the promos that step aside and the two reasons', () => {
+    expect(COMEBACK_PROMO_KEY).toBe('trial_comeback');
+    expect([...COMEBACK_SUPERSEDED_PROMO_KEYS].sort()).toEqual(['fitzy_recommendations', 'pro_value']);
+    expect(COMEBACK_SUPERSEDED_REASON).toBe('superseded_by_trial_comeback');
+    expect(COMEBACK_TEASER_REASON).toBe('comeback_offer_live');
+  });
+
+  it('pro_upsell always; workouts_teaser only in its plan_saved variant', () => {
+    expect([...comebackSupersededTypes(makeCtx({ workoutsTeaser: null }))]).toEqual([['pro_upsell', 'superseded_by_trial_comeback']]);
+    expect([...comebackSupersededTypes(makeCtx({ workoutsTeaser: teaser('intro') }))]).toEqual([['pro_upsell', 'superseded_by_trial_comeback']]);
+    expect([...comebackSupersededTypes(null)]).toEqual([['pro_upsell', 'superseded_by_trial_comeback']]);
+    expect(Object.fromEntries(comebackSupersededTypes(makeCtx({ workoutsTeaser: teaser('plan_saved') })))).toEqual({
+      pro_upsell: 'superseded_by_trial_comeback',
+      workouts_teaser: 'comeback_offer_live',
+    });
+  });
+
+  it('applied through buildCandidates: plan_saved teaser and pro_upsell are suppressed with their reasons', () => {
+    const ctx = makeCtx({ workoutsTeaser: teaser('plan_saved') });
+    const set = buildCandidates(ctx, SUPPORT_122, { superseded: comebackSupersededTypes(ctx) });
+    expect(types(set.eligible)).not.toContain('workouts_teaser');
+    expect(types(set.eligible)).not.toContain('pro_upsell');
+    expect(set.reasons?.workouts_teaser).toBe('comeback_offer_live');
+    expect(set.reasons?.pro_upsell).toBe('superseded_by_trial_comeback');
+  });
+
+  it('the intro teaser stays eligible, and pro_upsell is named as stepping aside for the comeback card, not for the teaser', () => {
+    const ctx = makeCtx({ workoutsTeaser: teaser('intro') });
+    const set = buildCandidates(ctx, SUPPORT_122, { superseded: comebackSupersededTypes(ctx) });
+    expect(types(set.eligible)).toContain('workouts_teaser');
+    expect(set.reasons?.workouts_teaser).toBeUndefined();
+    expect(set.reasons?.pro_upsell).toBe('superseded_by_trial_comeback');
+  });
+
+  it('a hint keeps its own reason (an unknown plan state never drops the teaser by this rule)', () => {
+    const ctx = makeCtx({ workoutsTeaser: teaser('plan_saved'), isPro: true });
+    expect(buildCandidates(ctx, SUPPORT_122, { superseded: comebackSupersededTypes(ctx) }).reasons?.pro_upsell).toBe('already_pro');
   });
 });

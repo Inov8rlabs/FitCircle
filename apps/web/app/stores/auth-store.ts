@@ -106,6 +106,8 @@ interface RegisterData {
    * browser, cleared cookies). Cleared by the claim once settled.
    */
   invite?: { ref: string | null; circle: string | null } | null;
+  /** Came through the web funnel: the email-confirmation link then lands on /start/ready. */
+  flow?: 'funnel';
 }
 
 const defaultPreferences: UserPreferences = {
@@ -286,6 +288,7 @@ export const useAuthStore = create<AuthState>()(
               ...(data.birthYear ? { birthYear: data.birthYear } : {}),
               ...(data.invite?.ref ? { ref: data.invite.ref } : {}),
               ...(data.invite?.circle ? { circle: data.invite.circle } : {}),
+              ...(data.flow ? { flow: data.flow } : {}),
             }),
           });
           const payload: any = await res.json().catch(() => ({}));

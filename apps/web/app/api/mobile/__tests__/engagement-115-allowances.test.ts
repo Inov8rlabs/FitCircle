@@ -28,6 +28,47 @@ vi.mock('@/lib/middleware/mobile-auth', async () => {
     },
   };
 });
+// --- Parse routes (CONVERSION_SPRINT_SPEC §6.1, last block of this file) ------------------------
+// The three routes run for real; only the model call is replaced. The stand-in reserves the credit
+// exactly where the real service does (UsageService.reserveFoodAi, before the model call), so
+// every count below is the real one.
+const parse = vi.hoisted(() => ({ n: 0, totals: { calories: 610, proteinG: 45, carbsG: 52, fatG: 22, fiberG: 6, sugarG: 4, sodiumMg: 900 } as Record<string, number> }));
+vi.mock('@/lib/services/nutrition-intelligence-service', async () => {
+  const { UsageService: Usage } = await import('@/lib/services/usage-service');
+  const reserve = (userId: string, kind: string) => Usage.reserveFoodAi(userId, `${kind}-${++parse.n}`);
+  const draft = (inputMethod: string) => ({ items: [], overallConfidence: 0.9, notes: null, inputMethod, cached: false, totals: { ...parse.totals } });
+  return {
+    NutritionIntelligenceService: {
+      parsePhoto: async (userId: string) => {
+        await reserve(userId, 'photo');
+        return draft('photo');
+      },
+      parseVoice: async (userId: string) => {
+        await reserve(userId, 'voice');
+        return draft('voice');
+      },
+      estimateItem: async (userId: string) => {
+        await reserve(userId, 'item');
+        return { name: 'Rice', calories: 130, proteinG: 3 };
+      },
+      // Option B (a refused scan keeps the photo / note); nothing here reads the result.
+      saveUnparsedPhoto: async () => ({ entryId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }),
+      saveUnparsedVoice: async () => ({ entryId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }),
+      unparsedPhotoKey: () => 'photo-key',
+      attachFallbackImages: async () => undefined,
+      ownsFoodLogEntry: async () => false,
+    },
+  };
+});
+// AI consent gate: allow-all here; the rule itself is tested in consent-service / ai-consent-routes tests.
+vi.mock('@/lib/services/consent-service', async (orig) => (await import('@/lib/services/__tests__/consent-stub')).allowAllConsentModule(orig));
+// The per-user abuse limiter is in-process and has its own tests.
+vi.mock('@/lib/security/abuse-limits', () => ({ enforceAbuseLimits: async () => null }));
+// `after()` needs a request scope; the hooks it defers (training capture, photo attach) are not under test.
+vi.mock('next/server', async (importOriginal) => {
+  const original: Record<string, unknown> = await importOriginal();
+  return { ...original, after: () => undefined };
+});
 
 import { describeFitzyError } from '@/lib/fitzy/http';
 import { foodAiUpgradeDetails, foodAiUpgradeMessage } from '@/lib/fitzy/paywall';
@@ -36,6 +77,9 @@ import { FakeDb, getDb, setDb } from '@/lib/services/__tests__/fake-supabase-adm
 import { UpgradeRequiredError, UsageService } from '@/lib/services/usage-service';
 
 import { GET as entitlements } from '../entitlements/route';
+import { POST as estimateItem } from '../food/estimate-item/route';
+import { POST as photoParse } from '../food/photo-parse/route';
+import { POST as voiceParse } from '../food/voice-parse/route';
 
 const USER = '11111111-2222-3333-4444-555555555555';
 const OTHER = '99999999-2222-3333-4444-555555555555';
@@ -329,5 +373,170 @@ describe('F3 Pro and gate dark', () => {
     getDb().remote_config_defaults.push({ config_key: 'meal_share_prompt', value: 'off', updated_by: 'ops', updated_at: '2026-11-13T00:00:00Z' });
     resetRemoteConfigCache();
     expect((await ent(as(IOS, '1.1.5'))).clientConfig).toEqual({ mealSharePrompt: false, streakSaveOffer: true, ...wave0 });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Conversion sprint (docs/CONVERSION_SPRINT_SPEC.md §6.1, §8.1): the `allowance` a successful
+// parse returns to a `conversion@1` caller IS `entitlements.allowances.foodScans` as it stands
+// after that scan was counted. Real routes, real UsageService, real remote-config rules; the
+// meter of a 1.2.2 app can refresh from the response instead of refetching entitlements.
+// ---------------------------------------------------------------------------------------------
+describe.each([
+  ['iOS', IOS],
+  ['Android', ANDROID],
+])('conversion@1: parse `allowance` equals entitlements after the scan, %s', (_label, base) => {
+  const TOKEN = 'chat_badge, meal_drafts, paywall_exit_save@1, conversion@1';
+  const SHIPPED = 'chat_badge, meal_drafts, workouts@1, promo@1';
+
+  /** Headers of one app session: the route request and next/headers see the same ones. */
+  const session = (features: string | null = TOKEN, version = '1.2.2', tz: string | null = TZ) => {
+    const req = as(features === null ? base : { ...base, 'X-Client-Features': features }, version, tz);
+    return { headers: new Headers(req.headers), entitlements: () => ent(req) };
+  };
+  type Session = ReturnType<typeof session>;
+
+  /** A photo upload (the handler reads `formData()` only; see photo-parse/__tests__/route.test.ts). */
+  const photo = async (sess: Session, fields: Record<string, string> = {}) => {
+    const image = { name: 'meal.jpg', type: 'image/jpeg', size: 3, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+    const form = { getAll: (key: string) => (key === 'image' ? [image] : []), get: (key: string) => (key in fields ? fields[key] : null) };
+    return photoParse({ formData: async () => form, headers: sess.headers } as any);
+  };
+  const json = (path: string, sess: Session, body: unknown) => {
+    const headers = new Headers(sess.headers);
+    headers.set('content-type', 'application/json');
+    return new NextRequest(`https://www.fitcircle.ai/api/mobile/food/${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  };
+  const describeMeal = (sess: Session, body: Record<string, unknown> = {}) =>
+    voiceParse(json('voice-parse', sess, { transcript: 'chicken bowl with rice', source: 'text', skip_fallback_save: true, ...body }));
+  const estimate = (sess: Session) => estimateItem(json('estimate-item', sess, { name: 'Rice', grams: 100 }));
+
+  const ok = async (res: Response) => {
+    expect(res.status).toBe(200);
+    return (await res.json()).data as Record<string, any>;
+  };
+  const scans = () => getDb().nutrition_parse_log.filter((r) => r.user_id === USER).length;
+
+  beforeEach(() => {
+    parse.totals = { calories: 610, proteinG: 45, carbsG: 52, fatG: 22, fiberG: 6, sugarG: 4, sodiumMg: 900 };
+  });
+
+  it('starter phase: each of the three routes returns the number entitlements shows next', async () => {
+    seedScans(17, YESTERDAY);
+    const sess = session();
+    for (const [call, left] of [[() => photo(sess), 3], [() => describeMeal(sess), 2], [() => estimate(sess), 1]] as Array<[() => Promise<Response>, number]>) {
+      const data = await ok(await call());
+      expect(data.allowance).toEqual({
+        mode: 'starter', remaining: left, starterTotal: 21, starterRemaining: left, dailyLimit: 2, dailyRemaining: null, resetsAt: null, timezone: TZ,
+      });
+      expect(data.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+    }
+    expect(scans()).toBe(20);
+  });
+
+  it('the scan that ends the starter phase reports the daily phase, as entitlements does', async () => {
+    seedScans(20, YESTERDAY);
+    const sess = session();
+    const data = await ok(await photo(sess));
+    expect(data.allowance).toMatchObject({ mode: 'daily', starterRemaining: 0, dailyLimit: 2, remaining: 2, resetsAt: '2026-11-14T05:00:00.000Z' });
+    expect(data.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+  });
+
+  it('daily phase: 2 → 1 → 0, then the refusal is the unchanged 429 with no `data`', async () => {
+    seedScans(21, YESTERDAY);
+    const sess = session();
+    for (const left of [1, 0]) {
+      const data = await ok(await describeMeal(sess));
+      expect(data.allowance).toMatchObject({ mode: 'daily', remaining: left, dailyRemaining: left, timezone: TZ });
+      expect(data.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+    }
+    const refused = await describeMeal(sess);
+    expect(refused.status).toBe(429);
+    const body = await refused.json();
+    expect(body.data).toBeNull();
+    expect(body.error.code).toBe('UPGRADE_REQUIRED');
+    // The refusal already carried the allowance for every 1.1.5+ app; it is the same object.
+    expect(body.error.details.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+    expect(scans()).toBe(23);
+  });
+
+  it('the local day is the request zone (Tokyo is already Saturday)', async () => {
+    seedScans(21, YESTERDAY);
+    seedScans(2, TODAY_EARLY); // Friday in Tokyo; now is Saturday 02:00 there
+    const sess = session(TOKEN, '1.2.2', 'Asia/Tokyo');
+    const data = await ok(await photo(sess));
+    expect(data.allowance).toMatchObject({ mode: 'daily', remaining: 1, timezone: 'Asia/Tokyo', resetsAt: '2026-11-14T15:00:00.000Z' });
+    expect(data.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+  });
+
+  it('Pro, a running pass and a dark gate: the unmetered objects, equal to entitlements', async () => {
+    const sess = session();
+    getDb().profiles.get(USER)!.subscription_tier = 'premium';
+    let data = await ok(await photo(sess));
+    expect(data.allowance).toMatchObject({ mode: 'unlimited', remaining: null });
+    expect(data.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+
+    Object.assign(getDb().profiles.get(USER)!, {
+      subscription_status: 'active', subscription_platform: 'promotional', subscription_product_id: 'rewarded_pass', subscription_expires_at: '2026-11-13T20:00:00Z',
+    });
+    data = await ok(await describeMeal(sess));
+    expect(data.allowance.mode).toBe('unlimited');
+    expect(data.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+
+    Object.assign(getDb().profiles.get(USER)!, { subscription_tier: 'free', subscription_status: null, subscription_platform: null, subscription_product_id: null, subscription_expires_at: null });
+    getDb().feature_gates.set('food_ai_unlimited', 'free');
+    data = await ok(await estimate(sess));
+    expect(data.allowance.mode).toBe('legacy');
+    expect(data.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+  });
+
+  it('the onboarding scan uses one starter scan, exactly like a scan without the context', async () => {
+    // A new account at onboarding step 6: nothing scanned yet.
+    const sess = session();
+    const first = await ok(await photo(sess, { analysis_context: 'onboarding_first_meal' }));
+    expect(scans()).toBe(1);
+    expect(first.allowance).toMatchObject({ mode: 'starter', starterTotal: 21, starterRemaining: 20, remaining: 20 });
+    expect(first.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+    expect(first.mealNote).toEqual({ text: '45 g of protein in one meal. That is a strong start to Day 1.' });
+
+    const described = await ok(await describeMeal(sess, { analysisContext: 'onboarding_first_meal' }));
+    expect(scans()).toBe(2);
+    expect(described.allowance).toMatchObject({ starterRemaining: 19 });
+    expect(described.mealNote).toEqual(first.mealNote);
+
+    // The same two calls without the context cost the same and carry no note.
+    const plain = await ok(await photo(sess));
+    expect(scans()).toBe(3);
+    expect(plain.allowance).toMatchObject({ starterRemaining: 18 });
+    expect(plain).not.toHaveProperty('mealNote');
+  });
+
+  it('a shipped app (no conversion@1) is counted the same and gets neither field', async () => {
+    seedScans(17, YESTERDAY);
+    const shipped = session(SHIPPED, '1.2.1');
+    const photoData = await ok(await photo(shipped, { analysis_context: 'onboarding_first_meal' }));
+    expect(Object.keys(photoData)).toEqual(['items', 'overallConfidence', 'notes', 'inputMethod', 'cached', 'totals']);
+    const voiceData = await ok(await describeMeal(shipped, { analysisContext: 'onboarding_first_meal' }));
+    expect(Object.keys(voiceData)).toEqual(['items', 'overallConfidence', 'notes', 'inputMethod', 'cached', 'totals']);
+    expect(await ok(await estimate(shipped))).toEqual({ name: 'Rice', calories: 130, proteinG: 3 });
+    expect(scans()).toBe(20);
+    // No headers at all (a script, an old build): the same.
+    expect(await ok(await photo(session(null, '1.1.5')))).not.toHaveProperty('allowance');
+    expect(scans()).toBe(21);
+  });
+
+  it('conversion_sprint_enabled off: a 1.2.2 app gets neither field; first_meal_result off: no note only', async () => {
+    getDb().remote_config_defaults.push({ config_key: 'first_meal_result', value: 'off', updated_by: 'ops', updated_at: '2026-11-13T00:00:00Z' });
+    resetRemoteConfigCache();
+    const sess = session();
+    const noNote = await ok(await photo(sess, { analysis_context: 'onboarding_first_meal' }));
+    expect(noNote).not.toHaveProperty('mealNote');
+    expect(noNote.allowance).toEqual((await sess.entitlements()).allowances.foodScans);
+
+    getDb().remote_config_defaults.push({ config_key: 'conversion_sprint_enabled', value: 'off', updated_by: 'ops', updated_at: '2026-11-13T00:00:00Z' });
+    resetRemoteConfigCache();
+    const off = await ok(await photo(sess, { analysis_context: 'onboarding_first_meal' }));
+    expect(Object.keys(off)).toEqual(['items', 'overallConfidence', 'notes', 'inputMethod', 'cached', 'totals']);
+    expect(scans()).toBe(2); // both scans were still counted
   });
 });

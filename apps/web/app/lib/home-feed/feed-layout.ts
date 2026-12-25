@@ -6,6 +6,8 @@
  * uses the same built-in default the apps use (§5 "effective default layouts").
  */
 
+import { webClientHeaders } from '@/lib/api/web-client-headers';
+
 /** Card types the web dashboard can draw, with the version it supports. */
 export const WEB_HOME_CARDS = [
   'header',
@@ -110,12 +112,12 @@ export async function fetchHomeFeed(opts: { timeoutMs?: number; fetchImpl?: type
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const res = await fetchImpl(`/api/mobile/home-feed?cards=${encodeURIComponent(cardsParam())}`, {
       credentials: 'include',
       cache: 'no-store',
       signal: ctrl.signal,
-      headers: { 'X-Feed-Schema': '1', 'X-App-Platform': 'web', ...(tz ? { 'x-client-timezone': tz } : {}) },
+      // X-Client-Features (incl. conversion@1), X-App-Platform: web, x-client-timezone (CONVERSION_SPRINT_SPEC §3.1).
+      headers: { 'X-Feed-Schema': '1', ...webClientHeaders() },
     });
     if (!res.ok) return null;
     return parseHomeFeed(await res.json());

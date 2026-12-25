@@ -36,6 +36,9 @@ export default function BillingSettingsPage() {
   const isTrialing = sub?.status === 'trialing';
   const isPastDue = sub?.status === 'past_due';
   const isLifetime = isPro && !expiresAt;
+  // The free starter scans, from the server's allowance (never a literal). Not sent: the clause is left out.
+  const starterTotal = entitlements?.allowances?.foodScans?.starterTotal;
+  const freeScans = typeof starterTotal === 'number' && Number.isInteger(starterTotal) && starterTotal > 0 ? starterTotal : null;
 
   const openPortal = async () => {
     setPortalBusy(true);
@@ -118,9 +121,10 @@ export default function BillingSettingsPage() {
             <ToneDisc icon={Sparkles} tone="purple" size="lg" />
             <div className="min-w-0 flex-1">
               <p className="text-headline text-white">Free plan</p>
-              <p className="mt-1 text-subhead text-fg-secondary">
-                You&apos;re on the free plan — 5 free AI food analyses, unlimited manual logging,
-                Fitzy&apos;s daily focus, 14 days of history, and up to 2 circles of your own.
+              <p className="mt-1 text-subhead text-fg-secondary" data-testid="billing-free-plan-summary">
+                You&apos;re on the free plan —{' '}
+                {freeScans !== null ? `${freeScans} free AI food ${freeScans === 1 ? 'analysis' : 'analyses'}, ` : ''}
+                unlimited manual logging, Fitzy&apos;s daily focus, 14 days of history, and up to 2 circles of your own.
               </p>
             </div>
           </div>

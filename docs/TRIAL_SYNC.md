@@ -55,6 +55,32 @@ After both stores read back correctly, trial sync makes two changes:
 
 Rules with other conditions, such as an experiment, country or version, are reported as warnings and left alone.
 
+### 3.4 Excluded products (`trial_sync_excluded_products`)
+
+Some store products have a trial that is set by hand and is **meant** to differ from `trial_days`. The first one is the exit-save annual plan (docs/PAYWALL_DEFAULT_PLAN.md §6), whose trial is 3 days, or none, whatever the main plans give. Without a list, trial sync would report the stores as inconsistent because of it and, on the next change, rewrite its trial to match the others.
+
+Remote config key `trial_sync_excluded_products` (string list, code default `[]`, up to 20 entries, each matching `^[A-Za-z0-9][A-Za-z0-9._:-]{0,149}$`) names those products:
+
+| Store | Entry | Example |
+|---|---|---|
+| App Store | the subscription's `productId` | `com.inov8rlabs.fitcircle.pro.annual_2999_save` |
+| Google Play | `productId:basePlanId` (the form RevenueCat uses for a Play product) | `com.inov8rlabs.fitcircle.pro.annual:annual-save` |
+
+The examples show the form only. Enter the real ids after the products exist in the stores; no code names them.
+
+How it is read: trial sync reads the key's **default value** once per status, plan or apply. Rules on this key are ignored (a warning says so), because a store product is excluded for everyone or for nobody. An invalid stored value excludes nothing, and it fails closed: the status shows a warning, every plan is invalid with the error "`trial_sync_excluded_products` holds an invalid value. Fix it in Remote config before applying", and Apply answers 422 `PLAN_INVALID` without touching a store. (The admin API validates the list on write, so this only happens after a direct database edit or a later tightening of the key's pattern.)
+
+What an excluded product is skipped by:
+
+- **In-sync check.** It does not count towards "the same length on every subscription and territory" (App Store) or "exactly one active free-trial offer of the same length" (Google Play), and an excluded App Store subscription adds no trial territory for the others to cover.
+- **Plan.** No delete, create, activate or deactivate step is planned for it, including when it has no trial at all.
+- **Apply and read-back.** Nothing is written to it, and the read-back verify ignores it. The verify uses the list the plan was computed from.
+- **Plan hash.** The sorted list is part of the hash when it is not empty, so changing the list between preview and apply answers 409 `PLAN_STALE`.
+
+What you see: the excluded product's offers are still listed in the status, the row carries `excluded: true`, and there is one warning line per excluded product. An entry that names nothing in a store that was read gets its own warning (a typo would otherwise leave the product unprotected). A Google Play entry must be `productId:basePlanId`; the bare product id excludes nothing.
+
+With an empty list (the default) every status, plan, hash and apply is exactly what it was before the key existed.
+
 ## 4. Admin API
 
 All three routes use the same auth as `/api/admin/remote-config`: `ADMIN_API_SECRET` bearer plus `X-Admin-Actor`, or an `is_admin` session. Responses use the `{ success, data, error }` envelope and `no-store`.
@@ -69,6 +95,10 @@ All three routes use the same auth as `/api/admin/remote-config`: `ADMIN_API_SEC
   - `appStore` and `googlePlay`: `{ configured, error, days, consistent, … }`. Google Play also has `canWrite`, App Store has `territories`, and each lists its offers per plan and territory.
   - `remoteConfig { codeDefault, default, rules[], effective: {ios, android, web}, webTrialEnabled }`.
   - `inSync`, `issues[]` and `warnings[]`.
+  - Optional fields for excluded products (§3.4). A reader must treat each as possibly missing:
+    - `appStore.subscriptions[].excluded`: `true` when the subscription's `productId` is in the list; absent otherwise.
+    - `googlePlay.basePlans[].excluded`: `true` when `productId:basePlanId` is in the list; absent otherwise.
+    - `remoteConfig.excludedProducts`: the resolved list, sorted; absent when the list is empty.
 - **`plan`** returns `{ days, planHash, valid, errors[], warnings[], steps[{id, store, action, description, request}], noop, status }`. An unsupported length returns 200 with `valid: false`. A malformed body returns 400 `VALIDATION_ERROR`.
 - **`apply`** re-reads everything and recomputes the plan. It refuses in two cases, without writing anything:
   - 409 `PLAN_STALE` (with the fresh plan in `error.details.plan`) when the hash differs.

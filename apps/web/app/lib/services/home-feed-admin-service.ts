@@ -19,7 +19,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { type AdminCaller } from '@/lib/campaigns/admin-auth';
-import { normalizeTrialDays } from '@/lib/config/trial';
+import { DEFAULT_TRIAL_DAYS, normalizeTrialDays } from '@/lib/config/trial';
+import { CONVERSION_CLIENT_FEATURE } from '@/lib/conversion/client-feature';
 import {
   CATALOG,
   DEFAULT_ORDER,
@@ -54,8 +55,13 @@ import { HomeFeedError } from '@/lib/home-feed/http';
 import { DEFAULT_SAMPLE, personaLifecycle, type PersonaSample, type ProLifecycleState } from '@/lib/pro-lifecycle';
 import { completionView } from '@/lib/profile-completion/model';
 import { PROMO_CARD_TYPE, PROMO_CARD_VERSION, PROMO_STYLE_FEATURE, PROMO_STYLE_VERSION, parsePromoClient, type PromoClientSupport } from '@/lib/promos';
+import type { JourneyComebackOffer, JourneyTrialRecap } from '@/lib/promos/types';
+import { buildQuickSaveCard } from '@/lib/quick-save/rules';
 import { RemoteConfigService } from '@/lib/remote-config/service';
+import { SQUAD_TRACK_DEFS } from '@/lib/squads/matching';
+import { SQUAD_MAX_MEMBERS } from '@/lib/squads/types';
 import { createAdminSupabase } from '@/lib/supabase-admin';
+import { Wave0Flags } from '@/lib/wave0/flags';
 import { workoutsTeaserProps } from '@/lib/workouts/teaser-card';
 import { rotationMedia } from '@/lib/workouts/teaser-card-loader';
 import type { WorkoutTodayCardProps } from '@/lib/workouts/types';
@@ -135,7 +141,8 @@ export const REWARDED_FIRST_118_IOS_BUILD = 110;
  * (build ≥ PROMO_STYLE_FIRST_112_BUILD; no build = an early 1.1.2 build without it) and
  * every 1.1.3+; rewarded_offer@1 from 1.1.9 (iOS 1.1.8 build ≥ REWARDED_FIRST_118_IOS_BUILD);
  * workout_today@1 and workouts_teaser@1 from 1.2.0 (the apps may declare the teaser in
- * X-Client-Features instead; the server accepts either, WORKOUTS_SPEC §10.5).
+ * X-Client-Features instead; the server accepts either, WORKOUTS_SPEC §10.5);
+ * conversion@1 from 1.2.2 (CONVERSION_SPRINT_SPEC §3.1).
  * Web: its own list.
  */
 export function defaultClientDeclaration(
@@ -155,11 +162,15 @@ export function defaultClientDeclaration(
   if (atLeast(version, [1, 2, 0])) types.push('workout_today', 'workouts_teaser', 'quick_save', 'starter_squad');
   // Server-controlled promo button styles + card surface (docs/PROMO_BUTTON_STYLE_SPEC.md).
   const promoStyle = atLeast(version, [1, 1, 3]) || (atLeast(version, [1, 1, 2]) && build != null && build >= PROMO_STYLE_FIRST_112_BUILD[platform]);
+  const features = [
+    ...(promoStyle ? [`${PROMO_STYLE_FEATURE}@${PROMO_STYLE_VERSION}`] : []),
+    ...(atLeast(version, [1, 2, 2]) ? [CONVERSION_CLIENT_FEATURE] : []),
+  ];
   return {
     cards: types.map((t) => `${t}@${CATALOG[t]?.version ?? 1}`).join(','),
     actions: v110 ? PROMO_ACTIONS : null,
     promoLayouts: v110 ? PROMO_LAYOUTS : null,
-    features: promoStyle ? `${PROMO_STYLE_FEATURE}@${PROMO_STYLE_VERSION}` : null,
+    features: features.length > 0 ? features.join(',') : null,
   };
 }
 
@@ -252,10 +263,20 @@ export interface Subject {
   loaders?: ContextLoaders;
   /** Persona in a Pro lifecycle state: promos are evaluated with this synthetic input. */
   lifecycle?: { state: ProLifecycleState; pub: PublishedConfig; sample: PersonaSample };
+  /** Persona of the conversion sprint: promos are evaluated with this sample `journey.conversion` fact. */
+  conversion?: ConversionPersona;
 }
 
-/** Preview personas: the typical member, and the same member while free Pro is ending / has ended. */
-export const PREVIEW_PERSONAS = ['typical', 'pro_expiring', 'pro_expired'] as const;
+/** The conversion sprint personas (CONVERSION_SPRINT_SPEC §12.2). */
+export const CONVERSION_PERSONAS = ['trial_recap', 'trial_comeback'] as const;
+export type ConversionPersona = (typeof CONVERSION_PERSONAS)[number];
+const isConversionPersona = (p: string | undefined): p is ConversionPersona => (CONVERSION_PERSONAS as readonly string[]).includes(p ?? '');
+
+/**
+ * Preview personas: the typical member; the same member while free Pro is ending / has ended; and the
+ * same member late in a trial (`trial_recap`) / after a trial that ended with a comeback offer (`trial_comeback`).
+ */
+export const PREVIEW_PERSONAS = ['typical', 'pro_expiring', 'pro_expired', ...CONVERSION_PERSONAS] as const;
 export type PreviewPersona = (typeof PREVIEW_PERSONAS)[number];
 
 export interface PreviewSide {
@@ -332,11 +353,53 @@ export function lifecyclePersonaSubject(state: ProLifecycleState, now: Date, tim
   return { kind: 'persona', profile: { ...base, ...profile } as FeedProfile, loaders: personaLoaders(loaders), lifecycle: { state, pub, sample } };
 }
 
-/** The promo round for a persona: one logged meal, no promo history, the live Pro gates, and its lifecycle input. */
+/** Sample facts of the `trial_recap` persona (the spec §7.1 example: day 5 of the trial, counts of its own rows). */
+export const PERSONA_TRIAL_RECAP: JourneyTrialRecap = { variant: 'active', dayNumber: 5, mealsLogged: 9, workoutsCompleted: 3, streakDays: 4 };
+
+/** Sample offer of the `trial_comeback` persona: a `ready` offer for the saved plan of PERSONA_TEASER_PLAN. No database row. */
+export function personaComebackOffer(): JourneyComebackOffer {
+  return {
+    id: '00000000-0000-4000-8000-000000000002',
+    status: 'ready',
+    variant: 'saved_plan',
+    hero: { kind: 'saved_plan', planName: PERSONA_TEASER_PLAN.plan_name, weekNumber: PERSONA_TEASER_PLAN.week_number, nextDayName: PERSONA_TEASER_PLAN.next_day_name },
+  };
+}
+
+/**
+ * A conversion sprint persona (CONVERSION_SPRINT_SPEC §12.2): the typical member on day 5 of a trial, or two
+ * days after a trial that ended without a subscription. The remote-config switches `trial_recap` and
+ * `trial_comeback` are not applied, so the cards can be previewed before launch; PROMOS_ENABLED is.
+ */
+export function conversionPersonaSubject(persona: ConversionPersona, now: Date, timezone: string | undefined, loaders?: ContextLoaders): Subject {
+  const base = personaProfile(now, timezone);
+  const at = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
+  const inTrial = persona === 'trial_recap';
+  const startedDaysAgo = inTrial ? PERSONA_TRIAL_RECAP.dayNumber - 1 : DEFAULT_TRIAL_DAYS + 2;
+  const endsAt = at(DEFAULT_TRIAL_DAYS - startedDaysAgo);
+  const trial = {
+    subscription_tier: inTrial ? 'premium' : 'free',
+    subscription_status: inTrial ? 'trialing' : 'cancelled',
+    subscription_platform: 'app_store',
+    subscription_will_renew: inTrial,
+    subscription_expires_at: endsAt,
+    trial_started_at: at(-startedDaysAgo),
+    trial_ends_at: endsAt,
+  };
+  return { kind: 'persona', profile: { ...base, ...trial } as FeedProfile, loaders: personaLoaders(loaders), conversion: persona };
+}
+
+/**
+ * The promo round for a persona: one logged meal, no promo history, the live Pro gates, and its lifecycle
+ * input or sample conversion fact. Null for the typical persona (its promos are never evaluated).
+ */
 export async function personaPromoRound(subject: Subject, ctx: FeedContext): Promise<PromoRoundData | null> {
-  if (!subject.lifecycle) return null;
-  const { state, pub, sample } = subject.lifecycle;
-  const { input } = personaLifecycle(state, ctx.now, ctx.timezone, pub.config, sample);
+  if (!subject.lifecycle && !subject.conversion) return null;
+  let lifecycle: PromoRoundData['lifecycle'] = null;
+  if (subject.lifecycle) {
+    const { state, pub, sample } = subject.lifecycle;
+    lifecycle = { pub, input: personaLifecycle(state, ctx.now, ctx.timezone, pub.config, sample).input };
+  }
   let live: Set<string> | null = null;
   try {
     live = await liveProFeaturesCache.get();
@@ -349,9 +412,14 @@ export async function personaPromoRound(subject: Subject, ctx: FeedContext): Pro
     liveProFeatures: live,
     timezone: ctx.timezone,
     localDate: ctx.localDate,
-    lifecycle: { pub, input },
+    lifecycle,
+    ...(subject.conversion === 'trial_recap' ? { trialRecap: PERSONA_TRIAL_RECAP } : {}),
+    ...(subject.conversion === 'trial_comeback' ? { comebackOffer: personaComebackOffer() } : {}),
   };
 }
+
+/** The Wave 0 switches as a client of this platform and version gets them (no user, so no per-user rule). */
+const personaWave0Flags = (info: FeedRequestInfo) => Wave0Flags.resolve({ userId: null, platform: info.platform, appVersion: info.appVersion, country: null });
 
 export function personaLoaders(base: ContextLoaders = defaultContextLoaders): ContextLoaders {
   return {
@@ -372,6 +440,31 @@ export function personaLoaders(base: ContextLoaders = defaultContextLoaders): Co
       import('./rewarded-pro-service').then(({ RewardedProService }) => RewardedProService.previewFeedCard(profile as Parameters<typeof RewardedProService.previewFeedCard>[0], info, now)),
     // A member on a Full Body plan with today's day due (sample data; no DB read).
     workoutToday: async () => PERSONA_WORKOUT_TODAY,
+    // Wave 0 cards: sample facts through the production card builders, behind the live switches.
+    // Yesterday was missed and nothing is logged today, so the 5-minute save applies.
+    quickSave: async (_profile, info, local) => {
+      const { quickSave } = await personaWave0Flags(info);
+      return buildQuickSaveCard({
+        enabled: quickSave,
+        checkedInToday: false,
+        alreadySavedToday: false,
+        dismissedToday: false,
+        missedYesterday: true,
+        hasPriorActivity: true,
+        localHour: local.hour,
+        currentStreak: 0,
+        commitmentDay: null,
+        commitmentTotalDays: null,
+      });
+    },
+    // Production shows this card to new members without a Circle only. The persona shows it anyway,
+    // so the editor can place it; a new round, so it claims no members.
+    starterSquad: async (_profile, info) => {
+      const { starterSquad } = await personaWave0Flags(info);
+      if (!starterSquad) return null;
+      const { track, title, subtitle } = SQUAD_TRACK_DEFS.consistency_habit;
+      return { track, title, subtitle, cohort_label: '21-day round · starts today', spots_filled: 0, max_members: SQUAD_MAX_MEMBERS, cta_label: 'Join a 21-day circle' };
+    },
   };
 }
 
@@ -496,6 +589,7 @@ export class HomeFeedAdminService {
 
   private static async resolveSubject(body: { userId?: string; persona?: PreviewPersona; timezone?: string }, caller: AdminCaller, now: Date, opts: ServiceOpts): Promise<Subject> {
     if (body.persona === 'pro_expiring' || body.persona === 'pro_expired') return lifecyclePersonaSubject(body.persona, now, body.timezone, await readPublishedConfig(), opts.loaders);
+    if (isConversionPersona(body.persona)) return conversionPersonaSubject(body.persona, now, body.timezone, opts.loaders);
     if (body.persona) return { kind: 'persona', profile: personaProfile(now, body.timezone), loaders: personaLoaders(opts.loaders) };
     if (body.userId) {
       const { data, error } = await db().from('profiles').select('*').eq('id', body.userId).maybeSingle();
@@ -531,7 +625,7 @@ export class HomeFeedAdminService {
       subject.kind === 'persona' && subject.loaders
         ? {
             ...subject.loaders,
-            workoutsTeaser: personaTeaserLoader(opts.teaserVariant ?? 'intro', support.has('rewarded_offer')),
+            workoutsTeaser: personaTeaserLoader(opts.teaserVariant ?? (subject.conversion === 'trial_comeback' ? 'plan_saved' : 'intro'), support.has('rewarded_offer')),
             ...(teaser ? { workoutToday: async () => null } : {}),
           }
         : subject.loaders;
@@ -544,6 +638,8 @@ export class HomeFeedAdminService {
       wantWorkoutToday: support.has('workout_today'),
       wantRewarded: support.has('rewarded_offer'),
       wantWorkoutsTeaser: teaser,
+      wantQuickSave: support.has('quick_save'),
+      wantStarterSquad: support.has('starter_squad'),
       rewardedSupported: support.has('rewarded_offer'),
     });
     if (!feedEnabled) {

@@ -4,6 +4,7 @@ import { Camera, Loader2, Plus, Sparkles, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { useAiConsent } from '@/hooks/useAiConsent';
+import { applyFoodScanAllowance } from '@/hooks/useEntitlements';
 import { AnalyticsEvents, analytics } from '@/lib/analytics';
 import { trackedPhotoParse } from '@/lib/analytics/meal';
 import {
@@ -16,6 +17,8 @@ import {
 } from '@/lib/api/nutrition-client';
 import { compressImagesForUpload } from '@/lib/utils/image-compression';
 
+import { FoodScanLimitPrompt, applyRefusalAllowance, foodScanRefusalOf } from './food-scan-limit';
+import { FoodScanMeter, useFoodScanGate } from './food-scan-meter';
 import { NutritionConfirm } from './NutritionConfirm';
 import { PhotoThumb, fileKey } from './PhotoThumb';
 
@@ -23,6 +26,11 @@ interface PhotoLogProps {
   onLogged?: () => void;
   /** Analytics placement (Meal Log Started.surface). */
   surface?: string;
+  /**
+   * Draw the free-scan meter under the button (the default). False when the parent already draws
+   * one for the whole panel (QuickLogPanel).
+   */
+  meter?: boolean;
 }
 
 /**
@@ -32,8 +40,11 @@ interface PhotoLogProps {
  * everything to /food/photo-parse (one request, one vision call). The draft is
  * then reviewed in NutritionConfirm; the photos ride along and are attached to
  * the entry on commit.
+ *
+ * Free scans (docs/CONVERSION_SPRINT_SPEC.md §8.1, §8.4): the meter shows what is left, each parse
+ * response updates it, and with none left nothing is uploaded: the limit prompt shows instead.
  */
-export function PhotoLog({ onLogged, surface = 'food_log' }: PhotoLogProps) {
+export function PhotoLog({ onLogged, surface = 'food_log', meter = true }: PhotoLogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<File[]>([]);
   const [note, setNote] = useState('');
@@ -45,9 +56,22 @@ export function PhotoLog({ onLogged, surface = 'food_log' }: PhotoLogProps) {
   const [error, setError] = useState<string | null>(null);
   const [lastFiles, setLastFiles] = useState<File[]>([]);
   const [lastNote, setLastNote] = useState('');
+  const scanGate = useFoodScanGate();
+  // The scan limit: `serverMessage` is the server's refusal, or null when the scan was stopped here.
+  const [limit, setLimit] = useState<{ serverMessage: string | null } | null>(null);
+
+  /** No free scan is left: nothing is sent. Shows the limit prompt and re-reads the allowance. */
+  const stopIfOutOfScans = (): boolean => {
+    if (!scanGate.blockedNow()) return false;
+    setError(null);
+    setLimit({ serverMessage: null });
+    scanGate.recheck();
+    return true;
+  };
 
   const analyze = async (files: File[], hint: string) => {
     if (files.length === 0) return;
+    if (stopIfOutOfScans()) return;
     if (!(await aiConsent.ensure())) {
       setError("AI features are off, so we can't estimate this meal. Log it with search or manual entry, or allow AI features to try again.");
       return;
@@ -57,6 +81,7 @@ export function PhotoLog({ onLogged, surface = 'food_log' }: PhotoLogProps) {
     // fresh draft (it seeds state from props on mount) and surface errors out here.
     setShowConfirm(false);
     setError(null);
+    setLimit(null);
     try {
       // Downscale before upload — full-res camera files waste upload time and vision
       // tokens (≤1568px is plenty for a plate). The compressed files are also what we
@@ -69,20 +94,29 @@ export function PhotoLog({ onLogged, surface = 'food_log' }: PhotoLogProps) {
         hasNote: hint.trim().length > 0,
         source: surface,
       });
+      // The count after this scan, for every mounted meter (no second request).
+      applyFoodScanAllowance(parsed.allowance);
       setDraft(parsed);
       setShowConfirm(true);
       setPending([]);
       setNote('');
     } catch (err) {
       if (isAiConsentRequired(err)) aiConsent.invalidate();
+      const refusal = foodScanRefusalOf(err);
+      if (refusal) {
+        // The free limit (the event is tracked by trackedPhotoParse). The prompt replaces the
+        // plain error line; the server's count goes to the meters.
+        applyRefusalAllowance(refusal);
+        setLimit({ serverMessage: refusal.message });
+      }
       // Option B: the parse failed/was rate-limited, but the server saved the photos as a
       // food-log entry so they're not lost. Show the friendly note and refresh so it appears.
       if (err instanceof ApiError && err.details?.savedEntryId) {
-        setError(err.message);
+        if (!refusal) setError(err.message);
         setPending([]);
         setNote('');
         onLogged?.();
-      } else {
+      } else if (!refusal) {
         setError(err instanceof Error ? err.message : 'Could not read that photo. Try search or manual entry.');
       }
     } finally {
@@ -108,7 +142,14 @@ export function PhotoLog({ onLogged, surface = 'food_log' }: PhotoLogProps) {
     setPending([]);
     setNote('');
     setError(null);
+    setLimit(null);
   };
+
+  // A stop made here lasts only while no scan is left; a refusal by the server stays until the next try.
+  const limitPrompt =
+    limit !== null && (limit.serverMessage !== null || scanGate.blocked) ? (
+      <FoodScanLimitPrompt feature="photo_log" surface={surface} serverMessage={limit.serverMessage} className="mt-2" />
+    ) : null;
 
   const reset = () => {
     setShowConfirm(false);
@@ -117,17 +158,21 @@ export function PhotoLog({ onLogged, surface = 'food_log' }: PhotoLogProps) {
 
   if (showConfirm) {
     return (
-      <NutritionConfirm
-        draft={draft}
-        method="photo_library"
-        initialImages={lastFiles}
-        onCommitted={() => {
-          reset();
-          onLogged?.();
-        }}
-        onCancel={reset}
-        onReanalyze={lastFiles.length ? () => void analyze(lastFiles, lastNote) : undefined}
-      />
+      <div>
+        <NutritionConfirm
+          draft={draft}
+          method="photo_library"
+          initialImages={lastFiles}
+          scanBlocked={scanGate.blocked}
+          onCommitted={() => {
+            reset();
+            onLogged?.();
+          }}
+          onCancel={reset}
+          onReanalyze={lastFiles.length ? () => void analyze(lastFiles, lastNote) : undefined}
+        />
+        {limitPrompt}
+      </div>
     );
   }
 
@@ -145,7 +190,10 @@ export function PhotoLog({ onLogged, surface = 'food_log' }: PhotoLogProps) {
       {pending.length === 0 ? (
         <button
           type="button"
-          onClick={() => inputRef.current?.click()}
+          onClick={() => {
+            // With no free scan left the picker does not open: there is nothing to upload to.
+            if (!stopIfOutOfScans()) inputRef.current?.click();
+          }}
           disabled={parsing}
           className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700/60 bg-slate-800/60 px-4 py-3 text-sm font-medium text-gray-200 hover:bg-slate-700/60 disabled:opacity-50"
         >
@@ -211,6 +259,8 @@ export function PhotoLog({ onLogged, surface = 'food_log' }: PhotoLogProps) {
         </div>
       )}
 
+      {meter && <FoodScanMeter surface="web_photo_log" className="mt-2" />}
+      {limitPrompt}
       {error && <p className="mt-2 text-sm text-amber-300">{error}</p>}
       {aiConsent.dialog}
     </div>

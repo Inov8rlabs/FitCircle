@@ -26,10 +26,13 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { startTrialLabel, webQuoteTrialDays } from '@/components/billing/UpgradePrompt';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEntitlements } from '@/hooks/useEntitlements';
+import { useWebOffer } from '@/hooks/useWebOffer';
 import { AnalyticsEvents, analytics } from '@/lib/analytics';
+import { wave0Client } from '@/lib/api/wave0-client';
 import { WorkoutPremiumError, workoutsClient, type WorkoutHistoryItem, type WorkoutPrItem } from '@/lib/api/workouts-client';
 import {
   WORKOUT_PAYWALL_HEADLINES,
@@ -53,9 +56,45 @@ type SubView = 'plan' | 'history' | 'library';
 
 const DEMO_MODE_KEY = 'fitcircle_workout_demo_mode';
 
+/** What an upgrade button says when no trial is confirmed and its own label would promise one. */
+export const WORKOUTS_SEE_PLANS_LABEL = 'See plans';
+
+/**
+ * The label of an upgrade button on this screen (docs/CONVERSION_SPRINT_SPEC.md §8.4). Trial wording
+ * comes from the web quote only: "Start {n}-day free trial" when the quote confirms a trial for this
+ * person. Without that, a label that promises a trial (`workouts_access` and the server's paywall
+ * are worded for the app stores) reads "See plans"; any other label is kept.
+ */
+export function workoutsUpgradeLabel(label: string, quoteTrialDays: number): string {
+  if (quoteTrialDays > 0) return startTrialLabel(quoteTrialDays);
+  return /trial/i.test(label) ? WORKOUTS_SEE_PLANS_LABEL : label;
+}
+
+/** The person's committed plan, as the gate dialog lists it. */
+export interface WorkoutsGatePlan {
+  templateKey: string;
+  name: string;
+  /** Names of the first three exercises of day 1. Names only: load targets stay locked. */
+  exercises: string[];
+}
+
+/** Day 1 of a template preview: its first three exercises by position. Null when there is nothing to list. */
+export function workoutsGatePlanOf(detail: TemplateDetailResponse | null | undefined): WorkoutsGatePlan | null {
+  const days = detail?.preview?.days;
+  if (!detail?.template?.key || !Array.isArray(days) || days.length === 0) return null;
+  const dayOne = [...days].sort((a, b) => a.position - b.position)[0];
+  const exercises = [...(dayOne?.exercises ?? [])]
+    .sort((a, b) => a.position - b.position)
+    .map((e) => (typeof e.exercise?.name === 'string' ? e.exercise.name.trim() : ''))
+    .filter((name) => name.length > 0)
+    .slice(0, 3);
+  if (exercises.length === 0) return null;
+  return { templateKey: detail.template.key, name: detail.template.name, exercises };
+}
+
 export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }) {
   const router = useRouter();
-  const { entitlements, isPro } = useEntitlements();
+  const { entitlements, isPro, conversion } = useEntitlements();
 
   const [today, setToday] = useState<TodayResponse | null>(null);
   const [loadingToday, setLoadingToday] = useState(true);
@@ -98,6 +137,34 @@ export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }
 
   const workoutsAccess = entitlements?.workouts_access;
   const trainingAllowed = entitlements?.features?.workouts_training?.allowed ?? isPro;
+  const gated = entitlements != null && !trainingAllowed;
+
+  // Trial wording on this screen comes from the web quote only (GET /api/billing/offer), read for
+  // people who meet the gate. 0 until it answers and whenever it confirms no trial.
+  const { offer: webOffer } = useWebOffer(gated);
+  const quoteTrialDays = webQuoteTrialDays(webOffer);
+
+  // Gate dialog hero (spec §8.2, §8.4): day 1 of the plan the person committed to, when there is an
+  // active commitment. Switch: clientConfig.conversion.triggerHeroes. Never sent to analytics.
+  const heroOn = gated && conversion?.triggerHeroes === true;
+  const [gatePlan, setGatePlan] = useState<WorkoutsGatePlan | null>(null);
+  useEffect(() => {
+    if (!heroOn) return undefined;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { commitment } = await wave0Client.getCommitment();
+        if (cancelled || !commitment || commitment.status !== 'active' || !commitment.templateKey) return;
+        const detail = await workoutsClient.getTemplateDetail(commitment.templateKey);
+        if (!cancelled) setGatePlan(workoutsGatePlanOf(detail));
+      } catch {
+        // No commitment or no preview: the dialog shows no list.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [heroOn]);
 
   // One-time trial-ended sheet (WORKOUTS_PRO_GATE_CONTRACT §3)
   useEffect(() => {
@@ -424,7 +491,11 @@ export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }
               onClick={() => openPaywall('workout_start', today?.paywall ?? null)}
               className="h-11 rounded-2xl bg-gradient-to-r from-[#7C3AED] to-[#DB2777] px-5 text-sm font-semibold text-white hover:opacity-95"
             >
-              {workoutsAccess?.trial_eligible ? `Start ${workoutsAccess.trial_days}-day free trial` : 'Unlock guided workouts'}
+              {quoteTrialDays > 0
+                ? startTrialLabel(quoteTrialDays)
+                : workoutsAccess?.trial_eligible
+                  ? WORKOUTS_SEE_PLANS_LABEL
+                  : 'Unlock guided workouts'}
             </button>
             <button
               type="button"
@@ -942,6 +1013,20 @@ export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }
                   </li>
                 ))}
               </ul>
+              {/* The committed plan's day 1. A person previewing another template is not shown this one. */}
+              {heroOn && gatePlan && (!templatePreview || templatePreview.template.key === gatePlan.templateKey) && (
+                <div className="amp-block mt-3 rounded-2xl border border-glass bg-surface-raised/50 p-3.5" data-testid="workouts-gate-plan">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 truncate text-subhead font-semibold text-fg-primary">{gatePlan.name}</span>
+                    <span className="shrink-0 text-caption text-fg-tertiary">Day 1</span>
+                  </div>
+                  <ul className="mt-2 space-y-1 text-footnote text-fg-secondary">
+                    {gatePlan.exercises.map((name, i) => (
+                      <li key={`${i}-${name}`}>{name}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -951,7 +1036,7 @@ export function WorkoutsHub({ onOpenManualLog }: { onOpenManualLog: () => void }
                 }}
                 className="mt-4 h-12 w-full rounded-2xl bg-gradient-to-r from-[#7C3AED] to-[#DB2777] text-sm font-semibold text-white hover:opacity-95"
               >
-                {paywallModal.cta}
+                {workoutsUpgradeLabel(paywallModal.cta, quoteTrialDays)}
               </button>
             </>
           )}

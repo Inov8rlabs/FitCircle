@@ -23,6 +23,8 @@ import type {
   WorkoutPaywall,
 } from '@/lib/workouts/types';
 
+import { webClientHeaders } from './web-client-headers';
+
 export class WorkoutPremiumError extends Error {
   readonly paywall: WorkoutPaywall | null;
   constructor(message: string, paywall: WorkoutPaywall | null) {
@@ -71,14 +73,12 @@ interface WorkoutEnvelope {
   } | null;
 }
 
-function tzHeader(): Record<string, string> {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return tz ? { 'x-client-timezone': tz } : {};
-  } catch {
-    return {};
-  }
-}
+/**
+ * The capability tokens this client has always declared (Workouts cards and the streak
+ * celebration). The shared helper appends the web's base tokens (`consents_v1`, `conversion@1`)
+ * once, and X-App-Platform: web and x-client-timezone (CONVERSION_SPRINT_SPEC §3.1).
+ */
+export const WORKOUTS_CLIENT_FEATURES: readonly string[] = ['workouts_teaser@1', 'workout_today@1', 'streak_celebration_v1'];
 
 async function wJson<T>(url: string, init?: RequestInit, opts: { timeoutMs?: number } = {}): Promise<T> {
   const controller = opts.timeoutMs ? new AbortController() : null;
@@ -99,9 +99,7 @@ async function wJson<T>(url: string, init?: RequestInit, opts: { timeoutMs?: num
       ...init,
       headers: {
         'Content-Type': 'application/json',
-        'X-App-Platform': 'web',
-        'X-Client-Features': 'workouts_teaser@1,workout_today@1,streak_celebration_v1',
-        ...tzHeader(),
+        ...webClientHeaders({ features: WORKOUTS_CLIENT_FEATURES }),
         ...(init?.headers ?? {}),
       },
     });

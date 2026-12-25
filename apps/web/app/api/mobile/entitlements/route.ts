@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { declaresConversion } from '@/lib/conversion/client-feature';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { AppOpenService } from '@/lib/services/app-open-service';
 import { EntitlementService } from '@/lib/services/entitlement-service';
@@ -16,12 +17,17 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
  * Additive (ONBOARDING_V2 §3.2/§5.5): subscription.isTrial / trialEndsAt, top-level
  * gate ('none'|'subscription_required') and locked (gate && !pro && subscriptionsEnabled).
  * Additive (1.1.0, USER_TARGETS_CONTRACT §4): proBadge { marker, offerId } and memberSince.
+ * Additive (1.2.2, CONVERSION_SPRINT_SPEC §3.3), only for callers whose X-Client-Features lists
+ * `conversion@1`: clientConfig.conversion and proPass.keepPro. Every other caller gets today's payload.
  */
 export async function GET(request: NextRequest) {
   const startTime = Date.now();
   try {
     const user = await requireMobileAuth(request);
-    const entitlements = await EntitlementService.getEntitlements(user.id, { timezone: resolveClientTimezone(request) });
+    const entitlements = await EntitlementService.getEntitlements(user.id, {
+      timezone: resolveClientTimezone(request),
+      conversion: declaresConversion(request),
+    });
     // Both apps fetch this on every foreground: the server-side app-open signal (AppOpenService).
     runAfterResponse(() => AppOpenService.record(user, request, 'entitlements'), 'app open');
     return NextResponse.json(

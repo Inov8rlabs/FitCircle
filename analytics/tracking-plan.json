@@ -1,7 +1,7 @@
 {
   "$schema": "./tracking-plan.schema.json",
-  "version": 45,
-  "updated": "2026-12-22",
+  "version": 47,
+  "updated": "2026-12-25",
   "conventions": {
     "eventNames": "Title Case, '<Object> <Past-tense verb>' (e.g. 'Meal Logged'). Names are frozen once shipped: rename in the analytics tool, never in code.",
     "propertyNames": "snake_case. Enum values are lowercase snake_case.",
@@ -373,6 +373,43 @@
       "trial_ended",
       "pass_ended",
       "lapsed"
+    ],
+    "paywall_exit_trigger": [
+      "dismiss",
+      "later",
+      "purchase_cancelled",
+      "checkout_cancelled",
+      "exit_intent"
+    ],
+    "comeback_offer_variant": [
+      "saved_plan",
+      "trial_activity",
+      "generic"
+    ],
+    "comeback_offer_surface": [
+      "card",
+      "push",
+      "auto",
+      "workouts",
+      "upgrade_page",
+      "dashboard_banner"
+    ],
+    "keep_pro_surface": [
+      "home",
+      "workouts",
+      "fitzy",
+      "food_log",
+      "web_dashboard"
+    ],
+    "paywall_hero_kind": [
+      "none",
+      "meal_photo",
+      "meal_macros",
+      "fitzy_message",
+      "workout_plan",
+      "workout_demo",
+      "comeback_plan",
+      "comeback_activity"
     ]
   },
   "globalProperties": [
@@ -3212,7 +3249,7 @@
           "name": "source",
           "type": "string",
           "required": true,
-          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy (a locked Fitzy Pro feature or the Fitzy Pro card), fitzy_send (trial-first: a free user tried to SEND a Fitzy message, from the pre-send gate or the server's UPGRADE_REQUIRED; TRIAL_FIRST_SPEC §1), fitzy_recommendations (home feed fitzy_recommendations teaser; TRIAL_FIRST_SPEC §3), food_ai (the free lifetime AI food analysis allowance is used up; TRIAL_FIRST_SPEC §5). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). workout_start, workout_plan_save (1.2.0 Workouts Pro gate: a locked start or plan save; WORKOUTS_PRO_GATE_CONTRACT §1), workouts_teaser (home feed workouts_teaser card), workouts_trial_ended (the one-time trial-ended sheet), workouts_trial_strip (Keep Pro on the Workouts trial strip; no video option). Never camelCase."
+          "description": "Snake_case trigger id: ai_limit, pro_card, settings, circle_limit, history_limit, remove_ads, body_scan, milestone, streak_shield, locked_feature, pricing_page, onboarding, landing, landing_footer (web), first_meal_aha (post-first-meal soft paywall), feed_pro_value (home feed pro_value promo), pro_expiring_card / pro_expired_card / trial_expiring_card (Pro lifecycle home card: free Pro ending, ended, store trial ending — PRO_LIFECYCLE_PROMPTS.md; Android prefixes promo sources with 'promo:'), fitzy (a locked Fitzy Pro feature or the Fitzy Pro card), fitzy_send (trial-first: a free user tried to SEND a Fitzy message, from the pre-send gate or the server's UPGRADE_REQUIRED; TRIAL_FIRST_SPEC §1), fitzy_recommendations (home feed fitzy_recommendations teaser; TRIAL_FIRST_SPEC §3), food_ai (the free lifetime AI food analysis allowance is used up; TRIAL_FIRST_SPEC §5). food_scan_limit (1.1.5: out of free AI scans, the scan paywall with the captured photo; ENGAGEMENT_115_SPEC §2.4), fitzy_weekly_limit (1.1.5: the week's free Fitzy messages are used up; §3.4), streak_save (1.1.5: save a just-broken streak with Pro; §5.3). workout_plan_ai, workout_plan_limit, workout_progression, workout_analytics, workout_recovery (Workouts Pro gates; WORKOUTS_SPEC §10.3). workout_start, workout_plan_save (1.2.0 Workouts Pro gate: a locked start or plan save; WORKOUTS_PRO_GATE_CONTRACT §1), workouts_teaser (home feed workouts_teaser card), workouts_trial_ended (the one-time trial-ended sheet), workouts_trial_strip (Keep Pro on the Workouts trial strip; no video option). trial_comeback (1.2.2: the comeback offer for a lapsed trialist; CONVERSION_SPRINT_SPEC §4), pass_keep_pro (1.2.2: Keep Pro on the banner shown in the last hours of a rewarded Pro pass; §8.3), food_scan_last (1.2.2: the soft paywall after the last free scan succeeded; §8.2). Never camelCase."
         },
         {
           "name": "is_hard",
@@ -3290,6 +3327,19 @@
           "required": false,
           "description": "Onboarding paywall only (1.1.5+): end = after the summary (default); after_meal = right after the first-meal step with a logged meal. ENGAGEMENT_115_SPEC §14.2.",
           "enum": "paywall_position"
+        },
+        {
+          "name": "hero_kind",
+          "type": "enum",
+          "enum": "paywall_hero_kind",
+          "required": false,
+          "description": "1.2.2+: which trigger-specific hero the paywall showed (CONVERSION_SPRINT_SPEC §8.2, §4.5): none = today's paywall; meal_photo = the held photo; meal_macros = the macro card of the meal just analysed; fitzy_message = the unsent Fitzy message; workout_plan / workout_demo = the plan or demo the gate was fired from; comeback_plan / comeback_activity = the comeback offer hero. The kind only: no meal, message or plan content is ever sent. Absent on older apps."
+        },
+        {
+          "name": "fitzy_tile_shown",
+          "type": "bool",
+          "required": false,
+          "description": "1.2.2+: the \"Tell Fitzy what changed\" tile or benefit row was on this paywall (the server listed the highlight fitzy_plan_update; CONVERSION_SPRINT_SPEC §6.2). Absent on older apps."
         }
       ]
     },
@@ -3863,6 +3913,174 @@
           "enum": "plan",
           "required": false,
           "description": "The plan selected when the event fired: the paywall default (monthly) or the person's own choice. Absent until the plans load."
+        }
+      ]
+    },
+    {
+      "name": "Paywall Exit Offer Viewed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "The exit-save offer was shown after the person tried to leave a paywall or cancelled the payment sheet.",
+      "properties": [
+        {
+          "name": "source",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "trigger",
+          "type": "enum",
+          "enum": "paywall_exit_trigger",
+          "required": true
+        },
+        {
+          "name": "exit_offering_id",
+          "type": "string",
+          "required": true,
+          "description": "RevenueCat offering id of the offer; on web the product id stripe_pro_annual_save."
+        },
+        {
+          "name": "discount_percent",
+          "type": "int",
+          "required": true,
+          "description": "The whole percent shown on the offer, rounded down."
+        },
+        {
+          "name": "is_hard",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "primary_offering_id",
+          "type": "string",
+          "required": false,
+          "description": "Offering whose plans were on screen; on web stripe_pro_annual."
+        },
+        {
+          "name": "trial_eligible",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "trial_days_offered",
+          "type": "int",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Paywall Exit Offer Claimed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "The person tapped the offer's purchase button.",
+      "properties": [
+        {
+          "name": "source",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "trigger",
+          "type": "enum",
+          "enum": "paywall_exit_trigger",
+          "required": true
+        },
+        {
+          "name": "exit_offering_id",
+          "type": "string",
+          "required": true,
+          "description": "RevenueCat offering id of the offer; on web the product id stripe_pro_annual_save."
+        },
+        {
+          "name": "discount_percent",
+          "type": "int",
+          "required": true,
+          "description": "The whole percent shown on the offer, rounded down."
+        },
+        {
+          "name": "is_hard",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "primary_offering_id",
+          "type": "string",
+          "required": false,
+          "description": "Offering whose plans were on screen; on web stripe_pro_annual."
+        },
+        {
+          "name": "trial_eligible",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "trial_days_offered",
+          "type": "int",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "Paywall Exit Offer Dismissed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "The person closed the offer without buying.",
+      "properties": [
+        {
+          "name": "source",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "trigger",
+          "type": "enum",
+          "enum": "paywall_exit_trigger",
+          "required": true
+        },
+        {
+          "name": "exit_offering_id",
+          "type": "string",
+          "required": true,
+          "description": "RevenueCat offering id of the offer; on web the product id stripe_pro_annual_save."
+        },
+        {
+          "name": "discount_percent",
+          "type": "int",
+          "required": true,
+          "description": "The whole percent shown on the offer, rounded down."
+        },
+        {
+          "name": "is_hard",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "primary_offering_id",
+          "type": "string",
+          "required": false,
+          "description": "Offering whose plans were on screen; on web stripe_pro_annual."
+        },
+        {
+          "name": "trial_eligible",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "trial_days_offered",
+          "type": "int",
+          "required": false
         }
       ]
     },
@@ -6391,7 +6609,8 @@
       "category": "nutrition",
       "platforms": [
         "ios",
-        "android"
+        "android",
+        "web"
       ],
       "description": "1.1.5: the free AI scan meter was shown on the scan entry (camera / library sheet or meal preview). Free users only. Counts are allowance counters, not health data.",
       "properties": [
@@ -6411,6 +6630,26 @@
           "type": "bool",
           "required": false,
           "description": "remaining == 1."
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "values": [
+            "add_food_sheet",
+            "meal_preview",
+            "camera",
+            "food_log_header",
+            "onboarding_result",
+            "photo_composer",
+            "logger_entry",
+            "voice_entry",
+            "describe_entry",
+            "web_photo_log",
+            "web_quick_log",
+            "web_food_log_new"
+          ],
+          "required": false,
+          "description": "1.2.2+: where the meter was shown (CONVERSION_SPRINT_SPEC §8.1). iOS: add_food_sheet, meal_preview, camera, food_log_header, onboarding_result. Android: photo_composer, food_log_header, logger_entry, voice_entry, describe_entry, onboarding_result. Web: web_photo_log, web_quick_log, web_food_log_new. Absent on older apps."
         }
       ]
     },
@@ -7355,6 +7594,487 @@
             "home_feed",
             "push_dmt",
             "web_dashboard"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Comeback Offer Viewed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "1.2.2: the comeback offer for a lapsed trialist was shown (CONVERSION_SPRINT_SPEC §4.5, §4.8). Counts, booleans and enums only: no price, no plan name, no offer id.",
+      "properties": [
+        {
+          "name": "variant",
+          "type": "enum",
+          "enum": "comeback_offer_variant",
+          "required": true,
+          "description": "Which hero the offer carries: the saved workout plan, the counts from the trial, or neither."
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "enum": "comeback_offer_surface",
+          "required": true,
+          "description": "Where the offer was opened from: card (Home card), push, auto (auto-presented once), workouts (a Workouts entry point), upgrade_page and dashboard_banner (web)."
+        },
+        {
+          "name": "deadline_shown",
+          "type": "bool",
+          "required": true,
+          "description": "The sentence \"This price is available to you until ...\" was on screen (the server sent deadlineCopy true and an expiry)."
+        },
+        {
+          "name": "percent_off",
+          "type": "int",
+          "required": false,
+          "description": "Whole percent between the two live prices on screen, rounded down. Computed from live store products or live Stripe prices, never a constant. Absent when the surface shows no price."
+        },
+        {
+          "name": "hours_left",
+          "type": "int",
+          "required": false,
+          "description": "Whole hours until the offer closes, by server-corrected time. Absent before the window is stamped."
+        },
+        {
+          "name": "trial_offered",
+          "type": "bool",
+          "required": false,
+          "description": "The button offered a free trial the store (or Stripe Checkout) confirmed for this person. Absent when the surface has no purchase button."
+        }
+      ]
+    },
+    {
+      "name": "Comeback Offer Claimed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "1.2.2: the person tapped the purchase button of the comeback offer and the server accepted the claim, right before the store sheet or the Stripe redirect. Not a purchase: the purchase is the existing subscription events.",
+      "properties": [
+        {
+          "name": "variant",
+          "type": "enum",
+          "enum": "comeback_offer_variant",
+          "required": true,
+          "description": "Which hero the offer carries: the saved workout plan, the counts from the trial, or neither."
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "enum": "comeback_offer_surface",
+          "required": true,
+          "description": "Where the offer was opened from: card (Home card), push, auto (auto-presented once), workouts (a Workouts entry point), upgrade_page and dashboard_banner (web)."
+        },
+        {
+          "name": "trial_offered",
+          "type": "bool",
+          "required": true,
+          "description": "The button offered a free trial the store (or Stripe Checkout) confirmed for this person."
+        }
+      ]
+    },
+    {
+      "name": "Comeback Offer Dismissed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "1.2.2: the comeback offer was closed without a claim.",
+      "properties": [
+        {
+          "name": "variant",
+          "type": "enum",
+          "enum": "comeback_offer_variant",
+          "required": true,
+          "description": "Which hero the offer carries: the saved workout plan, the counts from the trial, or neither."
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "enum": "comeback_offer_surface",
+          "required": true,
+          "description": "Where the offer was opened from: card (Home card), push, auto (auto-presented once), workouts (a Workouts entry point), upgrade_page and dashboard_banner (web)."
+        },
+        {
+          "name": "reason",
+          "type": "enum",
+          "values": [
+            "not_now",
+            "see_all_plans",
+            "expired",
+            "unavailable"
+          ],
+          "required": true,
+          "description": "not_now = the close button; see_all_plans = the button on the expired or unavailable state; expired = the offer ended while open; unavailable = closed from the unavailable state."
+        }
+      ]
+    },
+    {
+      "name": "Comeback Offer Unavailable",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "1.2.2: the device could not show the comeback offer honestly, so it was not shown (CONVERSION_SPRINT_SPEC §4.3). The first three reasons are definitive, the last three transient.",
+      "properties": [
+        {
+          "name": "reason",
+          "type": "enum",
+          "values": [
+            "offering_missing",
+            "not_cheaper",
+            "currency_mismatch",
+            "store_unavailable",
+            "offline",
+            "purchases_not_allowed"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Onboarding Meal Result Viewed",
+      "category": "onboarding",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "1.2.2: the first-meal step of onboarding reached an end state (CONVERSION_SPRINT_SPEC §6.1). No meal content, calories or macros are sent.",
+      "properties": [
+        {
+          "name": "input",
+          "type": "enum",
+          "values": [
+            "photo",
+            "description",
+            "example"
+          ],
+          "required": true,
+          "description": "How the person got here: a photo, a typed or spoken description, or the labelled example."
+        },
+        {
+          "name": "outcome",
+          "type": "enum",
+          "values": [
+            "ready",
+            "timeout",
+            "failed",
+            "example"
+          ],
+          "required": true,
+          "description": "ready = the result card of the real analysis; timeout = the wait elapsed and the meal is handed to the next step; failed = the analysis failed; example = the example card."
+        },
+        {
+          "name": "wait_seconds",
+          "type": "int",
+          "required": false,
+          "description": "Whole seconds between the hand-off to the analysis queue and this state. Absent for the example."
+        },
+        {
+          "name": "has_note",
+          "type": "bool",
+          "required": false,
+          "description": "The note line was on the result card (the server sent mealNote). Sent with outcome ready."
+        }
+      ]
+    },
+    {
+      "name": "Onboarding Meal Result Action",
+      "category": "onboarding",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "1.2.2: the button the person chose on the first-meal result, failed or example state of onboarding (CONVERSION_SPRINT_SPEC §6.1).",
+      "properties": [
+        {
+          "name": "action",
+          "type": "enum",
+          "values": [
+            "save",
+            "review",
+            "not_now",
+            "retake",
+            "describe",
+            "skip",
+            "snap_own"
+          ],
+          "required": true,
+          "description": "save = Save to my log; review = Review and edit; not_now = Not now or Maybe later; retake = another photo or try again; describe = describe it instead or describe my own meal; skip = Skip; snap_own = snap a photo instead or snap my own meal."
+        }
+      ]
+    },
+    {
+      "name": "Last Free Scan Prompt Viewed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "1.2.2: the \"That was your last free scan\" moment was shown after a successful analysis (CONVERSION_SPRINT_SPEC §8.2; on web the prompt at 0 remaining, §8.4). Decided from the mode of the allowance on the parse response.",
+      "properties": [
+        {
+          "name": "mode",
+          "type": "enum",
+          "enum": "scan_allowance_mode",
+          "required": true,
+          "description": "The values sent are exhausted (no free scans left) and daily (none left today)."
+        },
+        {
+          "name": "surface",
+          "type": "enum",
+          "values": [
+            "inline",
+            "paywall"
+          ],
+          "required": true,
+          "description": "inline = the card on the result screen; paywall = the one automatic soft paywall that follows."
+        }
+      ]
+    },
+    {
+      "name": "Onboarding Web Prefill Applied",
+      "category": "onboarding",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "description": "1.2.2: app onboarding opened with the goal, training place and days saved on the web funnel pre-selected (the server sent prefill; CONVERSION_SPRINT_SPEC §5.11). Once per onboarding.",
+      "properties": [
+        {
+          "name": "day_number",
+          "type": "int",
+          "required": true,
+          "description": "Day of the 21-day commitment the server reported (1 to 21)."
+        }
+      ]
+    },
+    {
+      "name": "Keep Pro Banner Viewed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "1.2.2: the inline Keep Pro banner was shown in the last hours of a rewarded Pro pass (the server sent proPass.keepPro; CONVERSION_SPRINT_SPEC §8.3).",
+      "properties": [
+        {
+          "name": "surface",
+          "type": "enum",
+          "enum": "keep_pro_surface",
+          "required": true
+        },
+        {
+          "name": "minutes_left",
+          "type": "int",
+          "required": true,
+          "description": "Whole minutes until the pass ends, by server-corrected time."
+        },
+        {
+          "name": "trial_offered",
+          "type": "bool",
+          "required": true,
+          "description": "The banner body mentioned a free trial, which it does only when the store (on web, the live offer payload) confirms one on the plan the paywall will sell. False for the plain body, including when eligibility is unknown."
+        }
+      ]
+    },
+    {
+      "name": "Keep Pro Banner Tapped",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "1.2.2: the person tapped Keep Pro on the banner. Opens the paywall with source pass_keep_pro; the banner never starts a purchase.",
+      "properties": [
+        {
+          "name": "surface",
+          "type": "enum",
+          "enum": "keep_pro_surface",
+          "required": true
+        },
+        {
+          "name": "minutes_left",
+          "type": "int",
+          "required": true,
+          "description": "Whole minutes until the pass ends, by server-corrected time."
+        }
+      ]
+    },
+    {
+      "name": "Keep Pro Banner Dismissed",
+      "category": "monetization",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "description": "1.2.2: the person dismissed the Keep Pro banner. It stays hidden for this pass only.",
+      "properties": [
+        {
+          "name": "surface",
+          "type": "enum",
+          "enum": "keep_pro_surface",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Web Funnel Step Viewed",
+      "category": "acquisition",
+      "platforms": [
+        "web"
+      ],
+      "description": "1.2.2: a page or quiz question of the web funnel was shown (CONVERSION_SPRINT_SPEC §5). Only with analytics consent. Records no raw query values.",
+      "properties": [
+        {
+          "name": "step",
+          "type": "enum",
+          "values": [
+            "quiz_goal",
+            "quiz_obstacle",
+            "quiz_place",
+            "quiz_days",
+            "quiz_activity",
+            "reveal",
+            "ready",
+            "finish",
+            "checkout",
+            "done"
+          ],
+          "required": true,
+          "description": "quiz_* = the five questions on /start; reveal = /start/plan; ready, finish, checkout, done = the signed-in pages of the same names."
+        },
+        {
+          "name": "tagged",
+          "type": "bool",
+          "required": true,
+          "description": "The funnel was entered from a ChatGPT-tagged landing visit (lpt=1; see Ad Landing Viewed.chatgpt_tagged). Not a verified ad click."
+        },
+        {
+          "name": "landing",
+          "type": "enum",
+          "values": [
+            "new_year",
+            "food_log",
+            "workouts"
+          ],
+          "required": false,
+          "description": "The landing page the funnel was entered from (lp). Absent for a visit that did not come from one."
+        }
+      ]
+    },
+    {
+      "name": "Web Funnel Quiz Completed",
+      "category": "acquisition",
+      "platforms": [
+        "web"
+      ],
+      "description": "1.2.2: the visitor answered the five quiz questions (CONVERSION_SPRINT_SPEC §5.2). Product enums only: the activity answer, age and body details are never sent.",
+      "properties": [
+        {
+          "name": "goal",
+          "type": "enum",
+          "values": [
+            "lose_weight",
+            "build_muscle",
+            "stay_active",
+            "eat_healthier"
+          ],
+          "required": true
+        },
+        {
+          "name": "obstacle",
+          "type": "enum",
+          "values": [
+            "logging",
+            "workouts",
+            "alone",
+            "schedule"
+          ],
+          "required": true
+        },
+        {
+          "name": "equipment",
+          "type": "enum",
+          "values": [
+            "full_gym",
+            "home_dumbbells",
+            "bodyweight"
+          ],
+          "required": true
+        },
+        {
+          "name": "days_per_week",
+          "type": "int",
+          "required": true,
+          "description": "2 to 6."
+        }
+      ]
+    },
+    {
+      "name": "Web Funnel Plan Chosen",
+      "category": "monetization",
+      "platforms": [
+        "web"
+      ],
+      "description": "1.2.2: the person chose a plan or the free path on /start/checkout (CONVERSION_SPRINT_SPEC §5.5). No amount and no currency.",
+      "properties": [
+        {
+          "name": "choice",
+          "type": "enum",
+          "values": [
+            "annual",
+            "monthly",
+            "free"
+          ],
+          "required": true
+        },
+        {
+          "name": "trial_offered",
+          "type": "bool",
+          "required": true,
+          "description": "The live offer payload carried a free trial for the chosen plan. False for the free path."
+        },
+        {
+          "name": "trial_days",
+          "type": "int",
+          "required": false,
+          "description": "Trial length in days from the live offer payload. Absent when no trial is offered."
+        }
+      ]
+    },
+    {
+      "name": "Web Funnel Checkout Returned",
+      "category": "monetization",
+      "platforms": [
+        "web"
+      ],
+      "description": "1.2.2: the state /start/done settled on after Stripe Checkout (CONVERSION_SPRINT_SPEC §5.7). Sent once per checkout session. No amount, plan or Stripe id.",
+      "properties": [
+        {
+          "name": "state",
+          "type": "enum",
+          "values": [
+            "trial_started",
+            "active",
+            "processing",
+            "failed"
           ],
           "required": true
         }

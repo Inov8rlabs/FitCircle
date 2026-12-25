@@ -1,0 +1,12 @@
+{
+  "body": {
+    "event": "unavailable",
+    "reason": "not_cheaper"
+  },
+  "expect": {
+    "event": "unavailable",
+    "reason": "not_cheaper"
+  },
+  "method": "POST",
+  "path": "/api/mobile/offers/66666666-6666-4666-8666-666666666666/events"
+}

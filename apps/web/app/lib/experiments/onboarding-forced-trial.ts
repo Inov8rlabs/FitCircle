@@ -8,15 +8,18 @@
  *   variantA–C                  earlier layouts, kept at weight 0 (arms can't be removed once started)
  *   variantD "After first meal" plans + timeline + paywall_position: after_meal (§14.2) — created if missing
  *   variantE "Forced trial (no close)"  plans + timeline + paywall: "hard" (no close; start the
- *                               trial or buy to finish onboarding) — the next free key
+ *                               trial or buy to finish onboarding) — the next free key.
+ *                               Only layout / paywall / trial_timeline are normalised; any other
+ *                               payload key an admin added (offering_id, exit_save_offering_id) is kept.
  *
  * Who can be randomised while the forced arm has weight (lib/experiments/assign.ts
  * hardPaywallIneligibility, derived from the arms so an audience edit can't drop it):
  * 1.1.5+ only, never invited users, never Pro — all served control, unpersisted, not analysed.
  * The audience minAppVersion is raised to 1.1.5 as well so Admin Tools shows it.
  */
-import { HARD_PAYWALL_MIN_APP_VERSION, isHardPaywallArm } from './assign';
 import { compareVersions, parseVersion } from '../home-feed/rules';
+
+import { HARD_PAYWALL_MIN_APP_VERSION, isHardPaywallArm } from './assign';
 import { armsSchema, CONTROL_ARM, VARIANT_LETTERS, type Experiment, type ExperimentArm, type PatchExperimentInput } from './model';
 
 export const ONBOARDING_PAYWALL_KEY = 'onboarding_paywall';
@@ -96,10 +99,17 @@ export function planForcedTrialPatch(current: Pick<Experiment, 'key' | 'arms' | 
     forced = { key: nextVariantKey(arms), name: FORCED_TRIAL_ARM_NAME, description: FORCED_TRIAL_DESCRIPTION, weight: 0, payload: { ...FORCED_TRIAL_PAYLOAD } };
     arms.push(forced);
     changes.push(`add ${forced.key} "${FORCED_TRIAL_ARM_NAME}" ${JSON.stringify(FORCED_TRIAL_PAYLOAD)}`);
-  } else if (JSON.stringify(forced.payload) !== JSON.stringify(FORCED_TRIAL_PAYLOAD) || forced.name !== FORCED_TRIAL_ARM_NAME) {
-    changes.push(`set ${forced.key} name/payload → "${FORCED_TRIAL_ARM_NAME}" ${JSON.stringify(FORCED_TRIAL_PAYLOAD)}`);
-    forced.name = FORCED_TRIAL_ARM_NAME;
-    forced.payload = { ...FORCED_TRIAL_PAYLOAD };
+  } else {
+    // Normalise only the keys this script owns. Anything else on the arm (for example the pricing
+    // overrides `offering_id` / `exit_save_offering_id`, docs/PAYWALL_DEFAULT_PLAN.md §6.4) is kept:
+    // re-running the script must never silently change what the forced arm is charged or offered.
+    const payload = forced.payload ?? {};
+    const drifted = Object.entries(FORCED_TRIAL_PAYLOAD).some(([k, v]) => payload[k] !== v);
+    if (drifted || forced.name !== FORCED_TRIAL_ARM_NAME) {
+      changes.push(`set ${forced.key} name/payload → "${FORCED_TRIAL_ARM_NAME}" ${JSON.stringify(FORCED_TRIAL_PAYLOAD)}`);
+      forced.name = FORCED_TRIAL_ARM_NAME;
+      forced.payload = { ...payload, ...FORCED_TRIAL_PAYLOAD };
+    }
   }
 
   for (const a of arms) {

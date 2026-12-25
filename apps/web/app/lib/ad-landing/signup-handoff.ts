@@ -13,6 +13,11 @@
  * ad landing pages and /welcome/app, which have none, and both leave by full-page navigation so the
  * pixel never carries over to another page.
  *
+ * Web funnel (docs/CONVERSION_SPRINT_SPEC.md §5, remote-config key `web_funnel`): while it is on,
+ * "Start free" opens the quiz at `/start?lp=<page>[&lpt=1]` instead, sign-up carries `flow=funnel`,
+ * and the note is consumed on /start/ready, the field-free page right after sign-up, so the
+ * registration is reported whether or not the person goes on to /welcome/app.
+ *
  * Pure apart from the storage helpers, which take the storage as a parameter so tests can pass a fake.
  */
 import { CHATGPT_CAMPAIGNS, type AdLandingPage } from './campaigns';
@@ -39,11 +44,18 @@ export function parseLandingParam(raw: string | readonly string[] | null | undef
   return isAdLandingPage(v) ? v : null;
 }
 
-/** `/register?lp=<page>[&lpt=1]`: where every "Start free" button on an ad landing page goes. */
-export function signupHref(page: AdLandingPage, tagged = false): string {
+/** Where "Start free" goes while the web funnel is on: the quiz. */
+export const FUNNEL_ENTRY_PATH = '/start';
+
+/**
+ * Where every "Start free" button on an ad landing page goes: `/register?lp=<page>[&lpt=1]`, or,
+ * with `funnel` (the server resolved `web_funnel` on), the quiz at `/start?lp=<page>[&lpt=1]`.
+ * The query is the same either way: the page key and the tagged flag, nothing from the ad.
+ */
+export function signupHref(page: AdLandingPage, tagged = false, opts: { funnel?: boolean } = {}): string {
   const qs = new URLSearchParams({ [LANDING_PARAM]: page });
   if (tagged) qs.set(LANDING_TAGGED_PARAM, '1');
-  return `${SIGNUP_PATH}?${qs.toString()}`;
+  return `${opts.funnel === true ? FUNNEL_ENTRY_PATH : SIGNUP_PATH}?${qs.toString()}`;
 }
 
 /** Whether `lpt` says the landing visit was tagged (only the exact value "1"). */

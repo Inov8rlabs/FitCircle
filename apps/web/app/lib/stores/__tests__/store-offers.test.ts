@@ -12,11 +12,11 @@ vi.hoisted(() => {
   };
 });
 
-import { ascCreateBody, mapIntroOffers, offerTiming, planAscOps, verifyAsc } from '../asc-offers';
-import { mapPlayOffer, planPlayOps, playOffersConfigFromEnv, targetOfferId, verifyPlay } from '../play-offers';
+import { ascCreateBody, ascTrialTerritories, mapIntroOffers, offerTiming, planAscOps, verifyAsc } from '../asc-offers';
+import { mapPlayOffer, planPlayOps, playOffersConfigFromEnv, playProductKey, targetOfferId, verifyPlay } from '../play-offers';
 import { SUPPORTED_TRIAL_DAYS, ascDurationDays, ascDurationFor, isSupportedTrialDays, isoDurationDays, playDurationFor } from '../trial-durations';
 
-import { FakeAsc, FakePlay, PKG, REGIONS, SUBS, TERRITORIES, playTrialOffer } from './fake-stores';
+import { EXIT_SAVE, FakeAsc, FakePlay, PKG, REGIONS, SUBS, TERRITORIES, playTrialOffer } from './fake-stores';
 
 const NOW = new Date('2026-11-09T18:00:00Z');
 
@@ -178,5 +178,154 @@ describe('Google Play offers', () => {
     const { ops } = planPlayOps(await client.snapshot(), 7);
     await expect(client.apply(ops[0])).rejects.toThrow(/GOOGLE_PLAY_MONETIZATION_SA_KEY/);
     expect(fake.writes()).toEqual([]);
+  });
+});
+
+/**
+ * Excluded products (remote config trial_sync_excluded_products, docs/TRIAL_SYNC.md §3.4): the optional set
+ * every plan / verify function takes. App Store = productId; Google Play = productId:basePlanId.
+ */
+describe('excluded products: App Store', () => {
+  const EX = new Set<string>([EXIT_SAVE.appStore.productId]);
+
+  it('the default (no set, or an empty one) is the behaviour without the list', async () => {
+    const fake = new FakeAsc();
+    const snap = await fake.client().snapshot(NOW);
+    expect(planAscOps(snap, 7, new Set())).toEqual(planAscOps(snap, 7));
+    expect(ascTrialTerritories(snap, new Set())).toEqual(ascTrialTerritories(snap));
+    expect(verifyAsc(snap, 7, TERRITORIES, new Set())).toEqual(verifyAsc(snap, 7, TERRITORIES));
+    // A set that names nothing in the store changes nothing either.
+    expect(planAscOps(snap, 7, new Set(['com.example.other']))).toEqual(planAscOps(snap, 7));
+  });
+
+  it('a subscription with a 3-day trial among 7-day ones: planned without the list, left alone with it', async () => {
+    const fake = new FakeAsc('ONE_WEEK');
+    fake.addSubscription(EXIT_SAVE.appStore, 'THREE_DAYS');
+    const snap = await fake.client().snapshot(NOW);
+    expect(snap.subscriptions).toHaveLength(3);
+
+    const without = planAscOps(snap, 7);
+    expect(without.ops).toHaveLength(TERRITORIES.length * 2);
+    expect(without.ops.every((o) => o.productId === EXIT_SAVE.appStore.productId)).toBe(true);
+    expect(verifyAsc(snap, 7, TERRITORIES)).toHaveLength(TERRITORIES.length);
+
+    expect(planAscOps(snap, 7, EX)).toEqual({ ops: [], warnings: [] });
+    expect(verifyAsc(snap, 7, TERRITORIES, EX)).toEqual([]);
+  });
+
+  it('moving the others to another length never touches the excluded subscription', async () => {
+    const fake = new FakeAsc('ONE_WEEK');
+    fake.addSubscription(EXIT_SAVE.appStore, 'THREE_DAYS');
+    const client = fake.client();
+    const { ops } = planAscOps(await client.snapshot(NOW), 14, EX);
+    expect(ops).toHaveLength(SUBS.length * TERRITORIES.length * 2);
+    expect(ops.some((o) => o.subscriptionId === EXIT_SAVE.appStore.id || o.productId === EXIT_SAVE.appStore.productId)).toBe(false);
+    for (const op of ops) await client.apply(op);
+    const after = await client.snapshot(NOW);
+    expect(verifyAsc(after, 14, TERRITORIES, EX)).toEqual([]);
+    expect(verifyAsc(after, 14, TERRITORIES)).toHaveLength(TERRITORIES.length); // without the list the read-back would fail
+    expect(fake.offers.filter((o) => o.subscriptionId === EXIT_SAVE.appStore.id).map((o) => o.duration)).toEqual(TERRITORIES.map(() => 'THREE_DAYS'));
+  });
+
+  it('a subscription with no trial at all gets no create operation', async () => {
+    const fake = new FakeAsc('ONE_WEEK');
+    fake.addSubscription(EXIT_SAVE.appStore);
+    const snap = await fake.client().snapshot(NOW);
+    const without = planAscOps(snap, 7);
+    expect(without.ops.map((o) => o.kind)).toEqual(TERRITORIES.map(() => 'asc.create'));
+    expect(without.warnings.join(' ')).toMatch(/has no current free trial; one will be created/);
+    expect(planAscOps(snap, 7, EX)).toEqual({ ops: [], warnings: [] });
+    expect(verifyAsc(snap, 7, TERRITORIES, EX)).toEqual([]);
+  });
+
+  it('an excluded subscription adds no territory for the others to cover', async () => {
+    const fake = new FakeAsc('ONE_WEEK');
+    fake.addSubscription(EXIT_SAVE.appStore, 'THREE_DAYS');
+    fake.add(EXIT_SAVE.appStore.id, 'AUS', 'THREE_DAYS');
+    const snap = await fake.client().snapshot(NOW);
+    expect(ascTrialTerritories(snap)).toEqual(['AUS', ...TERRITORIES]);
+    expect(ascTrialTerritories(snap, EX)).toEqual(TERRITORIES);
+    expect(planAscOps(snap, 7, EX).ops).toEqual([]);
+  });
+
+  it('a Play-style key does not exclude an App Store subscription', async () => {
+    const fake = new FakeAsc('ONE_WEEK');
+    fake.addSubscription(EXIT_SAVE.appStore, 'THREE_DAYS');
+    const snap = await fake.client().snapshot(NOW);
+    expect(planAscOps(snap, 7, new Set([`${EXIT_SAVE.appStore.productId}:annual`])).ops).toHaveLength(TERRITORIES.length * 2);
+  });
+});
+
+describe('excluded products: Google Play (productId:basePlanId)', () => {
+  const SHAPES = [
+    ['another base plan on the annual subscription', EXIT_SAVE.playBasePlan],
+    ['a separate subscription', EXIT_SAVE.playSubscription],
+  ] as const;
+
+  it('the key is productId:basePlanId', () => {
+    expect(playProductKey(EXIT_SAVE.playBasePlan)).toBe('com.inov8rlabs.fitcircle.pro.annual:annual-save');
+    expect(playProductKey(EXIT_SAVE.playSubscription)).toBe('com.inov8rlabs.fitcircle.pro.annual_2999_save:annual');
+  });
+
+  it('the default (no set, or an empty one) is the behaviour without the list', async () => {
+    const snap = await new FakePlay().client().snapshot();
+    expect(planPlayOps(snap, 7, new Set())).toEqual(planPlayOps(snap, 7));
+    expect(planPlayOps(snap, 7, new Set(['com.example.other:annual']))).toEqual(planPlayOps(snap, 7));
+  });
+
+  it.each(SHAPES)('%s with a 3-day trial among 7-day ones: planned without the list, left alone with it', async (_name, bp) => {
+    const fake = new FakePlay(7);
+    fake.addBasePlan(bp, 3);
+    const snap = await fake.client().snapshot();
+    expect(snap.basePlans.map(playProductKey)).toContain(playProductKey(bp));
+
+    const without = planPlayOps(snap, 7);
+    expect(without.ops.map((o) => `${o.kind}:${o.productId}:${o.basePlanId}`)).toEqual([`play.create:${playProductKey(bp)}`, `play.activate:${playProductKey(bp)}`, `play.deactivate:${playProductKey(bp)}`]);
+    const all = snap.basePlans.map((b) => ({ productId: b.productId, basePlanId: b.basePlanId }));
+    expect(verifyPlay(snap, 7, all)).toHaveLength(1);
+
+    const EX = new Set([playProductKey(bp)]);
+    expect(planPlayOps(snap, 7, EX)).toEqual({ ops: [], warnings: [], errors: [] });
+    expect(verifyPlay(snap, 7, all, EX)).toEqual([]);
+    // The bare product id is not the key: it excludes nothing.
+    expect(planPlayOps(snap, 7, new Set([bp.productId])).ops).toHaveLength(3);
+  });
+
+  it.each(SHAPES)('%s: moving the others never touches it, and its sibling base plan is still planned', async (_name, bp) => {
+    const fake = new FakePlay(3);
+    fake.addBasePlan(bp, 3);
+    const client = fake.client();
+    const EX = new Set([playProductKey(bp)]);
+    const { ops, errors } = planPlayOps(await client.snapshot(), 7, EX);
+    expect(errors).toEqual([]);
+    expect(ops.map((o) => `${o.kind}:${o.offerId}`)).toEqual([
+      'play.create:annual-trial7d',
+      'play.activate:annual-trial7d',
+      'play.deactivate:annual-trial3d',
+      'play.create:monthly-trial7d',
+      'play.activate:monthly-trial7d',
+      'play.deactivate:monthly-trial3d',
+    ]);
+    expect(ops.some((o) => playProductKey(o) === playProductKey(bp))).toBe(false);
+    for (const op of ops) await client.apply(op);
+    const mine = fake.offers.filter((o) => playProductKey(o) === playProductKey(bp));
+    expect(mine.map((o) => [o.state, o.phases[0].duration])).toEqual([['ACTIVE', 'P3D']]);
+    expect(fake.writes().some((c) => decodeURIComponent(c.url).includes(`/subscriptions/${bp.productId}/basePlans/${bp.basePlanId}/`))).toBe(false);
+  });
+
+  it.each(SHAPES)('%s with no active trial gets no create or activate operation', async (_name, bp) => {
+    // An old trial offer that was switched off: without the list trial sync would bring a trial back.
+    const fake = new FakePlay(7);
+    fake.addBasePlan(bp, 3, 'INACTIVE');
+    const snap = await fake.client().snapshot();
+    expect(planPlayOps(snap, 7).ops.map((o) => o.kind)).toEqual(['play.create', 'play.activate']);
+    expect(planPlayOps(snap, 7, new Set([playProductKey(bp)])).ops).toEqual([]);
+
+    // No trial offer at all: left alone with or without the list.
+    const bare = new FakePlay(7);
+    bare.addBasePlan(bp);
+    const bareSnap = await bare.client().snapshot();
+    expect(planPlayOps(bareSnap, 7).ops).toEqual([]);
+    expect(planPlayOps(bareSnap, 7, new Set([playProductKey(bp)])).ops).toEqual([]);
   });
 });

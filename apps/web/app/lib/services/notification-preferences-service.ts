@@ -65,6 +65,11 @@ const TYPE_CATEGORY_MAP: Record<string, NotificationCategory> = {
   // Workouts 1.2.0 (docs/WORKOUTS_SPEC.md §10.6): "your plan is saved" the day after a trial / pass
   // ends. A journey nudge, not transactional: the journey toggle, cap and quiet hours apply.
   workouts_trial_ended: 'journey',
+  // Conversion sprint (docs/CONVERSION_SPRINT_SPEC.md §7.1, §7.2): the trial recap and the post-trial
+  // "your plan is saved" push. Journey nudges, not transactional: the journey toggle, the daily cap
+  // and quiet hours apply.
+  trial_recap: 'journey',
+  trial_comeback: 'journey',
   shield_earned: 'celebration',
 
   // State - Circle (S5/S6/S12)

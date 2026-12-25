@@ -1,0 +1,12 @@
+{
+  "body": {
+    "action": "default",
+    "notification_id": "n_123"
+  },
+  "expect": {
+    "action": "default",
+    "notification_id": "n_123"
+  },
+  "method": "POST",
+  "path": "/api/mobile/notifications/opened"
+}

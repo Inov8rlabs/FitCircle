@@ -789,7 +789,8 @@ export class RewardedProService {
         }
         const left = Math.max(1, Math.round((endMs - now.getTime()) / HOUR));
         const title = `Your Pro pass ends in ${left === 1 ? '1 hour' : `${left} hours`}`;
-        const body = 'Keep Fitzy plans and unlimited food AI. Tap to keep Pro.';
+        // Never "unlimited" about scans (docs/CONVERSION_SPRINT_SPEC.md §8.6). This is the body that is sent.
+        const body = 'Keep Fitzy plans and scan every meal. Tap to keep Pro.';
         if (opts.dryRun) {
           bump('would_send');
           continue;

@@ -3,8 +3,11 @@
 // components are reported. Handled errors (e.g. the nutrition parse fallbacks)
 // are captured explicitly in the service layer.
 import * as Sentry from '@sentry/nextjs';
+import { assertEnvironmentIsSafe } from './app/lib/env/environment-guard';
 
 export async function register() {
+  // First: a test or staging server pointed at production must not serve anything.
+  assertEnvironmentIsSafe();
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     await import('./sentry.server.config');
   }

@@ -18,6 +18,11 @@ interface Entry<T> {
 
 export interface SwrCache<T> {
   get(): Promise<T>;
+  /**
+   * Like get(), but never answers from a stale value: past ttlMs it awaits the reload and rejects
+   * when the reload fails. For the few decisions where an old value is worse than no value.
+   */
+  getFresh(): Promise<T>;
   /** Drop the value (admin writes); the next get() loads fresh. */
   clear(): void;
   /** Test hook: has a value been loaded? */
@@ -54,6 +59,11 @@ export function swrCache<T>(
         refresh().catch((err) => console.warn(`[home-feed] ${opts.label} refresh failed:`, err?.message ?? err));
         return entry.value;
       }
+      return refresh();
+    },
+    async getFresh() {
+      const age = entry ? now() - entry.at : Infinity;
+      if (entry && age < opts.ttlMs) return entry.value;
       return refresh();
     },
     clear() {

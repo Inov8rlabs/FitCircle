@@ -65,7 +65,7 @@ const CONTENT: AdLandingContent = {
       tone: 'orange',
     },
   ],
-  note: 'Free to download. Guided workouts are part of FitCircle Pro, which you can try free for 7 days. Browsing the exercise library is free.',
+  note: 'Free to download. Guided workouts are part of FitCircle Pro. New subscribers may get a free trial; its length is shown before you subscribe. Browsing the exercise library is free.',
   closingHeadline: 'Your next workout is already planned.',
 };
 

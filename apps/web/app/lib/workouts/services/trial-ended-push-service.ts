@@ -12,6 +12,13 @@
  *   notification_log backstop on data.endedAt.
  * - Only while the `workouts_training` gate is live (an open gate = nothing was taken away).
  * - Paid subscriptions that lapse (`lapsed`) are not targeted.
+ * - One post-trial push per person (docs/CONVERSION_SPRINT_SPEC.md §7.2): a TRIAL-ended episode is
+ *   left to the `trial_comeback` push only when a comeback offer row exists for exactly that ended
+ *   trial and that push can go out for it (ComebackPushService.coversTrialEnd: `trial_comeback_push`
+ *   on, variant `saved_plan`, a device that declared conversion@1). Outcome `comeback_push`.
+ *   Pass-ended episodes are never skipped, and an offer row of an earlier trial never silences a
+ *   later episode. With the comeback push off, or for people whose devices are all on shipped apps,
+ *   this push is unchanged.
  */
 import { NotificationOrchestrator } from '@/lib/services/notification-orchestrator';
 import { isValidTimezone } from '@/lib/streaks/streak-calculator';
@@ -57,6 +64,21 @@ export function trialEndedPushDecision(f: TrialEndedFacts, now: Date): { send: t
   if (local.date < dayAfter || (local.date === dayAfter && local.hour < TRIAL_ENDED_SEND_FROM_HOUR)) return { send: false, reason: 'too_early' };
   if (local.date > dayAfter) return { send: false, reason: 'too_late' };
   return { send: true };
+}
+
+/**
+ * Is this ended trial the comeback push's to announce (§7.2)? Loaded only when a trial-ended push
+ * is about to go out, so every other path of this service loads nothing new. A failure answers
+ * false: the push then goes out as it always did.
+ */
+async function comebackPushCovers(userId: string, endedAt: string, now: Date): Promise<boolean> {
+  try {
+    const { ComebackPushService } = await import('@/lib/conversion/comeback-push-service');
+    return await ComebackPushService.coversTrialEnd(userId, endedAt, { now });
+  } catch (err) {
+    console.warn('[workouts-trial-ended] comeback push check failed; sending as before:', (err as Error)?.message ?? err);
+    return false;
+  }
 }
 
 export interface TrialEndedRunResult {
@@ -133,6 +155,12 @@ export class WorkoutTrialEndedPushService {
         const decision = trialEndedPushDecision({ state, endedAt, hasPlan: plan.has_plan, timezone: tz, gateLive, alreadySent: already }, now);
         if (!decision.send) {
           bump(decision.reason);
+          continue;
+        }
+        // One post-trial push per person: this ended trial belongs to the `trial_comeback` push.
+        // Only a trial that ended; an ended pass is always announced here.
+        if (state === 'trial_ended' && (await comebackPushCovers(id, endedAt!, now))) {
+          bump('comeback_push');
           continue;
         }
         if (opts.dryRun) {

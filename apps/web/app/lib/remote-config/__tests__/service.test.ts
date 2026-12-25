@@ -65,6 +65,85 @@ describe('cache', () => {
   });
 });
 
+describe('value filter (resolveConfig / enumValue `accept`)', () => {
+  const rc = (id: string, value: unknown, audience: Record<string, unknown> = {}, priority = 1) => ({
+    id: `00000000-0000-4000-8000-${id.padStart(12, '0')}`,
+    config_key: 'paywall_offering_id',
+    name: `rule ${id}`,
+    enabled: true,
+    priority,
+    audience,
+    value,
+    created_by: null,
+    created_at: '2026-11-01T00:00:00Z',
+    updated_by: null,
+    updated_at: '2026-11-01T00:00:00Z',
+  });
+  const notTiered = { accept: (v: unknown) => v !== 'q5_annual_3999_7d' };
+
+  it('a rejected rule falls through to the next rule, then the admin default, then the code default', async () => {
+    db.seed('remote_config_rules', [rc('1', 'q5_annual_3999_7d', {}, 9), rc('2', 'q5_trial_14d', { platforms: ['android'] }, 5)]);
+    db.seed('remote_config_defaults', [{ config_key: 'paywall_offering_id', value: 'q5_trial_7d', updated_by: null, updated_at: '2026-11-01T00:00:00Z' }]);
+    const ios = { userId: USER, platform: 'ios' as const, appVersion: '1.2.1', country: 'US' };
+    const android = { ...ios, platform: 'android' as const };
+    // Without a filter: the top rule, for everyone (unchanged behaviour).
+    expect(await RemoteConfigService.enumValue('paywall_offering_id', ios)).toBe('q5_annual_3999_7d');
+    expect(await RemoteConfigService.resolveConfig('paywall_offering_id', ios)).toMatchObject({ value: 'q5_annual_3999_7d', source: 'rule' });
+    // With it: the next source that applies to the caller.
+    expect(await RemoteConfigService.resolveConfig('paywall_offering_id', android, notTiered)).toMatchObject({ value: 'q5_trial_14d', source: 'rule' });
+    expect(await RemoteConfigService.resolveConfig('paywall_offering_id', ios, notTiered)).toEqual({ value: 'q5_trial_7d', source: 'default' });
+    expect(await RemoteConfigService.enumValue('paywall_offering_id', ios, notTiered)).toBe('q5_trial_7d');
+  });
+
+  it('a rejected admin default gives the code default; other keys and unfiltered reads are untouched', async () => {
+    db.seed('remote_config_defaults', [
+      { config_key: 'paywall_offering_id', value: 'q5_annual_3999_7d', updated_by: null, updated_at: '2026-11-01T00:00:00Z' },
+      { config_key: KEY, value: 9, updated_by: null, updated_at: '2026-11-01T00:00:00Z' },
+    ]);
+    expect(await RemoteConfigService.resolveConfig('paywall_offering_id', { userId: USER }, notTiered)).toEqual({ value: 'default', source: 'code' });
+    expect(await RemoteConfigService.enumValue('paywall_offering_id', { userId: USER })).toBe('q5_annual_3999_7d');
+    expect(await RemoteConfigService.value(KEY, { userId: USER })).toBe(9);
+  });
+});
+
+describe('ensureFresh (money decisions)', () => {
+  const store = (value: number) => {
+    db.getRows('remote_config_defaults').length = 0;
+    db.seed('remote_config_defaults', [{ config_key: KEY, value, updated_by: null, updated_at: '2026-11-01T00:00:00Z' }]);
+  };
+
+  it('inside the fresh window: true, no read; older: reloads before the next read', async () => {
+    store(9);
+    expect(await RemoteConfigService.value(KEY, { userId: USER })).toBe(9);
+    store(12);
+    vi.setSystemTime(new Date('2026-11-06T12:00:20Z'));
+    expect(await RemoteConfigService.ensureFresh()).toBe(true);
+    expect(remoteReads()).toBe(1);
+    expect(await RemoteConfigService.value(KEY, { userId: USER })).toBe(9);
+    // Five minutes idle: a plain read would answer 9 once more; after ensureFresh it answers 12.
+    vi.setSystemTime(new Date('2026-11-06T12:05:00Z'));
+    expect(await RemoteConfigService.ensureFresh()).toBe(true);
+    expect(remoteReads()).toBe(2);
+    expect(await RemoteConfigService.value(KEY, { userId: USER })).toBe(12);
+    expect(remoteReads()).toBe(2);
+  });
+
+  it('nothing cached: loads; a failed load or reload answers false and never throws', async () => {
+    store(9);
+    expect(await RemoteConfigService.ensureFresh()).toBe(true);
+    expect(remoteReads()).toBe(1);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    failing = true;
+    vi.setSystemTime(new Date('2026-11-06T12:02:00Z'));
+    expect(await RemoteConfigService.ensureFresh()).toBe(false);
+    // Ordinary reads keep their fail-safe: the last good copy.
+    expect(await RemoteConfigService.value(KEY, { userId: USER })).toBe(9);
+    resetRemoteConfigCache();
+    expect(await RemoteConfigService.ensureFresh()).toBe(false);
+    warn.mockRestore();
+  });
+});
+
 describe('fail-safe', () => {
   it('DB error with nothing cached → code default', async () => {
     failing = true;

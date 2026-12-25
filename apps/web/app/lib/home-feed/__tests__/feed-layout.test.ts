@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { declaresConversion } from '@/lib/conversion/client-feature';
+import { hasClientFeature } from '@/lib/integrity/contract';
+
 import { cardsParam, defaultLayout, fetchHomeFeed, parseHomeFeed } from '../feed-layout';
 
 describe('defaultLayout', () => {
@@ -59,6 +62,43 @@ describe('fetchHomeFeed', () => {
     expect(url).toContain(`cards=${encodeURIComponent(cardsParam())}`);
     expect((init.headers as Record<string, string>)['X-Feed-Schema']).toBe('1');
     expect(init.credentials).toBe('include');
+  });
+
+  it('declares conversion@1 with platform web and the browser time zone, and never the exit-save token (CONVERSION_SPRINT_SPEC §3.1)', async () => {
+    const zone = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation((() => ({
+      resolvedOptions: () => ({ timeZone: 'Asia/Kolkata' }),
+    })) as unknown as typeof Intl.DateTimeFormat);
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ schema: 1, cards: [{ id: 'header', type: 'header', version: 1 }] }))));
+
+    await fetchHomeFeed({ fetchImpl: fetchImpl as unknown as typeof fetch });
+
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect(headers).toEqual({
+      'X-Feed-Schema': '1',
+      'X-Client-Features': 'consents_v1,conversion@1',
+      'X-App-Platform': 'web',
+      'x-client-timezone': 'Asia/Kolkata',
+    });
+    expect(declaresConversion({ headers: new Headers(headers) })).toBe(true);
+    expect(hasClientFeature(headers['X-Client-Features'], 'paywall_exit_save@1')).toBe(false);
+    zone.mockRestore();
+  });
+
+  it('still asks for the feed when the browser cannot name its time zone', async () => {
+    const zone = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation((() => {
+      throw new RangeError('no zone');
+    }) as unknown as typeof Intl.DateTimeFormat);
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ schema: 1, cards: [{ id: 'header', type: 'header', version: 1 }] }))));
+
+    const layout = await fetchHomeFeed({ fetchImpl: fetchImpl as unknown as typeof fetch });
+
+    expect(layout?.cards.map((c) => c.type)).toEqual(['header']);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect('x-client-timezone' in headers).toBe(false);
+    expect(headers['X-App-Platform']).toBe('web');
+    zone.mockRestore();
   });
 
   it('returns null on 404 (endpoint not deployed) and on network errors', async () => {

@@ -35,6 +35,7 @@ import { readRequestInfo } from '@/lib/home-feed/context';
 import { defaultClientDeclaration, PERSONA_USER_ID } from '@/lib/services/home-feed-admin-service';
 import { HomeFeedService } from '@/lib/services/home-feed-service';
 import { RewardedProService } from '@/lib/services/rewarded-pro-service';
+import { Wave0Flags } from '@/lib/wave0/flags';
 
 import { GET as changesRoute } from '../changes/route';
 import { GET as previewGet, POST as previewPost } from '../preview/route';
@@ -376,6 +377,104 @@ describe('POST preview (draft)', () => {
     it('lifecycle personas (free Pro ending / ended) follow Pro: no card while Pro', async () => {
       const { body } = await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform: 'ios', version: '1.1.9', persona: 'pro_expiring' }))));
       expect(ids(body.data.after.feed)).not.toContain('rewarded_offer');
+    });
+  });
+
+  describe('Wave 0 cards for the typical persona (CONVERSION_SPRINT_SPEC §12.2)', () => {
+    const ALL_ON = { master: true, onboardingBlueprint: true, starterSquad: true, quickSave: true, webWorkouts: true };
+    const typesOf = async (platform: 'ios' | 'android', version: string) => {
+      const { status, body } = await json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform, version, persona: 'typical' }))));
+      expect(status).toBe(200);
+      return body.data.after.feed.cards as Array<{ type: string; props: Record<string, unknown> }>;
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it('quick_save and starter_squad appear with their switches on, not for a build that does not declare them', async () => {
+      vi.spyOn(Wave0Flags, 'resolve').mockResolvedValue(ALL_ON);
+      for (const platform of ['ios', 'android'] as const) {
+        const cards = await typesOf(platform, '1.2.2');
+        expect(cards.find((c) => c.type === 'quick_save')?.props).toMatchObject({ reason: 'missed_yesterday', commitment_day: null });
+        const squad = cards.find((c) => c.type === 'starter_squad');
+        expect(squad?.props).toMatchObject({ title: '21-Day Consistency Circle', spots_filled: 0, cta_label: 'Join a 21-day circle' });
+        expect(`${squad?.props.title} ${squad?.props.subtitle}`).not.toMatch(/squad/i);
+        const old = (await typesOf(platform, '1.1.9')).map((c) => c.type);
+        expect(old).not.toContain('quick_save');
+        expect(old).not.toContain('starter_squad');
+      }
+      expect(Wave0Flags.resolve).toHaveBeenCalledWith({ userId: null, platform: 'android', appVersion: '1.2.2', country: null });
+    });
+
+    it('each card follows its own switch', async () => {
+      vi.spyOn(Wave0Flags, 'resolve').mockResolvedValue({ ...ALL_ON, quickSave: false });
+      let types = (await typesOf('ios', '1.2.2')).map((c) => c.type);
+      expect(types).not.toContain('quick_save');
+      expect(types).toContain('starter_squad');
+      vi.mocked(Wave0Flags.resolve).mockResolvedValue({ ...ALL_ON, starterSquad: false });
+      types = (await typesOf('ios', '1.2.2')).map((c) => c.type);
+      expect(types).toContain('quick_save');
+      expect(types).not.toContain('starter_squad');
+    });
+  });
+
+  describe('conversion sprint personas (CONVERSION_SPRINT_SPEC §12.2)', () => {
+    beforeEach(() => {
+      process.env.PROMOS_ENABLED = 'true';
+    });
+    afterEach(() => {
+      delete process.env.PROMOS_ENABLED;
+    });
+    const preview = async (over: Record<string, unknown>) => json(await previewPost(req('/api/admin/home-feed/preview', tools({ platform: 'ios', version: '1.2.2', ...over }))));
+
+    it('1.2.2 declares conversion@1 on both apps; 1.2.1 and the web do not', () => {
+      for (const platform of ['ios', 'android'] as const) {
+        expect(defaultClientDeclaration(platform, '1.2.2').features).toBe('promo_style@1,conversion@1');
+        expect(defaultClientDeclaration(platform, '1.2.1').features).toBe('promo_style@1');
+      }
+      expect(defaultClientDeclaration('web', '1.2.2').features).toBeNull();
+    });
+
+    it('trial_recap: the recap card on iOS and Android, for a member in a trial', async () => {
+      for (const platform of ['ios', 'android'] as const) {
+        const { status, body } = await preview({ platform, persona: 'trial_recap' });
+        expect(status).toBe(200);
+        const card = body.data.after.feed.cards.find((c: any) => c.id === 'promo:trial_recap');
+        expect(card?.type).toBe('promo');
+        expect(JSON.stringify(card.props)).toMatch(/9 meals/);
+        expect(body.data.render.user.isPro).toBe(true);
+        expect(ids(body.data.after.feed)).not.toContain('promo:trial_comeback');
+        expect(body.data.subject).toMatchObject({ kind: 'persona', userId: null });
+      }
+    });
+
+    it('trial_comeback: the offer card on iOS and Android, alone among the paywall cards', async () => {
+      for (const platform of ['ios', 'android'] as const) {
+        const { status, body } = await preview({ platform, persona: 'trial_comeback' });
+        expect(status).toBe(200);
+        const order = ids(body.data.after.feed);
+        expect(order).toContain('promo:trial_comeback');
+        for (const other of ['promo:trial_recap', 'promo:pro_value', 'promo:fitzy_recommendations', 'pro_upsell', 'workouts_teaser']) expect(order).not.toContain(other);
+        const card = body.data.after.feed.cards.find((c: any) => c.id === 'promo:trial_comeback');
+        const text = JSON.stringify(card.props);
+        expect(text).toContain('Week 2 of Full Body 3x is ready');
+        expect(text).toContain('"placement":"trial_comeback"');
+        expect(text).not.toMatch(/\$\d|%/);
+        expect(body.data.render.user.isPro).toBe(false);
+      }
+    });
+
+    it('an app that does not declare conversion@1 gets neither card, and the trace says why', async () => {
+      for (const persona of ['trial_recap', 'trial_comeback']) {
+        const { status, body } = await preview({ version: '1.2.1', persona });
+        expect(status).toBe(200);
+        expect(ids(body.data.after.feed)).not.toContain(`promo:${persona}`);
+        expect(body.data.after.trace.promos.find((t: any) => t.key === persona).outcome).toMatch(/^audience:/);
+      }
+    });
+
+    it('the typical persona still evaluates no promos, and an unknown persona is refused', async () => {
+      const typical = await preview({ persona: 'typical' });
+      expect(typical.body.data.after.trace.promos).toBeUndefined();
+      expect((await preview({ persona: 'trial_other' })).status).toBe(400);
     });
   });
 

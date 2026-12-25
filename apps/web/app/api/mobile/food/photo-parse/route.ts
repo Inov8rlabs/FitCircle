@@ -3,18 +3,20 @@ import { after, type NextRequest, NextResponse } from 'next/server';
 
 import { foodAiUpgradeDetails, foodAiUpgradeMessage } from '@/lib/fitzy/paywall';
 import { checkIntegrity } from '@/lib/integrity/enforcement';
+import { includeDraftsFor } from '@/lib/meal-drafts/config';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { enforceAbuseLimits } from '@/lib/security/abuse-limits';
 import { AI_CONSENT_MESSAGE, AiConsentRequiredError, ConsentService, aiConsentErrorDetails } from '@/lib/services/consent-service';
+import { MealDraftService } from '@/lib/services/meal-draft-service';
 import { NutritionIntelligenceService } from '@/lib/services/nutrition-intelligence-service';
 import { NutritionTrainingService } from '@/lib/services/nutrition-training-service';
 import { UpgradeRequiredError } from '@/lib/services/usage-service';
 import { PHOTO_PARSE_MAX_IMAGES, PHOTO_PARSE_MAX_NOTE_CHARS } from '@/lib/types/nutrition';
+import { readAnalysisJobId } from '@/lib/validation/analysis-job-id';
 import { readParseFallbackOptions } from '@/lib/validation/nutrition-parse-options';
 import { readRefineRequest } from '@/lib/validation/nutrition-refine';
-import { readAnalysisJobId } from '@/lib/validation/analysis-job-id';
-import { includeDraftsFor } from '@/lib/meal-drafts/config';
-import { MealDraftService } from '@/lib/services/meal-draft-service';
+
+import { parseConversionFields, withConversionFields } from './conversion-fields';
 
 // The vision parse routinely takes 20-40s. Without this, the function is killed at
 // the platform default (~10s) and the request appears to "time out". 60s is the max
@@ -38,6 +40,13 @@ export const maxDuration = 60;
  *
  * Optional header `X-Analysis-Job-Id` (ENGAGEMENT_115_SPEC §14.4 item 3): a repeat of an analysis
  * already counted in the last 10 minutes (same job id or identical bytes) is not counted again.
+ *
+ * Callers that declare `conversion@1` (docs/CONVERSION_SPRINT_SPEC.md §6.1), while
+ * `conversion_sprint_enabled` is on, get two additive fields in a successful `data`:
+ * `allowance` (entitlements.allowances.foodScans after this scan was counted) and, when the
+ * optional form field `analysis_context` is `onboarding_first_meal` and `first_meal_result` is
+ * on, `mealNote` ({ text }). Any other value of the field is ignored. The scan is counted the
+ * same with or without the field. Every other caller gets exactly the response above.
  *
  * Thin route: all nutrition logic lives in NutritionIntelligenceService (§7.2.1).
  */
@@ -69,6 +78,8 @@ export async function POST(request: NextRequest) {
     const note = typeof rawNote === 'string' ? rawNote.trim().slice(0, MAX_NOTE_CHARS) || null : null;
     // Both absent (every shipped client today) → the Option-B save below is unchanged.
     const fallback = readParseFallbackOptions((key) => formData.get(key));
+    // Onboarding step 6 (1.2.2+) marks its upload; only read for the meal note of a successful parse.
+    const analysisContext = formData.get('analysis_context');
     // "Fix": `correction` (what the user says is wrong) + `draft` (the items they are looking at,
     // JSON) + optional `parseHash` of that draft. Re-runs the vision model; never cached.
     const refine = readRefineRequest((key) => formData.get(key));
@@ -186,9 +197,12 @@ export async function POST(request: NextRequest) {
         }),
       );
 
+      // conversion@1 only (never throws; `{}` for every other caller, who gets today's `data`).
+      const conversionFields = await parseConversionFields(request, user.id, { analysisContext, totals: draft.totals });
+
       return NextResponse.json({
         success: true,
-        data: analysisId ? { ...draft, analysisId } : draft,
+        data: withConversionFields(analysisId ? { ...draft, analysisId } : draft, conversionFields),
         meta: { requestTime: Date.now() - startTime },
         error: null,
       });

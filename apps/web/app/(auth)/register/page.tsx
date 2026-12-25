@@ -31,6 +31,7 @@ import { EMAIL_INPUT_ATTRS, EmailSuggestionChip, useAuthEmailField } from '@/hoo
 import { useFormPersistence } from '@/hooks/useFormPersistence';
 import { parseLandingParam, parseLandingTagged } from '@/lib/ad-landing/signup-handoff';
 import { AnalyticsEvents, analytics } from '@/lib/analytics';
+import { FUNNEL_FINISH_PATH, FUNNEL_FLOW, FUNNEL_READY_PATH, isFunnelFlow } from '@/lib/funnel/links';
 import { normalizeCode } from '@/lib/referrals/links';
 import type { ReferralPreview } from '@/lib/referrals/types';
 import {
@@ -99,6 +100,8 @@ function RegisterForm() {
   // Came from an ad landing page's "Start free" (?lp=<page>[&lpt=1]): page key + tagged flag only.
   const landing = parseLandingParam(searchParams.get('lp'));
   const landingTagged = landing ? parseLandingTagged(searchParams.get('lpt')) : false;
+  // Came from the web funnel's Blueprint reveal (?flow=funnel, docs/CONVERSION_SPRINT_SPEC.md §5.4).
+  const funnel = isFunnelFlow(searchParams.get('flow'));
   const [invite, setInvite] = useState<{ ref: string | null; circle: string | null } | null>(null);
   const [invitePreview, setInvitePreview] = useState<ReferralPreview | null>(null);
   // Circle invites land back on /join/{circle} after onboarding so the new member can join.
@@ -199,14 +202,18 @@ function RegisterForm() {
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      await registerUser({
+      // `flow` selects where the email-confirmation link lands (POST /api/auth/register): the
+      // funnel's /start/ready in place of /onboarding. Only ever the fixed value, never a URL.
+      const account: Parameters<typeof registerUser>[0] = {
         email: data.email,
         password: data.password,
         name: data.name,
         username: data.email.split('@')[0],
         invite,
         birthYear: Number(data.birthYear),
-      });
+        ...(funnel ? { flow: FUNNEL_FLOW } : {}),
+      };
+      await registerUser(account);
 
       // Accept the invite: referral attribution + joining the circle of a circle
       // invite, server-side, right now (best-effort; the route also falls back to
@@ -243,12 +250,19 @@ function RegisterForm() {
         // Consent-gated: the handoff note for OpenAI's registration_completed on /welcome/app
         // (marketing) and the Landing Signup count (analytics). Never sent from this page.
         reportLandingSignup(landing, landingTagged);
-        if (!inviteReturn) {
+        if (!inviteReturn && !funnel) {
           // Straight to "get the app": the app runs its own onboarding on first sign-in; the
           // web onboarding stays one tap away ("Continue on the web").
           router.push(`/welcome/app?next=${encodeURIComponent('/onboarding')}`);
           return;
         }
+      }
+
+      // Web funnel: on to the field-free page that reports the registration (the note written just
+      // above is consumed there), then the Blueprint. An invite's return URL still wins.
+      if (funnel && !inviteReturn) {
+        router.push(FUNNEL_READY_PATH);
+        return;
       }
 
       // New users need to complete onboarding first, but preserve returnUrl
@@ -302,14 +316,18 @@ function RegisterForm() {
                   FitCircle
                 </span>
               </h1>
-              {landing ? (
+              {funnel ? (
+                <p className="mt-2 text-gray-400" data-testid="register-funnel-subtitle">
+                  Create your free account to save your 21-day Blueprint.
+                </p>
+              ) : landing ? (
                 <p className="mt-2 text-gray-400" data-testid="register-landing-subtitle">
                   Create your free account, then get the app and {LANDING_NEXT_STEP[landing].text}.
                 </p>
               ) : (
                 <p className="mt-2 text-gray-400">Track meals, keep a streak and stay on it with friends.</p>
               )}
-              {landing && (
+              {landing && !funnel && (
                 <ol className="mx-auto mt-5 flex max-w-sm items-center justify-center gap-2 text-xs font-semibold" aria-label="Steps" data-testid="register-landing-steps">
                   {['Account', 'Get the app', LANDING_NEXT_STEP[landing].label].map((label, i) => (
                     <li key={label} className="flex items-center gap-2">
@@ -515,7 +533,14 @@ function RegisterForm() {
               <span className="text-sm text-gray-400">
                 Already have an account?{' '}
                 <a
-                  href={returnUrl && safeReturnUrl(returnUrl) !== '/dashboard' ? `/login?returnUrl=${encodeURIComponent(returnUrl)}` : '/login'}
+                  href={
+                    returnUrl && safeReturnUrl(returnUrl) !== '/dashboard'
+                      ? `/login?returnUrl=${encodeURIComponent(returnUrl)}`
+                      : funnel
+                        ? // An existing account picks the funnel up at its first signed-in step with a form.
+                          `/login?returnUrl=${encodeURIComponent(FUNNEL_FINISH_PATH)}`
+                        : '/login'
+                  }
                   className="font-medium text-indigo-400 hover:underline"
                 >
                   Sign in

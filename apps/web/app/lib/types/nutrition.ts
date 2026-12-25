@@ -8,6 +8,7 @@
 import { z } from 'zod';
 
 import { stripEmoji } from '../text/strip-emoji';
+import type { FoodScanAllowance } from '../usage/allowance';
 
 // ============================================================================
 // How a nutrition value got onto an entry (food_log_entries.input_method / nutrition_source)
@@ -235,6 +236,37 @@ export interface NutritionDraftDTO {
   // Shipped clients ignore unknown keys (Swift CodingKeys / kotlinx ignoreUnknownKeys).
   parseHash?: string;
 }
+
+// ============================================================================
+// Conversion sprint (docs/CONVERSION_SPRINT_SPEC.md §6.1, §8.1): what a SUCCESSFUL parse response
+// gains for a caller that declared `conversion@1` while `conversion_sprint_enabled` is on. Both
+// fields sit beside the draft fields in `data` (photo-parse, voice-parse) or beside the item
+// fields (estimate-item, `allowance` only). A caller without the token never gets either key.
+// ============================================================================
+
+/** The value of the onboarding context field (`analysis_context` multipart / `analysisContext` JSON). */
+export const ANALYSIS_CONTEXT_ONBOARDING_FIRST_MEAL = 'onboarding_first_meal';
+
+/** One line about the first meal, in the app's own voice (never Fitzy's). */
+export interface MealNoteDTO {
+  text: string;
+}
+
+export interface FoodParseConversionFields {
+  /**
+   * `entitlements.allowances.foodScans` as it stands AFTER this analysis was counted, so a meter
+   * refreshes from the response. Omitted when it could not be read (the client keeps its number).
+   */
+  allowance?: FoodScanAllowance;
+  /**
+   * Only on photo-parse / voice-parse, only with the onboarding context and `first_meal_result` on,
+   * and only when one of the two rules of lib/onboarding/first-meal-note.ts applies.
+   */
+  mealNote?: MealNoteDTO;
+}
+
+/** What photo-parse / voice-parse answer with (`analysisId`: Draft meals, ENGAGEMENT_115_SPEC §14.6). */
+export type NutritionDraftResponseDTO = NutritionDraftDTO & { analysisId?: string } & FoodParseConversionFields;
 
 // ============================================================================
 // Confidence threshold below which the client should show manual-entry instead of a guess

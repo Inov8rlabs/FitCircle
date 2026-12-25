@@ -14,6 +14,7 @@ import {
   rewardedOption,
   skipAllowed,
   PAYWALL_PLACEMENTS,
+  PRO_PASS_PERKS,
   type OfferFacts,
 } from '../eligibility';
 import { effectiveTier, hasStoreOrTrial, proPassOf, proSourceOf, rewardProExpired } from '../pro-state';
@@ -153,12 +154,12 @@ describe('wire shapes', () => {
     expect(feedCardProps(all(FACTS), CFG, null)).toEqual({
       offer: 'pro_pass',
       title: 'Get Pro free for today',
-      body: 'Watch one short video to unlock unlimited AI meal scans, weekly plans from Fitzy and no ads for 24 hours.',
+      body: 'Watch one short video to scan every meal with AI, get weekly plans from Fitzy and remove ads for 24 hours.',
       cta: 'Unlock Pro free',
       reward: { type: 'pro_pass', hours: 24 },
       style: 'celebrate',
       eyebrow: 'FREE PRO DAY',
-      perks: ['Unlimited AI meal scans', 'Weekly plans from Fitzy', 'No ads'],
+      perks: ['Scan every meal with AI', 'Weekly plans from Fitzy', 'No ads'],
       note: 'One short video · no purchase needed',
     });
     const late = { ...FACTS, daysSinceSignup: 30 };
@@ -167,6 +168,24 @@ describe('wire shapes', () => {
     expect(feedCardProps(all({ ...late, usedToday: { fitzy_messages: 2 }, shieldsThisWeek: 1 }), CFG, null)).toBeNull();
     expect(feedCardProps(all({ ...FACTS, proSource: 'rewarded' }), CFG, 'rewarded')).toBeNull();
     expect(feedCardProps(all(FACTS), { ...CFG, enabled: false }, null)).toBeNull();
+  });
+
+  // Founder rule (ENGAGEMENT_115_SPEC §13.5, CONVERSION_SPRINT_SPEC §8.6): Pro scans have a fair-use
+  // ceiling, so no string a person reads may call them "unlimited".
+  it('no reward copy says "unlimited" (any pass length, every card, option and offer)', () => {
+    const all = (f: OfferFacts) => (['pro_pass', 'fitzy_messages', 'streak_shield'] as const).map((o) => decideOffer(o, CFG, f));
+    const late = { ...FACTS, daysSinceSignup: 30 };
+    const shown: unknown[] = [PRO_PASS_PERKS];
+    for (const hours of [1, 12, 24, 48]) {
+      const cfg = { ...CFG, proPassHours: hours };
+      shown.push(feedCardProps(all(FACTS), cfg, null), rewardedOption(decideOffer('pro_pass', cfg, FACTS, 'paywall'), cfg));
+      for (const o of ['pro_pass', 'fitzy_messages', 'streak_shield'] as const) shown.push(offerView(decideOffer(o, cfg, FACTS), cfg));
+    }
+    shown.push(feedCardProps(all(late), CFG, null), feedCardProps(all({ ...late, usedToday: { fitzy_messages: 2 } }), CFG, null));
+    shown.push(fitzyRewardedDetail(decideOffer('fitzy_messages', CFG, FACTS), CFG));
+    expect(shown.every((v) => v !== null)).toBe(true);
+    expect(JSON.stringify(shown)).not.toMatch(/unlimited/i);
+    expect(PRO_PASS_PERKS[0]).toBe('Scan every meal with AI');
   });
 });
 

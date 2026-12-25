@@ -150,7 +150,7 @@ export const AUTH_EMAIL_COPY = {
   missing: 'Please enter your email address.',
   invalid: 'Please enter a valid email address, like name@example.com.',
   space: "Looks like there's a space in your email.",
-  typo: "That email doesn't look right. Fix it, or tap Sign up again to use it as typed.",
+  typo: "That email doesn't look right. Fix it, or submit again to use it as typed.",
   didYouMean: (suggestion: string) => `Did you mean ${suggestion}?`,
 } as const;
 

@@ -137,10 +137,15 @@ export function lifecycleStyleIssues(config: ProLifecycleConfig): Array<StyleIss
 // ---------------------------------------------------------------------------- defaults
 
 /**
- * Default copy. Honest: Pro really includes unlimited AI meal scans
+ * Default copy. Honest: Pro really includes AI scans for every meal
  * (food_ai_unlimited), full history (history_extended), no ads (ads_removed)
  * and Fitzy's weekly plan + memory (Pro by tier). The free trial ({{trial_days}} days) is
  * only promised in the CTA / push variant used when the trial is available.
+ *
+ * Scans are never called "unlimited" (founder rule, ENGAGEMENT_115_SPEC §13.5: Pro has a fair-use
+ * ceiling); the wording is "AI scans for every meal" (docs/CONVERSION_SPRINT_SPEC.md §8.6). These
+ * are only the code defaults: copy saved from Admin Tools overrides them, so the owner checks the
+ * live lifecycle copy for the old wording (spec §15, E5).
  */
 export const DEFAULT_CONFIG: ProLifecycleConfig = {
   version: 1,
@@ -151,7 +156,7 @@ export const DEFAULT_CONFIG: ProLifecycleConfig = {
       copy: {
         eyebrow: 'FitCircle Pro',
         title: 'Your {{period}} ends {{ends}}',
-        body: 'Keep unlimited AI meal scans, your full history and weekly plans from Fitzy.',
+        body: 'Keep AI scans for every meal, your full history and weekly plans from Fitzy.',
         usageBody: 'So far with Pro: {{usage}}. Keep the momentum going.',
         cta: 'Start {{trial_days}}-day free trial',
         ctaNoTrial: 'Keep Pro',
@@ -162,8 +167,8 @@ export const DEFAULT_CONFIG: ProLifecycleConfig = {
       push: {
         enabled: true,
         title: 'Your {{period}} ends {{ends}}',
-        body: 'Keep unlimited AI meal scans and weekly plans from Fitzy. Start your {{trial_days}}-day free trial in the app.',
-        bodyNoTrial: 'Keep unlimited AI meal scans and weekly plans from Fitzy. Keep Pro from your Home screen.',
+        body: 'Keep AI scans for every meal and weekly plans from Fitzy. Start your {{trial_days}}-day free trial in the app.',
+        bodyNoTrial: 'Keep AI scans for every meal and weekly plans from Fitzy. Keep Pro from your Home screen.',
       },
     },
     pro_expired: {
@@ -172,7 +177,7 @@ export const DEFAULT_CONFIG: ProLifecycleConfig = {
       copy: {
         eyebrow: 'FitCircle Pro',
         title: 'Your {{period}} ended',
-        body: 'Get back unlimited AI meal scans, your full history and weekly plans from Fitzy.',
+        body: 'Get back AI scans for every meal, your full history and weekly plans from Fitzy.',
         usageBody: 'With Pro you got {{usage}}. Pick up right where you left off.',
         cta: 'Get Pro: {{trial_days}} days free',
         ctaNoTrial: 'Get Pro back',
@@ -193,7 +198,7 @@ export const DEFAULT_CONFIG: ProLifecycleConfig = {
       copy: {
         eyebrow: 'FitCircle Pro',
         title: 'Your {{period}} ends {{ends}}',
-        body: 'Renewal is off. Keep Pro to hold on to unlimited AI meal scans and your full history.',
+        body: 'Renewal is off. Keep Pro to hold on to AI scans for every meal and your full history.',
         usageBody: 'So far with Pro: {{usage}}. Keep Pro to keep it going.',
         cta: 'Keep Pro',
         ctaNoTrial: 'Keep Pro',

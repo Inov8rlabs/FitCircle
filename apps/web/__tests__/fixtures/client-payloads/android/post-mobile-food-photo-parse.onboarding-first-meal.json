@@ -1,0 +1,12 @@
+{
+  "body": {
+    "analysis_context": "onboarding_first_meal",
+    "image": "<file>"
+  },
+  "expect": {
+    "analysis_context": "onboarding_first_meal",
+    "image": "<file>"
+  },
+  "method": "POST",
+  "path": "/api/mobile/food/photo-parse"
+}

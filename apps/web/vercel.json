@@ -163,6 +163,14 @@
     {
       "path": "/api/cron/workouts/trial-ended",
       "schedule": "22 * * * *"
+    },
+    {
+      "path": "/api/cron/trial-recap",
+      "schedule": "35 * * * *"
+    },
+    {
+      "path": "/api/cron/trial-comeback",
+      "schedule": "27 * * * *"
     }
   ]
 }

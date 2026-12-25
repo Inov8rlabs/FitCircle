@@ -1,4 +1,26 @@
 {
+  "android/get-mobile-offers.default.json": {
+    "expect": {
+      "status": 200,
+      "response": {
+        "success": true,
+        "data": {
+          "offers": []
+        }
+      }
+    }
+  },
+  "android/get-mobile-offers.peek.json": {
+    "expect": {
+      "status": 200,
+      "response": {
+        "success": true,
+        "data": {
+          "offers": []
+        }
+      }
+    }
+  },
   "android/post-mobile-circles-id-cheers.with-message.json": {
     "knownMismatches": {
       "reaction": "Test data sends reaction \"fire\". The server accepts the named kind \"flame\" (or the emoji); the shipped Android cheer chips send ReactionKind.FLAME.wire = \"flame\" (MemberCheer.kt), so no shipped build sends \"fire\". Fix the client test data."
@@ -88,6 +110,39 @@
       ]
     }
   },
+  "android/post-mobile-food-photo-parse.onboarding-first-meal.json": {
+    "note": "The meal note is in the answer only when the route read the onboarding context field.",
+    "expect": {
+      "status": 200,
+      "response": {
+        "success": true,
+        "data": {
+          "mealNote": {
+            "text": "45 g of protein in one meal. That is a strong start to Day 1."
+          }
+        }
+      }
+    }
+  },
+  "android/post-mobile-food-voice-parse.onboarding-first-meal.json": {
+    "note": "The meal note is in the answer only when the route read the onboarding context field.",
+    "expect": {
+      "status": 200,
+      "response": {
+        "success": true,
+        "data": {
+          "mealNote": {
+            "text": "300 kcal counted in seconds. Log your next meal and today's total keeps adding up."
+          }
+        }
+      }
+    }
+  },
+  "android/post-mobile-notifications-opened.android.json": {
+    "knownMismatches": {
+      "notification_id": "Test data sends \"n_123\". The server needs the notification_log UUID; the shipped app forwards data.notification_id from the push payload, which is that UUID (NotificationDeepLink.kt, PushEngagement.kt). Fix the client test data."
+    }
+  },
   "android/put-mobile-circles-id.details.json": {
     "note": "The body moves end_date to 2026-01-15: seed the caller's own circle starting 2026-01-12 and run before it starts (an end date can't change once a circle has started).",
     "now": "2026-01-10T12:00:00Z",
@@ -145,6 +200,28 @@
           "visibility": "private"
         }
       ]
+    }
+  },
+  "ios/get-mobile-offers.default.json": {
+    "expect": {
+      "status": 200,
+      "response": {
+        "success": true,
+        "data": {
+          "offers": []
+        }
+      }
+    }
+  },
+  "ios/get-mobile-offers.peek.json": {
+    "expect": {
+      "status": 200,
+      "response": {
+        "success": true,
+        "data": {
+          "offers": []
+        }
+      }
     }
   },
   "ios/post-mobile-challenges-custom.with-circle.json": {
@@ -241,6 +318,34 @@
       "type": "weight_loss"
     },
     "note": "iOS sends the legacy circle type \"weight\"; the server canonicalises it to weight_loss (CIRCLE_TYPE_ALIASES). Understood, stored canonically."
+  },
+  "ios/post-mobile-food-photo-parse.onboarding-first-meal.multipart.txt": {
+    "note": "The meal note is in the answer only when the route read the onboarding context field.",
+    "expect": {
+      "status": 200,
+      "response": {
+        "success": true,
+        "data": {
+          "mealNote": {
+            "text": "45 g of protein in one meal. That is a strong start to Day 1."
+          }
+        }
+      }
+    }
+  },
+  "ios/post-mobile-food-voice-parse.onboarding-first-meal.json": {
+    "note": "The meal note is in the answer only when the route read the onboarding context field.",
+    "expect": {
+      "status": 200,
+      "response": {
+        "success": true,
+        "data": {
+          "mealNote": {
+            "text": "300 kcal counted in seconds. Log your next meal and today's total keeps adding up."
+          }
+        }
+      }
+    }
   },
   "ios/post-mobile-streaks-engagement-resume.no-body.json": {
     "note": "Seeds a paused engagement streak (resume needs one).",

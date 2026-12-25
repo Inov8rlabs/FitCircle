@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { checkoutSessionId, FUNNEL_DONE_PATH } from './app/lib/funnel/links';
 import { isRegionRestricted, restrictedPagePath } from './app/lib/geo/region-restriction';
 
 // Build the CORS origin allowlist from NEXT_PUBLIC_APP_URL (+ localhost in dev).
@@ -54,6 +55,18 @@ export const PUBLIC_ROUTES = [
 /** Exact match or a "/route/…" sub-path (so '/invite/unsubscribe' never opens '/invite'). */
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+}
+
+/**
+ * Public by EXACT match only: the web funnel's quiz and Blueprint reveal
+ * (docs/CONVERSION_SPRINT_SPEC.md §5.8). They are not in PUBLIC_ROUTES on purpose: isPublicPath
+ * also opens every sub-path, and /start/ready, /start/finish, /start/checkout and /start/done are
+ * signed-in pages (a signed-out visitor is sent to /login?returnUrl=... below).
+ */
+export const PUBLIC_EXACT_ROUTES = ['/start', '/start/plan'];
+
+export function isPublicExactPath(pathname: string): boolean {
+  return PUBLIC_EXACT_ROUTES.includes(pathname);
 }
 
 export async function middleware(request: NextRequest) {
@@ -134,14 +147,17 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  const isPublicRoute = isPublicPath(pathname);
+  const isPublicRoute = isPublicPath(pathname) || isPublicExactPath(pathname);
 
   if (!isPublicRoute) {
     if (!user) {
       // Redirect unauthenticated users to login, preserving where they
       // were headed so they can be sent back after signing in.
       const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('returnUrl', pathname);
+      // The return page of a web checkout keeps its (validated) session id: without it the page
+      // cannot tell which checkout to report on.
+      const sessionId = pathname === FUNNEL_DONE_PATH ? checkoutSessionId(request.nextUrl.searchParams.get('session_id')) : null;
+      loginUrl.searchParams.set('returnUrl', sessionId ? `${pathname}?session_id=${sessionId}` : pathname);
       return NextResponse.redirect(loginUrl);
     }
 

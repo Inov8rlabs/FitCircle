@@ -266,9 +266,11 @@ export const draftPreviewBodySchema = z
     /**
      * A synthetic user (no DB user needed): `typical` (promo cards are not evaluated), or the same member
      * while free Pro is ending (`pro_expiring`) / has ended (`pro_expired`) — promos ARE evaluated, with the
-     * published Pro lifecycle config (docs/PRO_LIFECYCLE_PROMPTS.md).
+     * published Pro lifecycle config (docs/PRO_LIFECYCLE_PROMPTS.md). `trial_recap` = late in a trial,
+     * `trial_comeback` = after a trial that ended without a subscription: promos are evaluated with sample
+     * conversion facts (CONVERSION_SPRINT_SPEC §12.2); the version must declare conversion@1 (1.2.2+).
      */
-    persona: z.enum(['typical', 'pro_expiring', 'pro_expired']).optional(),
+    persona: z.enum(['typical', 'pro_expiring', 'pro_expired', 'trial_recap', 'trial_comeback']).optional(),
     platform,
     version: appVersion,
     build: z.number().int().min(0).max(999_999_999).optional(),

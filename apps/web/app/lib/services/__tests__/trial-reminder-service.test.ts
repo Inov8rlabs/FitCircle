@@ -2,20 +2,24 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { trackServerEventInBackground } from '@/lib/analytics/amplitude-server';
+import type * as AmplitudeServer from '@/lib/analytics/amplitude-server';
+import { resetCheckoutLedgerLog } from '@/lib/billing/checkout-ledger';
 import { sendEmail } from '@/lib/email/email-service';
 import { cancelSteps, formatTrialEnd, trialReminderEmail } from '@/lib/email/trial-reminder-email';
+import { RemoteConfigService, resetRemoteConfigCache } from '@/lib/remote-config';
 import { createAdminSupabase } from '@/lib/supabase-admin';
 
 import { FakeSupabase } from '../../../../__tests__/helpers/fake-supabase';
+import { ledgerRow } from '../../../api/billing/checkout/__tests__/ledger-db';
 import { GET as CRON } from '../../../api/cron/trial-reminders/route';
-import { NotificationOrchestrator, isCapExempt, TYPE_SCREEN_MAP, NOTIFICATION_TEMPLATES } from '../notification-orchestrator';
+import { NotificationOrchestrator, isCapExempt, TYPE_SCREEN_MAP, NOTIFICATION_TEMPLATES, TRIAL_REMINDER_STRIPE_MANAGE_LINE } from '../notification-orchestrator';
 import { NotificationPreferencesService } from '../notification-preferences-service';
 import { TrialReminderService, needsEmailFallback, trialDays, trialReminderDedupeKey, trialReminderEmailEnabled } from '../trial-reminder-service';
 import { UserAudienceService } from '../user-audience-service';
 
 vi.mock('@/lib/supabase-admin', () => ({ createAdminSupabase: vi.fn() }));
 vi.mock('@/lib/email/email-service', () => ({ sendEmail: vi.fn() }));
-vi.mock('@/lib/analytics/amplitude-server', async (orig) => ({ ...(await orig<typeof import('@/lib/analytics/amplitude-server')>()), trackServerEventInBackground: vi.fn() }));
+vi.mock('@/lib/analytics/amplitude-server', async (orig) => ({ ...(await orig<typeof AmplitudeServer>()), trackServerEventInBackground: vi.fn() }));
 
 const NOW = new Date('2026-10-30T14:05:00Z'); // 10:05 Toronto
 const U1 = '11111111-1111-4111-8111-111111111111';
@@ -312,5 +316,358 @@ describe('trial reminder helpers', () => {
     expect(formatTrialEnd(base.trialEndsAt, 'Europe/London')).toBe('Saturday, October 31 at 6:05 PM GMT');
     expect(cancelSteps('stripe')[0].url).toBe('https://www.fitcircle.ai/settings/billing');
     expect(trialReminderEmail(base).subject).toBe('Your FitCircle trial ends on Saturday');
+  });
+});
+
+/**
+ * docs/CONVERSION_SPRINT_SPEC.md §5.8: a person billed through Stripe is ALWAYS emailed, with the
+ * first charge and its date from the checkout ledger and the billing settings link, and their push
+ * says where to manage the plan. All of it is behind remote-config key web_billing_emails (default
+ * on); off restores the reminder above for everyone. Amounts are ledger test inputs (minor units).
+ */
+describe('Stripe-billed trials (web_billing_emails)', () => {
+  const LEDGER = 'web_checkout_sessions';
+  const TRIAL_END = '2026-10-31T18:05:00.000Z';
+  const DEDUPE = trialReminderDedupeKey(U1, TRIAL_END);
+  const BILLING_URL = 'https://www.fitcircle.ai/settings/billing';
+  const CHARGE_LINE = 'Your card will be charged $39.99 on October 31, 2026. Your annual plan then renews at $39.99 every year until you cancel.';
+  const TODAY_LINE = 'After that, your FitCircle Pro subscription starts and renews automatically.';
+  const HOUR = 3_600_000;
+
+  const stripeBilled = (over: Record<string, any> = {}) =>
+    Object.assign(db.getRows('profiles')[0], {
+      email: 'person@example.test',
+      is_admin: false,
+      metadata: {},
+      subscription_platform: 'stripe',
+      subscription_product_id: 'prod_test_pro',
+      trial_started_at: '2026-10-24T18:05:00.000Z', // 7-day trial
+      ...over,
+    });
+  /** The checkout ledger row of this trial, completed, with the first charge the webhook stored. */
+  const seedLedger = (over: Record<string, any> = {}) =>
+    db.seed(LEDGER, [
+      ledgerRow({
+        user_id: U1,
+        status: 'completed',
+        completed_at: '2026-10-24T18:05:02.000Z',
+        stripe_subscription_id: 'sub_test_reminder',
+        trial_ends_at: '2026-10-31T18:05:02.000Z',
+        first_amount: 3999,
+        first_charge_at: '2026-10-31T18:05:02.000Z',
+        ...over,
+      }),
+    ]);
+  const switchOff = () => {
+    db.seed('remote_config_defaults', [{ config_key: 'web_billing_emails', value: 'off', updated_by: 'test', updated_at: '2026-10-01T00:00:00Z' }]);
+    resetRemoteConfigCache();
+  };
+  const pushData = (call = 0) => vi.mocked(NotificationOrchestrator.send).mock.calls[call][2];
+  const emailArg = (call = 0) => vi.mocked(sendEmail).mock.calls[call][0];
+  const stamped = () => db.getRows('profiles')[0].trial_reminder_sent_at;
+  const tracked = () => vi.mocked(trackServerEventInBackground).mock.calls.map((c) => (c[0].event_properties as Record<string, unknown>).channel);
+
+  beforeEach(() => {
+    resetRemoteConfigCache();
+    resetCheckoutLedgerLog();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => resetRemoteConfigCache());
+
+  describe('the key on (its default)', () => {
+    it('a delivered push does not stop the email: both go out, with the amount and date from the ledger', async () => {
+      stripeBilled();
+      seedLedger();
+      const s = await TrialReminderService.run({ now: NOW });
+      expect(s).toMatchObject({ candidates: 1, sent: 1, emailed: 1, skipped: {} });
+
+      // The push says where a Stripe-billed plan is managed (the orchestrator flag).
+      expect(NotificationOrchestrator.send).toHaveBeenCalledTimes(1);
+      expect(NotificationOrchestrator.send).toHaveBeenCalledWith(U1, 'trial_ending_reminder', { dedupeKey: DEDUPE, trialEndsAt: TRIAL_END, endsPhrase: 'tomorrow', stripeBilled: true });
+      expect(NOTIFICATION_TEMPLATES.trial_ending_reminder(pushData() as any).body).toBe(`Your FitCircle Pro trial ends tomorrow. ${TRIAL_REMINDER_STRIPE_MANAGE_LINE}`);
+      expect(TRIAL_REMINDER_STRIPE_MANAGE_LINE).toBe('Manage it in Settings, Billing on fitcircle.ai.');
+
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+      expect(emailArg()).toMatchObject({ to: 'person@example.test', subject: 'Your FitCircle trial ends tomorrow', category: 'trial_reminder', idempotencyKey: DEDUPE });
+      const text = String(emailArg().text);
+      expect(text).toContain(CHARGE_LINE);
+      expect(text).toContain(`Manage billing: ${BILLING_URL}`);
+      expect(text).toContain('On the web: Sign in at fitcircle.ai → Settings → Billing → Manage subscription → Cancel.');
+      expect(text).not.toContain('Apple ID');
+      expect(String(emailArg().html)).toContain(`href="${BILLING_URL}"`);
+
+      expect(stamped()).toBe(NOW.toISOString());
+      // One reminder, one event.
+      expect(tracked()).toEqual(['push']);
+      // The next hourly run has nothing to do.
+      expect((await TrialReminderService.run({ now: new Date(NOW.getTime() + HOUR) })).candidates).toBe(0);
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['no device', 'no_delivery'],
+      ['push master switch off', 'category_disabled'],
+      ['frequency cap', 'frequency_cap'],
+    ])('the push cannot be delivered (%s): the email still goes out, and is the channel', async (_label, reason) => {
+      stripeBilled();
+      seedLedger();
+      vi.mocked(NotificationOrchestrator.send).mockResolvedValueOnce({ sent: false, reason });
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 1, skipped: {} });
+      expect(String(emailArg().text)).toContain(CHARGE_LINE);
+      expect(stamped()).toBe(NOW.toISOString());
+      expect(tracked()).toEqual(['email']);
+    });
+
+    it('the amount and date are in the person’s zone and the row’s currency, and only the ledger’s', async () => {
+      stripeBilled({ timezone: 'Pacific/Auckland' });
+      prefs = {};
+      seedLedger({ currency: 'eur', unit_amount: 3599, quoted_first_amount: 3599, first_amount: 3599 });
+      // The trial ends at 07:05 on November 1 in Auckland, so the reminder goes out at 10:05 on
+      // October 30 there (the last 10:00 that is a full day ahead).
+      expect(await TrialReminderService.run({ now: new Date('2026-10-29T21:05:00Z') })).toMatchObject({ sent: 1, emailed: 1 });
+      const text = String(emailArg().text);
+      expect(text).toContain('Your card will be charged €35.99 on November 1, 2026. Your annual plan then renews at €35.99 every year until you cancel.');
+      expect(text).not.toContain('$');
+    });
+
+    it('a discounted first charge: that amount is stated, and no renewal figure is guessed', async () => {
+      stripeBilled();
+      seedLedger({ first_amount: 1999, promotion_codes_allowed: true, disclosure_version: 'web-checkout-1:amount_free' });
+      await TrialReminderService.run({ now: NOW });
+      const text = String(emailArg().text);
+      expect(text).toContain('Your card will be charged $19.99 on October 31, 2026. Your annual plan then renews every year until you cancel.');
+      expect(text).not.toContain('$39.99');
+    });
+
+    it('a monthly plan', async () => {
+      stripeBilled();
+      seedLedger({ plan: 'monthly', unit_amount: 999, quoted_first_amount: 999, first_amount: 999 });
+      await TrialReminderService.run({ now: NOW });
+      expect(String(emailArg().text)).toContain('Your card will be charged $9.99 on October 31, 2026. Your monthly plan then renews at $9.99 every month until you cancel.');
+    });
+
+    it('the first charge was never stored, but the session could not change the amount: the quoted amount at the trial end', async () => {
+      stripeBilled();
+      seedLedger({ first_amount: null, first_charge_at: null });
+      await TrialReminderService.run({ now: NOW });
+      expect(String(emailArg().text)).toContain(CHARGE_LINE);
+    });
+
+    it.each([
+      ['no ledger row (a session from before the ledger)', () => {}],
+      ['a row whose first charge is not known (promotion codes were allowed)', () => seedLedger({ first_amount: null, first_charge_at: null, promotion_codes_allowed: true, disclosure_version: 'web-checkout-1:amount_free' })],
+      ['only the row of an earlier trial', () => seedLedger({ trial_ends_at: '2026-09-01T18:05:02.000Z', first_charge_at: '2026-09-01T18:05:02.000Z' })],
+      ['only another person’s row', () => seedLedger({ user_id: '22222222-2222-4222-8222-222222222222' })],
+      ['only a row that was never completed', () => seedLedger({ status: 'created', completed_at: null })],
+    ])('%s: still emailed, and the email states no amount', async (_label, seed) => {
+      stripeBilled();
+      seed();
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 1 });
+      const text = String(emailArg().text);
+      expect(text).not.toMatch(/[$€£]\s?\d/);
+      expect(text).not.toContain('Your card will be charged');
+      expect(text).toContain(`Manage billing: ${BILLING_URL}`);
+      expect(stamped()).toBe(NOW.toISOString());
+    });
+
+    it('a row with a known plan but no known charge still names the plan', async () => {
+      stripeBilled();
+      seedLedger({ first_amount: null, first_charge_at: null, promotion_codes_allowed: true, disclosure_version: 'web-checkout-1:amount_free' });
+      await TrialReminderService.run({ now: NOW });
+      expect(String(emailArg().text)).toContain('After that, your annual plan starts and renews automatically.');
+    });
+
+    it('the ledger cannot be read: the reminder is not held up, and states no amount', async () => {
+      stripeBilled();
+      seedLedger();
+      const from = db.from.bind(db);
+      vi.spyOn(db, 'from').mockImplementation((table: string) => {
+        if (table === LEDGER) throw new Error('ledger unavailable');
+        return from(table);
+      });
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 1 });
+      expect(String(emailArg().text)).toContain(TODAY_LINE);
+      expect(String(emailArg().text)).not.toMatch(/\$\d/);
+    });
+
+    it('quiet hours and a deferral still wait: no email, no stamp, nothing counted', async () => {
+      stripeBilled();
+      seedLedger();
+      for (const reason of ['quiet_hours', 'deferred']) {
+        vi.mocked(NotificationOrchestrator.send).mockResolvedValueOnce({ sent: false, reason });
+        expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 0, emailed: 0, skipped: { [reason]: 1 } });
+      }
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(stamped()).toBeNull();
+      expect(tracked()).toEqual([]);
+    });
+
+    it('the email fails for a passing reason after the push went out: not stamped; the next run sends the email, not a second push event', async () => {
+      stripeBilled();
+      seedLedger();
+      vi.mocked(sendEmail).mockResolvedValueOnce({ success: false, errorName: 'rate_limit_exceeded' });
+      // The push was delivered, so the reminder counts as sent; the email is still owed.
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 0, skipped: {} });
+      expect(stamped()).toBeNull();
+      expect(tracked()).toEqual(['push']);
+
+      // Next hour: the orchestrator dedupes the push; the email goes out and the reminder is done.
+      const later = new Date(NOW.getTime() + HOUR);
+      vi.mocked(NotificationOrchestrator.send).mockResolvedValueOnce({ sent: false, reason: 'duplicate' });
+      expect(await TrialReminderService.run({ now: later })).toMatchObject({ sent: 1, emailed: 1, skipped: {} });
+      expect(sendEmail).toHaveBeenCalledTimes(2);
+      expect(emailArg(1).idempotencyKey).toBe(DEDUPE);
+      expect(stamped()).toBe(later.toISOString());
+      expect(tracked()).toEqual(['push']);
+    });
+
+    it('an email that can never be sent does not keep the reminder open once the push is final', async () => {
+      stripeBilled({ email: null });
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 0, skipped: {} });
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(stamped()).toBe(NOW.toISOString());
+      expect(tracked()).toEqual(['push']);
+    });
+
+    it('neither channel worked for a passing reason: not stamped, and the reason names both', async () => {
+      stripeBilled();
+      vi.mocked(NotificationOrchestrator.send).mockResolvedValueOnce({ sent: false, reason: 'frequency_cap' });
+      vi.mocked(sendEmail).mockResolvedValueOnce({ success: false, errorName: 'network_error' });
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 0, emailed: 0, skipped: { 'frequency_cap+email_network_error': 1 } });
+      expect(stamped()).toBeNull();
+      expect(tracked()).toEqual([]);
+    });
+
+    it('TRIAL_REMINDER_EMAIL_ENABLED=false still switches every reminder email off', async () => {
+      vi.stubEnv('TRIAL_REMINDER_EMAIL_ENABLED', 'false');
+      stripeBilled();
+      seedLedger();
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 0 });
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(pushData()).toMatchObject({ stripeBilled: true });
+      expect(stamped()).toBe(NOW.toISOString());
+    });
+
+    it('robot and QA accounts get no email; a team account does, and no Amplitude event', async () => {
+      stripeBilled({ email: 'robot@example.com' }); // qa
+      seedLedger();
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 0 });
+      expect(sendEmail).not.toHaveBeenCalled();
+
+      stripeBilled({ email: 'team@fitcircle.ai', trial_reminder_sent_at: null }); // internal
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 1 });
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+      expect(tracked()).toEqual([]);
+    });
+
+    it('remote config cannot be read: the code default (on) applies', async () => {
+      stripeBilled();
+      seedLedger();
+      vi.spyOn(RemoteConfigService, 'enumValue').mockRejectedValue(new Error('remote config unavailable'));
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 1 });
+      expect(pushData()).toMatchObject({ stripeBilled: true });
+    });
+  });
+
+  describe('the key off: the reminder is exactly today’s, for a Stripe-billed person too', () => {
+    it('push delivered: today’s push data, no email, stamped, channel push', async () => {
+      stripeBilled();
+      seedLedger();
+      switchOff();
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 0, skipped: {} });
+      expect(NotificationOrchestrator.send).toHaveBeenCalledWith(U1, 'trial_ending_reminder', { dedupeKey: DEDUPE, trialEndsAt: TRIAL_END, endsPhrase: 'tomorrow' });
+      expect(pushData()).not.toHaveProperty('stripeBilled');
+      expect(NOTIFICATION_TEMPLATES.trial_ending_reminder(pushData() as any).body).toBe('Your FitCircle Pro trial ends tomorrow. Keep it, or cancel anytime in Settings → Subscriptions.');
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(stamped()).toBe(NOW.toISOString());
+      expect(tracked()).toEqual(['push']);
+    });
+
+    it('push not delivered: the fallback email, in today’s words, with no ledger amount even though the ledger has one', async () => {
+      stripeBilled();
+      seedLedger();
+      switchOff();
+      vi.mocked(NotificationOrchestrator.send).mockResolvedValueOnce({ sent: false, reason: 'no_delivery' });
+      expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 1 });
+      const off = emailArg();
+
+      // The same email as before this build: rendered from the same inputs, without a charge.
+      const expected = trialReminderEmail({ trialEndsAt: new Date(TRIAL_END), timezone: 'America/Toronto', endsPhrase: 'tomorrow', store: 'stripe', plan: 'other', price: null });
+      expect(off.text).toBe(expected.text);
+      expect(off.html).toBe(expected.html);
+      expect(off.subject).toBe(expected.subject);
+      expect(String(off.text)).toContain(TODAY_LINE);
+      expect(String(off.text)).not.toMatch(/\$\d/);
+      expect(tracked()).toEqual(['email']);
+    });
+
+    it('quiet hours, a duplicate and a deferral never email, as today', async () => {
+      stripeBilled();
+      switchOff();
+      for (const reason of ['quiet_hours', 'deferred', 'duplicate']) {
+        db.getRows('profiles')[0].trial_reminder_sent_at = null;
+        vi.mocked(NotificationOrchestrator.send).mockResolvedValueOnce({ sent: false, reason });
+        await TrialReminderService.run({ now: NOW });
+      }
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('the ledger is not read', async () => {
+      stripeBilled();
+      seedLedger();
+      switchOff();
+      const read = vi.spyOn(db, 'from');
+      vi.mocked(NotificationOrchestrator.send).mockResolvedValueOnce({ sent: false, reason: 'no_delivery' });
+      await TrialReminderService.run({ now: NOW });
+      expect(read.mock.calls.map((c) => c[0])).not.toContain(LEDGER);
+    });
+  });
+
+  describe('people billed by the App Store or Google Play: unchanged in both states', () => {
+    const storeBilled = (platform: string) =>
+      Object.assign(db.getRows('profiles')[0], {
+        email: 'person@example.test',
+        is_admin: false,
+        metadata: {},
+        subscription_platform: platform,
+        subscription_product_id: 'fitcircle_pro_annual',
+        trial_started_at: '2026-10-24T18:05:00.000Z',
+        trial_reminder_sent_at: null,
+      });
+
+    it.each([['app_store'], ['play_store']])('%s: the same push data and no email after a delivered push, key on or off; the key and the ledger are never read', async (platform) => {
+      const config = vi.spyOn(RemoteConfigService, 'enumValue');
+      const read = vi.spyOn(db, 'from');
+      // A ledger row that would match, to show it is not used for a store-billed trial.
+      seedLedger();
+      for (const off of [false, true]) {
+        storeBilled(platform);
+        if (off) switchOff();
+        vi.mocked(NotificationOrchestrator.send).mockClear();
+        expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 0 });
+        expect(NotificationOrchestrator.send).toHaveBeenCalledWith(U1, 'trial_ending_reminder', { dedupeKey: DEDUPE, trialEndsAt: TRIAL_END, endsPhrase: 'tomorrow' });
+      }
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(config).not.toHaveBeenCalled();
+      expect(read.mock.calls.map((c) => c[0])).not.toContain(LEDGER);
+      expect(read.mock.calls.map((c) => c[0])).not.toContain('remote_config_defaults');
+    });
+
+    it.each([['app_store'], ['play_store']])('%s: the fallback email is the same text, key on or off', async (platform) => {
+      seedLedger();
+      const texts: string[] = [];
+      for (const off of [false, true]) {
+        storeBilled(platform);
+        if (off) switchOff();
+        vi.mocked(NotificationOrchestrator.send).mockResolvedValueOnce({ sent: false, reason: 'no_delivery' });
+        expect(await TrialReminderService.run({ now: NOW })).toMatchObject({ sent: 1, emailed: 1 });
+        texts.push(String(vi.mocked(sendEmail).mock.calls.at(-1)?.[0].text));
+      }
+      expect(texts[0]).toBe(texts[1]);
+      const expected = trialReminderEmail({ trialEndsAt: new Date(TRIAL_END), timezone: 'America/Toronto', endsPhrase: 'tomorrow', store: platform as 'app_store' | 'play_store', plan: 'annual', price: null });
+      expect(texts[0]).toBe(expected.text);
+      expect(texts[0]).not.toMatch(/\$\d/);
+      expect(texts[0]).not.toContain('fitcircle.ai/settings/billing');
+    });
   });
 });

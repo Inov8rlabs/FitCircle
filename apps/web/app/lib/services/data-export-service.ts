@@ -257,6 +257,8 @@ export const EXPORT_TABLES: readonly ExportTableSpec[] = [
   // --- Purchases ------------------------------------------------------------
   t('subscription_events'),
   t('payments'),
+  t('web_checkout_sessions'),
+  t('conversion_offers'),
 ];
 
 /** Rows reached through a parent the user owns (no user column of their own). */
@@ -265,6 +267,7 @@ export const EXPORT_CHILD_TABLES: readonly ExportChildSpec[] = [
   { name: 'exercise_sets', table: 'exercise_sets', column: 'workout_exercise_id', parent: 'workout_exercises' },
   { name: 'plan_days', table: 'plan_days', column: 'plan_id', parent: 'workout_plans' },
   { name: 'plan_exercises', table: 'plan_exercises', column: 'plan_day_id', parent: 'plan_days' },
+  { name: 'conversion_offer_events', table: 'conversion_offer_events', column: 'offer_id', parent: 'conversion_offers' },
 ];
 
 /** Key names of every table in the export (for documentation and tests). */

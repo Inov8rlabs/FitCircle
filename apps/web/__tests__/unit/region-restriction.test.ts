@@ -53,6 +53,11 @@ describe('pure rules', () => {
     expect(restrictedPagePath('/upgrade')).toBe('checkout');
     for (const p of ['/login', '/settings/privacy', '/privacy', '/privacy/delete-account', '/dashboard']) expect(restrictedPagePath(p)).toBeNull();
   });
+  it('the web funnel is gated whole: sign-up steps as signup, plan choice and return page as checkout', () => {
+    for (const p of ['/start', '/start/plan', '/start/ready', '/start/finish']) expect(restrictedPagePath(p), p).toBe('signup');
+    for (const p of ['/start/checkout', '/start/done']) expect(restrictedPagePath(p), p).toBe('checkout');
+    for (const p of ['/started', '/start-here', '/startup/plan']) expect(restrictedPagePath(p), p).toBeNull();
+  });
 });
 
 describe('middleware', () => {
@@ -62,6 +67,13 @@ describe('middleware', () => {
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('https://www.fitcircle.ai/not-available?reason=signup');
     expect((await middleware(req('/upgrade', 'FR'))).headers.get('location')).toContain('reason=checkout');
+  });
+  it.each(['DE', 'NO', 'CH', 'GB'])('a visitor from %s is stopped at /start, before the quiz', async (country) => {
+    delete process.env.WEB_EU_SIGNUP_BLOCK; // the default is on
+    const res = await middleware(req('/start?lp=food_log', country));
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe('https://www.fitcircle.ai/not-available?reason=signup');
+    expect((await middleware(req('/start/checkout', country))).headers.get('location')).toContain('reason=checkout');
   });
   it('the restriction page and the privacy-choices page are public', () => {
     for (const p of ['/not-available', '/privacy-choices']) expect(isPublicPath(p)).toBe(true);

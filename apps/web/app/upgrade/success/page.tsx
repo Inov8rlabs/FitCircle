@@ -25,8 +25,9 @@ export default function UpgradeSuccessPage() {
   const [state, setState] = useState<'activating' | 'active' | 'slow'>('activating');
   const attempts = useRef(0);
 
-  // Stripe only redirects to success_url after a successful payment, so the
-  // purchase is complete on arrival (entitlement sync can lag; see polling below).
+  // Stripe only redirects to success_url after a completed checkout, so the purchase is
+  // complete on arrival (entitlement sync can lag; see polling below). A checkout that starts a
+  // free trial charges nothing yet, so this page never says a payment was taken.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get('session_id');
@@ -36,7 +37,8 @@ export default function UpgradeSuccessPage() {
       AnalyticsEvents.purchaseCompleted({
         source: context.source,
         plan: context.plan,
-        product_id: webProductId(context.plan),
+        // The exit-save offer (`annual_save`) reports plan annual with its own product id.
+        product_id: webProductId(context.webPlan),
         store: 'stripe',
       })
     );
@@ -73,7 +75,7 @@ export default function UpgradeSuccessPage() {
             <Loader2 className="h-10 w-10 animate-spin text-brand-purple" />
             <h1 className="mt-4 text-title3 text-white">Activating your Pro membership…</h1>
             <p className="mt-2 text-subhead text-fg-secondary">
-              Payment received — syncing your account. This usually takes a few seconds.
+              Checkout complete — syncing your account. This usually takes a few seconds.
             </p>
           </>
         )}
@@ -84,7 +86,7 @@ export default function UpgradeSuccessPage() {
             className="flex flex-col items-center"
           >
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-green/20"><CheckCircle2 className="h-9 w-9 text-brand-green" /></span>
-            <h1 className="mt-4 text-title2 text-white">Welcome to Pro 🎉</h1>
+            <h1 className="mt-4 text-title2 text-white">Welcome to Pro</h1>
             <p className="mt-2 text-subhead text-fg-secondary">
               AI logging and Fitzy (fair-use limits apply), your full history and no ads,
               everywhere you use FitCircle, including the mobile apps.
@@ -100,7 +102,7 @@ export default function UpgradeSuccessPage() {
         {state === 'slow' && (
           <>
             <CheckCircle2 className="h-10 w-10 text-brand-green" />
-            <h1 className="mt-4 text-title3 text-white">Payment received</h1>
+            <h1 className="mt-4 text-title3 text-white">Checkout complete</h1>
             <p className="mt-2 text-subhead text-fg-secondary">
               Your Pro membership is still syncing — it will appear on your account within a
               few minutes. If it doesn&apos;t, contact support and we&apos;ll sort it out.

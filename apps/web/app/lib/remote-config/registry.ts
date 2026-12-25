@@ -467,9 +467,10 @@ export const REMOTE_CONFIG_REGISTRY = {
   paywall_offering_id: {
     type: 'enum',
     default: 'default',
-    options: ['default', 'q5_trial_14d', 'q5_trial_7d'],
+    options: ['default', 'q5_trial_14d', 'q5_trial_7d', 'q5_annual_3999_7d', 'q5_annual_3999_3d'],
     unit: 'offering',
-    description: 'Optional RevenueCat offering override served by GET /api/mobile/paywall/config (default = offerings.current). Experiment arm payload offering_id overrides this.',
+    description:
+      "Optional RevenueCat offering override served by GET /api/mobile/paywall/config (default = offerings.current). Experiment arm payload offering_id overrides this. Only served while wave0_q5_enabled is on. q5_annual_3999_7d and q5_annual_3999_3d are served only to apps that declare paywall_exit_save@1 (1.2.2 and later). For older apps a rule or default holding one of these two values is skipped: they get the next q5_trial_* value that still applies to them, or no override at all (RevenueCat's current offering). A q5_trial_* value that is overwritten is no longer served to anyone. To keep a live q5_trial_* override for older apps, leave it as the default and add the q5_annual_3999_* value as a rule.",
   },
   web_workouts_enabled: {
     type: 'enum',
@@ -478,11 +479,264 @@ export const REMOTE_CONFIG_REGISTRY = {
     unit: 'switch',
     description: 'on = authenticated Web Workouts v1.2.0 UI at /exercise-log and Workouts nav label. off = reverts Web /exercise-log to the legacy Activity view.',
   },
+  // Tiered annual pricing + exit-save offer (docs/PAYWALL_DEFAULT_PLAN.md §6; lib/paywall/exit-save.ts).
+  // Everything ships dark: with these defaults no client sees a new price, a struck figure or an offer.
+  paywall_anchor_mode: {
+    type: 'enum',
+    default: 'monthly_12x',
+    options: ['monthly_12x', 'reference_annual', 'none'],
+    unit: 'mode',
+    description:
+      "Struck-through comparison on the annual plan. Sent to the apps only together with a q5_annual_3999_* offering; with any other offering the paywall looks as before. monthly_12x = 12 x the monthly price, labelled as paying monthly. reference_annual = the offering's reference_annual package (do not use until that product is really sold). none = no struck figure; the apps keep their Save N% badge, web /upgrade drops its Save N% chip as well.",
+  },
+  paywall_exit_save_enabled: {
+    type: 'enum',
+    default: 'off',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description:
+      'Kill switch for the exit-save offer (apps 1.2.2 and later, and web /upgrade). off = the offer is never served. Independent of wave0_q5_enabled. Usually takes effect within about 30 seconds; an idle server instance can answer one more request from a copy up to 10 minutes old. A web checkout of the offer always reads this switch fresh.',
+  },
+  paywall_exit_save_offering_id: {
+    type: 'enum',
+    default: 'none',
+    options: ['none', 'q5_exit_save_2999', 'q5_exit_save_2999_notrial'],
+    unit: 'offering',
+    description:
+      'RevenueCat offering sold by the exit-save offer. none = no offer. q5_exit_save_2999_notrial = the same price with no free trial, in the apps and on web /upgrade. Experiment arm payload exit_save_offering_id overrides this, but cannot turn the offer on while paywall_exit_save_enabled is off.',
+  },
+  paywall_exit_save_placements: {
+    type: 'enum',
+    default: 'onboarding_and_gates',
+    options: ['onboarding_only', 'onboarding_and_gates', 'all_closable'],
+    unit: 'mode',
+    description:
+      'Which paywalls may show the exit-save offer in the apps: onboarding_only, onboarding_and_gates (onboarding plus feature-limit paywalls), all_closable (every paywall except the Locked screen). Not applied on web.',
+  },
+  paywall_exit_save_on_cancel: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description:
+      'on = cancelling the App Store / Google Play payment sheet, or returning from a cancelled Stripe checkout of the annual plan, may show the exit-save offer.',
+  },
+  paywall_exit_save_cooldown_days: {
+    type: 'int',
+    default: 30,
+    min: 1,
+    max: 90,
+    unit: 'days',
+    description: 'Minimum days between two showings of the exit-save offer to the same person on the same device or browser.',
+  },
+  trial_sync_excluded_products: {
+    type: 'string_list',
+    default: [],
+    maxItems: 20,
+    itemPattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,149}$',
+    unit: 'product ids',
+    description:
+      'Store products whose free-trial length is intentionally different from trial_days. Trial sync never changes them and ignores them when it checks that the stores agree. App Store: the product id. Google Play: productId:basePlanId.',
+  },
+  // Conversion sprint (docs/CONVERSION_SPRINT_SPEC.md §3.2; lib/conversion/flags.ts resolves them).
+  // Features that need store, RevenueCat or Stripe setup default to today's behaviour; the rest are on,
+  // and everything an app shows reaches only clients that declare conversion@1.
+  conversion_sprint_enabled: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description:
+      'Master switch of the conversion sprint. off removes every app and web surface of the sprint. Two things outlive it on purpose: the web billing changes (web_billing_v2, web_billing_emails, web_checkout_terms_consent) and a comeback offer that is open and whose deadline sentence was shown.',
+  },
+  trial_comeback: {
+    type: 'enum',
+    default: 'off',
+    options: ['off', 'on'],
+    unit: 'switch',
+    description:
+      'Comeback offer for people whose trial ended without a subscription. off stops new offers, cards and pushes; offers already open stay honoured until they expire.',
+  },
+  trial_comeback_window_hours: {
+    type: 'int',
+    default: 48,
+    min: 24,
+    max: 168,
+    unit: 'hours',
+    description: 'Length of the comeback offer window, counted from the first time the person sees the offer.',
+  },
+  trial_comeback_open_days: {
+    type: 'int',
+    default: 14,
+    min: 1,
+    max: 30,
+    unit: 'days',
+    description: 'Days after the trial ended in which the comeback offer can first be opened.',
+  },
+  trial_comeback_lockout_days: {
+    type: 'int',
+    default: 30,
+    min: 0,
+    max: 365,
+    unit: 'days',
+    description:
+      'After a comeback offer expires unredeemed, days during which the exit-save price is not offered to that person. An offer whose deadline sentence was shown uses at least 90.',
+  },
+  trial_comeback_deadline_copy: {
+    type: 'enum',
+    default: 'off',
+    options: ['off', 'on'],
+    unit: 'switch',
+    description:
+      'on = the comeback offer may show its "available until" sentence. Set per platform with a rule. The service still withholds the sentence unless every setup condition holds.',
+  },
+  trial_comeback_auto_present: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description: 'on = the comeback offer opens by itself once, the first time the app is opened with an unopened offer.',
+  },
+  trial_comeback_push: {
+    type: 'enum',
+    default: 'saved_plan',
+    options: ['off', 'saved_plan'],
+    unit: 'mode',
+    description: 'Who gets the trial_comeback push. saved_plan = only people with a saved workout plan. off = nobody.',
+  },
+  trial_comeback_prior_price: {
+    type: 'enum',
+    default: 'any',
+    options: ['any', 'current_ladder'],
+    unit: 'mode',
+    description:
+      'any = every lapsed trialist who is eligible gets a comeback offer. current_ladder = only people whose trial was sold under the current price ladder.',
+  },
+  trial_recap: {
+    type: 'enum',
+    default: 'conversion_clients',
+    options: ['off', 'conversion_clients', 'all_clients'],
+    unit: 'mode',
+    description: 'Who gets the trial recap card on Home: nobody, only apps that declare conversion@1, or every app that renders promo cards.',
+  },
+  trial_recap_push: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description: 'on = the trial recap push is sent (devices that declare conversion@1 only).',
+  },
+  first_meal_result: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description: 'on = onboarding shows the result of the first meal the person logs before the paywall (apps that declare conversion@1).',
+  },
+  first_meal_result_wait_s: {
+    type: 'int',
+    default: 20,
+    min: 5,
+    max: 45,
+    unit: 'seconds',
+    description: 'Longest time onboarding waits for the first-meal analysis before it moves on.',
+  },
+  onboarding_web_prefill: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description: 'on = app onboarding opens with the goal, training place and days from the web quiz already selected. Every step is still shown.',
+  },
+  paywall_fitzy_tile: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description:
+      'on = the paywall may show the "Tell Fitzy what changed" highlight. It is sent only while Fitzy workout plans are enabled and are a Pro feature.',
+  },
+  paywall_trigger_heroes: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description: 'on = a paywall opened from a specific limit shows a hero that matches what the person was doing.',
+  },
+  scan_meter_surfaces: {
+    type: 'enum',
+    default: 'all',
+    options: ['legacy', 'all'],
+    unit: 'mode',
+    description: 'all = the free scan meter is shown on every surface that starts a scan. legacy = only where 1.2.1 shows it.',
+  },
+  pass_keep_pro_hours: {
+    type: 'int',
+    default: 3,
+    min: 0,
+    max: 24,
+    unit: 'hours',
+    description: 'Hours before a rewarded Pro pass ends in which the Keep Pro banner is shown. 0 = no banner.',
+  },
+  web_funnel: {
+    type: 'enum',
+    default: 'off',
+    options: ['off', 'on'],
+    unit: 'switch',
+    description: 'on = the web quiz funnel (/start) is live.',
+  },
+  web_funnel_trial_countries: {
+    type: 'string_list',
+    default: ['US'],
+    maxItems: 60,
+    itemPattern: '^[A-Z]{2}$',
+    unit: 'country codes',
+    description: 'Countries (two-letter codes) where the web funnel shows its paid step.',
+  },
+  web_checkout_terms_consent: {
+    type: 'enum',
+    default: 'off',
+    options: ['off', 'on'],
+    unit: 'switch',
+    description:
+      "on = Stripe Checkout sessions require Stripe's Terms checkbox. Turn on only after the Terms URL is set in the Stripe Dashboard. While it is off the web funnel shows no paid step. Not under the master switch.",
+  },
+  web_billing_v2: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description:
+      'off = Stripe Checkout sessions are created exactly as before the conversion sprint: no new session parameters, no ledger row, the new request fields are refused and rewarded-pass holders get 409 again. Not under the master switch.',
+  },
+  web_billing_emails: {
+    type: 'enum',
+    default: 'on',
+    options: ['on', 'off'],
+    unit: 'switch',
+    description:
+      'off = no trial-started or plan-active email is sent for web checkouts, and the trial reminder for Stripe-billed people behaves as before. Not under the master switch.',
+  },
+  conversion_manual_checks: {
+    type: 'string_list',
+    default: [],
+    maxItems: 30,
+    itemPattern: '^[a-z0-9_]{2,60}(=[0-9]{1,3})?$',
+    unit: 'check ids',
+    description:
+      "The owner's record of setup checks that cannot be read from code (Readiness view). One id per completed check; stripe_renewal_notice_days carries its number, e.g. stripe_renewal_notice_days=30. An id the Readiness view does not list is ignored.",
+  },
 } as const satisfies Record<string, RemoteConfigKeyDef>;
 
 /**
- * The only keys a client endpoint may serve: the paywall keys (default plan, badge, trial timeline, offering) via GET /api/mobile/paywall/config,
- * and user-scoped switches via GET /api/mobile/entitlements `clientConfig`.
+ * The only keys a client endpoint may serve: the paywall keys (default plan, badge, trial timeline, offering,
+ * anchor mode and the exit-save offer) via GET /api/mobile/paywall/config, and user-scoped switches via
+ * GET /api/mobile/entitlements `clientConfig`. Enum keys only. The paywall config route also serves three int
+ * keys that are deliberately not listed here: onboarding_paywall_skip_allowed, rewarded_pro_pass_hours and
+ * paywall_exit_save_cooldown_days (as exitSave.cooldownDays).
+ * The seven conversion-sprint switches (docs/CONVERSION_SPRINT_SPEC.md §3.2) reach clients as
+ * `clientConfig.conversion` and the paywall `highlights`, resolved by lib/conversion; the int keys those
+ * objects carry (first_meal_result_wait_s, pass_keep_pro_hours) are read by name in the service.
  */
 export const CLIENT_VISIBLE_KEYS = [
   'paywall_default_plan',
@@ -496,6 +750,18 @@ export const CLIENT_VISIBLE_KEYS = [
   'starter_squad_enabled',
   'quick_save_enabled',
   'web_workouts_enabled',
+  'paywall_anchor_mode',
+  'paywall_exit_save_enabled',
+  'paywall_exit_save_offering_id',
+  'paywall_exit_save_placements',
+  'paywall_exit_save_on_cancel',
+  'conversion_sprint_enabled',
+  'trial_comeback',
+  'first_meal_result',
+  'paywall_fitzy_tile',
+  'paywall_trigger_heroes',
+  'scan_meter_surfaces',
+  'web_funnel',
 ] as const satisfies readonly RemoteConfigKey[];
 
 export type RemoteConfigKey = keyof typeof REMOTE_CONFIG_REGISTRY;

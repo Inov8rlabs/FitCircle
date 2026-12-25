@@ -7,34 +7,39 @@
  * Every write is best-effort and runs after the response; nothing here may
  * fail a feed, a food log, a webhook or a Fitzy request.
  */
+import { recapPossible, type RecapTrialFields, type TrialRecapPlan, type TrialRecapRequest } from '@/lib/conversion/trial-recap/rules';
 import { fitzyPlanPreviewReady, warmFitzyPlanPreview } from '@/lib/fitzy/plan-warmup';
 import { swrCache } from '@/lib/home-feed/cache';
 import { localClock } from '@/lib/journey/meal-slots';
+import { confirmedOnly } from '@/lib/meal-drafts/config';
 import { LIFECYCLE_PROMO_KEY_SET, type LifecycleFeedInput } from '@/lib/pro-lifecycle';
 import {
   CONVERSION_WINDOW_DAYS,
   SYSTEM_PROMO_KEYS,
   promoKeyFromCardId,
   promosConfig,
+  type JourneyComebackOffer,
   type JourneyFacts,
+  type JourneyTrialRecap,
   type PromoStylesConfig,
   type PromoUserState,
 } from '@/lib/promos';
+import { REMOTE_CONFIG_REGISTRY, RemoteConfigService, codeDefault, type IntConfigKey, type RemoteConfigContext } from '@/lib/remote-config';
 import { addDays } from '@/lib/streaks/streak-calculator';
 import { createAdminSupabase } from '@/lib/supabase-admin';
 
 import { ProLifecycleService, lifecycleConfigCache, lifecycleLive, type PublishedConfig } from './pro-lifecycle-service';
 import { promoStylesCache } from './promo-style-store';
 import { TrialConfig } from './trial-config';
-import { confirmedOnly } from '@/lib/meal-drafts/config';
 
 export type ConversionKind = 'meal_logged' | 'subscription_started' | 'fitzy_opened';
 
 /** Which promos a completed action converts (PROMO_CARD_SPEC §4 completion events). */
 export const CONVERSIONS: Record<ConversionKind, readonly string[]> = {
   meal_logged: ['first_meal', 'log_meal_now'],
-  // The Pro lifecycle cards (pro_expiring / pro_expired / trial_expiring) open the paywall too.
-  subscription_started: ['pro_value', 'fitzy_recommendations', ...LIFECYCLE_PROMO_KEY_SET],
+  // The Pro lifecycle cards (pro_expiring / pro_expired / trial_expiring) open the paywall too, and
+  // so does the comeback offer card (CONVERSION_SPRINT_SPEC §4.7).
+  subscription_started: ['pro_value', 'fitzy_recommendations', 'trial_comeback', ...LIFECYCLE_PROMO_KEY_SET],
   fitzy_opened: ['meet_fitzy'],
 };
 
@@ -166,6 +171,26 @@ export interface PromoLoaders {
   trialDays?(userId: string): Promise<number>;
   /** The unopened health_sync_update push of the last 24 h, for the synced_while_away card. */
   healthSyncAway?(userId: string, now: Date): Promise<{ title: string; body: string; kind: string } | null>;
+  /**
+   * The person's comeback offer for the `trial_comeback` card (CONVERSION_SPRINT_SPEC §4.7): `ready`
+   * or `open`, inside its window and servable on this platform, else null. Reads only. Called only
+   * for a request that declared conversion@1 and passed `comebackOfferReadWanted`.
+   */
+  comebackOffer?(userId: string, request: ComebackOfferRequest): Promise<JourneyComebackOffer | null>;
+  /**
+   * The facts of the `trial_recap` card (CONVERSION_SPRINT_SPEC §7.1): the person's own counts inside
+   * the trial. Reads only. Called only with the plan `trialRecapReadWanted` returned, so only for a
+   * request the card can be served to, in a trial, from recapAt until the trial ends.
+   */
+  trialRecap?(userId: string, plan: TrialRecapPlan): Promise<JourneyTrialRecap | null>;
+}
+
+/** What the feed request says about the caller, for the offer read. */
+export interface ComebackOfferRequest {
+  platform: 'ios' | 'android' | 'web' | null;
+  appVersion: string | null;
+  country: string | null;
+  now: Date;
 }
 
 /** What the promo round learns about the Pro lifecycle prompts. */
@@ -231,7 +256,123 @@ export const defaultPromoLoaders: PromoLoaders = {
     if (!row || row.opened_at || !row.title) return null;
     return { title: String(row.title), body: String(row.body ?? ''), kind: String(row.data?.kind ?? '') };
   },
+  // The offers service decides everything (switches, soft stop, lockout, pricing, platform hold);
+  // `peek` never creates a row and never persists an expiry. Imported lazily: the offers service
+  // carries the pricing resolver, which a feed without the card never needs.
+  async comebackOffer(userId, request) {
+    const { ConversionOfferService } = await import('@/lib/conversion/offers/service');
+    const { offers } = await ConversionOfferService.list(userId, {
+      platform: request.platform,
+      appVersion: request.appVersion,
+      country: request.country,
+      now: request.now,
+      peek: true,
+    });
+    const offer = offers[0];
+    if (!offer) return null;
+    return {
+      id: offer.id,
+      status: offer.status,
+      variant: offer.variant,
+      ...(offer.platformHold ? { platformHold: true } : {}),
+      ...(offer.hero ? { hero: offer.hero } : {}),
+    };
+  },
+  // Imported lazily: only a trialist whose recap is live ever needs the recap reads.
+  async trialRecap(userId, plan) {
+    const { TrialRecapService } = await import('@/lib/conversion/trial-recap/service');
+    return TrialRecapService.cardFacts(userId, plan);
+  },
 };
+
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+
+const intOrDefault = (key: IntConfigKey, ctx: RemoteConfigContext): Promise<number> => RemoteConfigService.value(key, ctx).catch(() => codeDefault(key) as number);
+
+/**
+ * The longest a comeback offer can stay live after the trial ended, whatever the keys are set to:
+ * the registry maxima of `trial_comeback_open_days` and `trial_comeback_window_hours`. Past it no
+ * key is read at all.
+ */
+export const COMEBACK_OFFER_MAX_AGE_MS =
+  REMOTE_CONFIG_REGISTRY.trial_comeback_open_days.max * DAY_MS + REMOTE_CONFIG_REGISTRY.trial_comeback_window_hours.max * HOUR_MS;
+
+/**
+ * Should the feed read the comeback offer for this profile (CONVERSION_SPRINT_SPEC §4.7)? The
+ * caller has already checked that the request declared conversion@1.
+ *
+ *  - Yes when `profiles.trial_ends_at` is in the past within `trial_comeback_open_days` plus
+ *    `trial_comeback_window_hours`: the longest an offer for that ended trial can still be live.
+ *  - Yes for the two kinds of account an admin can issue a test offer to (§12.3): `is_admin`, and an
+ *    address on `integrity_reviewer_emails`. That offer is anchored at its issue time, not at a
+ *    trial end, and the store reviewer opens it from this card.
+ *  - No for everyone else: they pay no offer read.
+ *
+ * The two keys and the list come from the per-instance remote-config snapshot. Never throws.
+ */
+export async function comebackOfferReadWanted(
+  profile: { id: string; trial_ends_at?: string | null; is_admin?: boolean | null; email?: string | null },
+  request: Pick<ComebackOfferRequest, 'platform' | 'appVersion' | 'country' | 'now'>
+): Promise<boolean> {
+  const rc: RemoteConfigContext = { userId: profile.id, platform: request.platform, appVersion: request.appVersion, country: request.country };
+  const endedMs = typeof profile.trial_ends_at === 'string' ? Date.parse(profile.trial_ends_at) : NaN;
+  const age = request.now.getTime() - endedMs;
+  if (!Number.isNaN(endedMs) && age >= 0 && age <= COMEBACK_OFFER_MAX_AGE_MS) {
+    const [openDays, windowHours] = await Promise.all([intOrDefault('trial_comeback_open_days', rc), intOrDefault('trial_comeback_window_hours', rc)]);
+    if (age <= openDays * DAY_MS + windowHours * HOUR_MS) return true;
+  }
+  if (profile.is_admin === true) return true;
+  if (!profile.email) return false;
+  try {
+    const list = await RemoteConfigService.listValue('integrity_reviewer_emails', rc);
+    // Lazy: the integrity module carries the device-check stack; only this pure matcher is used.
+    const { matchesReviewerList } = await import('@/lib/integrity/enforcement');
+    return matchesReviewerList(profile.email, list, { allowDomains: true });
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Should the feed read the trial recap for this profile (CONVERSION_SPRINT_SPEC §7.1)? Returns the
+ * plan of the read, or null.
+ *
+ *  - Null without any read for a profile that is not in a trial of at least 5 days ending within
+ *    the next three days (`recapPossible`): nearly everyone.
+ *  - Then the reach (`trial_recap`: off, conversion@1 requests only, or every promo@1 request) from
+ *    the cached remote-config snapshot, and one read of the person's quiet-hours zone to place
+ *    recapAt where the trial-ending reminder will place itself (TrialRecapService.cardPlan).
+ *
+ * Throws when that read fails; the caller wraps it in `softly`, so a failure is "no card".
+ */
+export async function trialRecapReadWanted(profile: RecapTrialFields & { id: string; timezone?: string | null }, request: TrialRecapRequest): Promise<TrialRecapPlan | null> {
+  if (!recapPossible(profile, request.now)) return null;
+  // Lazy: the recap service is loaded only for a trialist near the end of the trial.
+  const { TrialRecapService } = await import('@/lib/conversion/trial-recap/service');
+  return TrialRecapService.cardPlan(profile, request);
+}
+
+/** Postgres foreign_key_violation. */
+const FOREIGN_KEY_VIOLATION = '23503';
+
+type PromoDb = ReturnType<typeof createAdminSupabase>;
+type PromoDbError = { code?: string | null; message?: string | null; details?: string | null };
+
+/**
+ * After a foreign-key error on promo_user_state: which of the batch's promo keys have no `promos`
+ * row (promo_user_state.promo_key references promos.key). Read from `promos`; when that read fails,
+ * the one key the error itself names. Empty = the error is not about a promo key.
+ */
+async function promoKeysWithoutRow(supabase: PromoDb, keys: readonly string[], cause: PromoDbError): Promise<Set<string>> {
+  const named = /\(promo_key\)=\(([^)]+)\)/.exec(`${cause.details ?? ''} ${cause.message ?? ''}`)?.[1];
+  const fromError = new Set(named && keys.includes(named) ? [named] : []);
+  const { data, error } = await supabase.from('promos').select('key').in('key', [...keys]);
+  if (error) return fromError;
+  const known = new Set(((data ?? []) as Array<{ key: string }>).map((r) => r.key));
+  const missing = keys.filter((k) => !known.has(k));
+  return missing.length > 0 ? new Set(missing) : fromError;
+}
 
 export class PromoService {
   /**
@@ -259,8 +400,21 @@ export class PromoService {
     const nowIso = now.toISOString();
     const rows = [...byKey.entries()].map(([key, evs]) => applyPromoEvents(existing.get(key) ?? null, userId, key, evs, localDate, nowIso));
     const { error: upsertError } = await supabase.from('promo_user_state').upsert(rows, { onConflict: 'user_id,promo_key' });
-    if (upsertError) throw upsertError;
-    return rows.length;
+    if (!upsertError) return rows.length;
+    // The batch is one statement: a promo key with no `promos` row (a code-defined promo whose seed
+    // migration is not applied yet) fails every row of it, and the other promos' caps and dismissals
+    // would be lost. Retry once without the keys that have no row (CONVERSION_SPRINT_SPEC §4.9).
+    if ((upsertError as PromoDbError).code !== FOREIGN_KEY_VIOLATION) throw upsertError;
+    const unknown = await promoKeysWithoutRow(supabase, rows.map((r) => r.promo_key), upsertError as PromoDbError);
+    if (unknown.size === 0) throw upsertError;
+    const kept = rows.filter((r) => !unknown.has(r.promo_key));
+    console.error(
+      `[promos] promo_user_state: no promos row for ${[...unknown].sort().join(', ')} (seed migration not applied?); its events were dropped, ${kept.length} other promo(s) of the batch kept`
+    );
+    if (kept.length === 0) return 0;
+    const { error: retryError } = await supabase.from('promo_user_state').upsert(kept, { onConflict: 'user_id,promo_key' });
+    if (retryError) throw retryError;
+    return kept.length;
   }
 
   /**

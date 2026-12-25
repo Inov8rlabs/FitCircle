@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-import { createAdminSupabase } from '@/lib/supabase-admin';
 import { BillingService, getStripe } from '@/lib/services/billing-service';
+import { createAdminSupabase } from '@/lib/supabase-admin';
+
+import { runCheckoutCompletedFollowers, runCheckoutExpiredFollower } from './followers';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +14,11 @@ export const dynamic = 'force-dynamic';
  * job is forwarding completed checkouts to RevenueCat (which then emits the
  * events our RevenueCat webhook applies). Failure of that forward returns 500
  * so Stripe retries until RevenueCat has the receipt.
+ *
+ * Follower steps (docs/CONVERSION_SPRINT_SPEC.md §5.6; ./followers.ts): the checkout ledger, the
+ * first-charge read, the comeback-offer reconcile and the billing email run only AFTER a
+ * successful forward. Each catches and logs its own failure, so the forward stays the only step
+ * that can answer 500 and none of them can delay or undo a grant. A failed forward runs none.
  */
 export async function POST(request: NextRequest) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -77,6 +84,23 @@ export async function POST(request: NextRequest) {
         const fetchToken =
           typeof session.subscription === 'string' ? session.subscription : session.id;
         await BillingService.forwardReceiptToRevenueCat(appUserId, fetchToken);
+
+        // RevenueCat has the purchase. From here on nothing may change the answer to Stripe.
+        try {
+          await runCheckoutCompletedFollowers({ session, appUserId, eventCreated: event.created });
+        } catch (followerError: unknown) {
+          console.error(
+            '[Stripe webhook] follower steps failed; the purchase is not affected:',
+            followerError instanceof Error ? followerError.message : 'unknown error',
+            event.id
+          );
+        }
+        break;
+      }
+
+      case 'checkout.session.expired': {
+        // The checkout ledger row goes `created` to `expired`. Never throws; nothing to retry.
+        await runCheckoutExpiredFollower(event.data.object).catch(() => undefined);
         break;
       }
 

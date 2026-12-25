@@ -1,4 +1,6 @@
 import { generateKeyPairSync } from 'crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +8,9 @@ import { FakeSupabase } from '../../../../__tests__/helpers/fake-supabase';
 import {
   AccountDeletionError,
   AccountDeletionService,
+  RECORDS_THAT_OUTLIVE_THE_PROFILE,
   isUserOwnedStoragePath,
+  tablesClearedOnDeletion,
 } from '../account-deletion-service';
 import { resetAppleTokenServiceWarningForTests } from '../apple-token-service';
 
@@ -74,6 +78,8 @@ const FOREIGN_KEYS: ForeignKey[] = [
   fk('exercise_logs', 'user_id', 'profiles', 'cascade'),
   fk('exercises', 'created_by', 'profiles', 'cascade'),
   fk('apple_auth_tokens', 'user_id', 'profiles', 'cascade'),
+  // Migration 154: the web checkout ledger outlives the profile (docs/CONVERSION_SPRINT_SPEC.md §9.2).
+  fk('web_checkout_sessions', 'user_id', 'profiles', 'set null'),
   // -> fitcircles
   fk('fitcircle_members', 'fitcircle_id', 'fitcircles', 'cascade'),
   fk('challenges', 'fitcircle_id', 'fitcircles', 'cascade'),
@@ -1179,5 +1185,69 @@ describe('AccountDeletionService.deleteAccount: Sign in with Apple', () => {
     expect(result.success).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
     expectNoTraceOf(USER);
+  });
+});
+
+describe('AccountDeletionService.deleteAccount: billing records that outlive the profile', () => {
+  const ledgerRow = (over: Row): Row => ({
+    flow: 'funnel',
+    plan: 'annual',
+    offer_id: null,
+    price_id: 'price_test_annual',
+    currency: 'usd',
+    unit_amount: 3999,
+    quoted_first_amount: 3999,
+    trial_days: 7,
+    disclosure_version: 'web-checkout-1:full',
+    disclosure_text: 'the disclosure as it was shown',
+    promotion_codes_allowed: false,
+    terms_consent_required: true,
+    terms_consent_text: 'the consent sentence as it was sent',
+    terms_consent_accepted: true,
+    status: 'completed',
+    stripe_subscription_id: null,
+    ...over,
+  });
+
+  it('keeps the web checkout ledger rows of a deleted profile, with a null user_id', async () => {
+    seedEverything(db);
+    db.seed(
+      'web_checkout_sessions',
+      ledgerRow({ id: 'led-1', user_id: USER, stripe_session_id: 'cs_test_deleted_1', stripe_subscription_id: 'sub_test_deleted_1' }),
+      ledgerRow({ id: 'led-2', user_id: USER, stripe_session_id: 'cs_test_deleted_2', status: 'created', terms_consent_accepted: null }),
+      ledgerRow({ id: 'led-3', user_id: FRIEND, stripe_session_id: 'cs_test_friend_1' })
+    );
+
+    const result = await AccountDeletionService.deleteAccount(USER);
+
+    expect(result.success).toBe(true);
+    const rows = db.rows('web_checkout_sessions');
+    expect(rows.map((r) => r.id).sort()).toEqual(['led-1', 'led-2', 'led-3']);
+    // The row is whole: what was shown, what was agreed to, and Stripe's own ids. Only the link went.
+    expect(rows.find((r) => r.id === 'led-1')).toEqual(
+      ledgerRow({ id: 'led-1', user_id: null, stripe_session_id: 'cs_test_deleted_1', stripe_subscription_id: 'sub_test_deleted_1' })
+    );
+    expect(rows.find((r) => r.id === 'led-2')).toMatchObject({ user_id: null, stripe_session_id: 'cs_test_deleted_2', status: 'created' });
+    // Another person's row is untouched.
+    expect(rows.find((r) => r.id === 'led-3')).toMatchObject({ user_id: FRIEND, stripe_session_id: 'cs_test_friend_1' });
+    // The service itself never reads, changes or deletes the ledger: the foreign key does the work.
+    expect(db.timeline.filter((event) => event.endsWith(':web_checkout_sessions'))).toEqual([]);
+    expectNoTraceOf(USER);
+  });
+
+  it('names the records that outlive the profile, and deletes from none of them', () => {
+    expect(RECORDS_THAT_OUTLIVE_THE_PROFILE).toEqual([
+      ['subscription_events', 'user_id'],
+      ['web_checkout_sessions', 'user_id'],
+    ]);
+    const cleared = tablesClearedOnDeletion();
+    expect(cleared).toContain('food_log_entries');
+    for (const [table] of RECORDS_THAT_OUTLIVE_THE_PROFILE) expect(cleared).not.toContain(table);
+  });
+
+  it('migration 154 declares that link nullable with ON DELETE SET NULL', () => {
+    const sql = readFileSync(path.resolve(__dirname, '../../../../../../supabase/migrations/154_web_checkout_sessions.sql'), 'utf8').replace(/--.*$/gm, '');
+    expect(sql).toMatch(/\buser_id\s+uuid references public\.profiles\(id\) on delete set null,/);
+    expect(sql).not.toMatch(/\buser_id\s+uuid\s+not null/);
   });
 });

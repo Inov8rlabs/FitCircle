@@ -2,9 +2,13 @@
  * Landing FAQ. Every answer is a product fact; the source of truth is noted
  * next to each entry so it can be re-checked when the product changes.
  * Plain text only: the same strings feed the page and the FAQPage JSON-LD.
+ *
+ * Prices are never typed in here. The one answer that states a price is built from the live web
+ * prices the landing page read (lib/billing/web-prices.ts, publicWebPrices), names them as web
+ * prices, and states no figure at all when they could not be read. The stores set their own prices,
+ * and a trial's length depends on the person and the store, so neither is stated as a fixed fact.
  */
-import { PRO_PRICES_USD } from '@/lib/config/pricing';
-import { DEFAULT_TRIAL_DAYS } from '@/lib/config/trial';
+import { formatMinor } from '@/lib/config/pricing';
 
 export interface FaqItem {
   q: string;
@@ -18,15 +22,34 @@ export interface FaqGroup {
   items: FaqItem[];
 }
 
-export const FAQ_GROUPS: FaqGroup[] = [
+/** The live web prices (integer minor units), or null when they could not be read. */
+export type FaqPrices = { currency: string; monthlyAmount: number; annualAmount: number } | null;
+
+/** The note printed wherever the landing page states a web price. */
+export function webPriceNote(currency: string): string {
+  return `Web prices in ${currency.toUpperCase()}. App Store and Google Play show their own prices before you subscribe.`;
+}
+
+/** The price sentences of the "Is FitCircle free?" answer. No figure without live prices. */
+function proPriceSentence(prices: FaqPrices): string {
+  const monthly = prices ? formatMinor(prices.monthlyAmount, prices.currency) : '';
+  const annual = prices ? formatMinor(prices.annualAmount, prices.currency) : '';
+  if (!prices || !monthly || !annual) {
+    return 'FitCircle Pro is optional, with monthly and annual plans; the price is shown before you subscribe. A one-time lifetime option is sold when it’s offered.';
+  }
+  return `FitCircle Pro is optional: on the web it is ${monthly} a month or ${annual} a year, and a one-time lifetime option is sold when it’s offered. ${webPriceNote(prices.currency)}`;
+}
+
+export const faqGroups = (prices: FaqPrices): FaqGroup[] => [
   {
     title: 'Getting started',
     items: [
       {
         // lib/config/tier-limits.ts + remote config defaults (free: 5 AI food analyses total, Fitzy chat Pro-only, 2 created circles, 14-day history);
-        // lib/config/pricing.ts (prices); lib/config/trial.ts (trial length); NEXT_PUBLIC_LIFETIME_OFFER gate (lifetime is launch-window only).
+        // live Stripe Prices via publicWebPrices (web prices only); a trial's length is per person and per store, so it is not stated;
+        // NEXT_PUBLIC_LIFETIME_OFFER gate (lifetime is launch-window only).
         q: 'Is FitCircle free?',
-        a: `Yes. The app is free on iPhone and Android, and the free plan is free for good. It includes 5 free AI meal analyses, unlimited manual and photo logging, daily streaks, up to 2 circles you create (join as many as you like), circle chat, challenges, and Fitzy’s daily focus. Chatting with Fitzy is part of Pro, which you can try free for ${DEFAULT_TRIAL_DAYS} days. FitCircle Pro is optional: $${PRO_PRICES_USD.monthly} a month or $${PRO_PRICES_USD.annual} a year, and a one-time lifetime option ($${PRO_PRICES_USD.lifetime}) when it’s offered.`,
+        a: `Yes. The app is free on iPhone and Android, and the free plan is free for good. It includes 5 free AI meal analyses, unlimited manual and photo logging, daily streaks, up to 2 circles you create (join as many as you like), circle chat, challenges, and Fitzy’s daily focus. Chatting with Fitzy is part of Pro. New subscribers may get a free trial; its length is shown before you subscribe. ${proPriceSentence(prices)}`,
       },
       {
         // Same Supabase account and API across iOS, Android and web.
@@ -100,14 +123,16 @@ export const FAQ_GROUPS: FaqGroup[] = [
   },
 ];
 
-export const FAQ_ITEMS: FaqItem[] = FAQ_GROUPS.flatMap((g) => g.items);
+export function faqItems(prices: FaqPrices): FaqItem[] {
+  return faqGroups(prices).flatMap((g) => g.items);
+}
 
-/** schema.org FAQPage for the landing page (rich results). */
-export function faqJsonLd() {
+/** schema.org FAQPage for the landing page (rich results). Same strings as the page, same prices. */
+export function faqJsonLd(prices: FaqPrices) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: FAQ_ITEMS.map((f) => ({
+    mainEntity: faqItems(prices).map((f) => ({
       '@type': 'Question',
       name: f.q,
       acceptedAnswer: { '@type': 'Answer', text: f.a },

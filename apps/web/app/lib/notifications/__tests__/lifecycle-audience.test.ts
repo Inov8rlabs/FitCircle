@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 // audience.ts imports orchestrator types only; the admin client is never touched.
 vi.mock('../../supabase-admin', () => ({ createAdminSupabase: () => ({}) }));
 
-import { HABIT_TYPES, TRANSACTIONAL_AUDIENCE_TYPES, audienceSuppression, testAccountReason } from '../audience';
+import { HABIT_TYPES, TRANSACTIONAL_AUDIENCE_TYPES, WINBACK_TYPES, audienceSuppression, testAccountReason } from '../audience';
 import { computeLifecycle, latestOf, stageForDays } from '../lifecycle';
 import { inferTimezone, offsetBounds, offsetMinutes } from '../timezone-inference';
 
@@ -89,6 +89,36 @@ describe('audience rules', () => {
     expect(audienceSuppression('leaderboard_overtaken', real('lapsed_14'))).toBeNull();
     // Non-habit social/circle pushes still reach lapsed users.
     expect(audienceSuppression('circle_streak_milestone', real('lapsed_7'))).toBeNull();
+  });
+
+  // Conversion sprint (docs/CONVERSION_SPRINT_SPEC.md §7.1, §7.2, §11): both pushes are in NONE of the three sets.
+  describe.each(['trial_recap', 'trial_comeback'] as const)('%s', (type) => {
+    it('is in none of the three sets', () => {
+      expect(TRANSACTIONAL_AUDIENCE_TYPES.has(type)).toBe(false);
+      expect(HABIT_TYPES.has(type)).toBe(false);
+      expect(WINBACK_TYPES.has(type)).toBe(false);
+    });
+
+    it('not transactional: review, robot, QA and Play-tester accounts are suppressed; the team is not', () => {
+      for (const testReason of ['review', 'test_lab', 'play_testers', 'mock_attribution', 'test_device'] as const) {
+        for (const stage of ['active', 'lapsed_3', 'dormant', null] as const) {
+          expect(audienceSuppression(type, { testReason, stage })).toBe('test_user');
+        }
+      }
+      expect(audienceSuppression(type, { testReason: 'internal', stage: 'active' })).toBeNull();
+    });
+
+    it('not a habit nudge: an active trialist gets it, and so does one who has been away for a few days', () => {
+      expect(audienceSuppression(type, real('active'))).toBeNull();
+      for (const stage of ['lapsed_3', 'lapsed_7', 'lapsed_14', 'lapsed_30']) expect(audienceSuppression(type, real(stage))).toBeNull();
+      expect(audienceSuppression(type, real(null))).toBeNull(); // unknown → fail open
+    });
+
+    it('not a win-back step: never "not_lapsed" for an active user; dormant users are suppressed', () => {
+      expect(audienceSuppression(type, real('active'))).not.toBe('not_lapsed');
+      expect(audienceSuppression(type, real('dormant'))).toBe('dormant_user');
+      expect(audienceSuppression(type, { testReason: 'internal', stage: 'dormant' })).toBe('dormant_user');
+    });
   });
 
   it('testAccountReason = Ads Console rules + profiles.metadata.test_device', () => {

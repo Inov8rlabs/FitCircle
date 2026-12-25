@@ -83,6 +83,32 @@ export const TEASER_SUPERSEDED_PROMO_KEYS: ReadonlySet<string> = new Set(['pro_v
 /** Catalog cards that step aside while a Pro lifecycle promo card is in the feed (reason `superseded_by_lifecycle`). */
 export const LIFECYCLE_SUPERSEDED_CARD_TYPES: readonly CardType[] = ['workouts_teaser'];
 
+/**
+ * The comeback offer card `promo:trial_comeback` (docs/CONVERSION_SPRINT_SPEC.md §4.7) is the one
+ * paywall card of a lapsed trialist while it is a candidate. Priority: Pro lifecycle promo card >
+ * trial_comeback > workouts_teaser > the evergreen upsells. Applied in HomeFeedService.selectPromosFor.
+ */
+export const COMEBACK_PROMO_KEY = 'trial_comeback';
+/** Promo keys (promo@1) that step aside while the comeback card is a candidate. */
+export const COMEBACK_SUPERSEDED_PROMO_KEYS: ReadonlySet<string> = new Set(['pro_value', 'fitzy_recommendations']);
+/** Why those promos and the legacy `pro_upsell` card are out. */
+export const COMEBACK_SUPERSEDED_REASON = 'superseded_by_trial_comeback';
+/** Why the `plan_saved` Workouts teaser is out: both cards say "your plan is saved", and the offer is the better door. */
+export const COMEBACK_TEASER_REASON = 'comeback_offer_live';
+
+/**
+ * Catalog cards that step aside while the comeback card is a candidate (type → reason), for
+ * `buildCandidates({ superseded })`:
+ *  - `pro_upsell`, always;
+ *  - `workouts_teaser` only in its `plan_saved` variant. The supersede tables above are keyed by
+ *    card type, so this variant rule needs the context; the `intro` teaser is not affected.
+ */
+export function comebackSupersededTypes(ctx: Pick<FeedContext, 'workoutsTeaser'> | null): Map<CardType, string> {
+  const out = new Map<CardType, string>([['pro_upsell', COMEBACK_SUPERSEDED_REASON]]);
+  if (ctx?.workoutsTeaser?.variant === 'plan_saved') out.set('workouts_teaser', COMEBACK_TEASER_REASON);
+  return out;
+}
+
 /** Why a card is hinted ineligible, or null when it is eligible. */
 export function ineligibleReason(type: CardType, ctx: FeedContext | null): string | null {
   // Needs its props (the questions left): without context there is nothing to render.

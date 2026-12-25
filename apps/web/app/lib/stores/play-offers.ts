@@ -246,16 +246,25 @@ export function offerFromTemplate(template: Json, productId: string, basePlanId:
 }
 
 /**
- * Operations that leave exactly one ACTIVE free-trial offer of `days` on every active auto-renewing
- * base plan that sells a free trial today. Base plans with no free-trial offer at all are left alone.
+ * How a Google Play base plan is written in remote config `trial_sync_excluded_products`
+ * (docs/TRIAL_SYNC.md §3.4): `productId:basePlanId`, the same form RevenueCat uses for a Play product.
  */
-export function planPlayOps(snap: PlayOffersSnapshot, days: SupportedTrialDays): { ops: PlayOp[]; warnings: string[]; errors: string[] } {
+export const playProductKey = (bp: { productId: string; basePlanId: string }) => `${bp.productId}:${bp.basePlanId}`;
+const NONE_EXCLUDED: ReadonlySet<string> = new Set<string>();
+
+/**
+ * Operations that leave exactly one ACTIVE free-trial offer of `days` on every active auto-renewing
+ * base plan that sells a free trial today. Base plans with no free-trial offer at all are left alone,
+ * and so is every base plan whose `productId:basePlanId` is excluded.
+ */
+export function planPlayOps(snap: PlayOffersSnapshot, days: SupportedTrialDays, excluded: ReadonlySet<string> = NONE_EXCLUDED): { ops: PlayOp[]; warnings: string[]; errors: string[] } {
   const duration = playDurationFor(days);
   const ops: PlayOp[] = [];
   const warnings: string[] = [];
   const errors: string[] = [];
   for (const bp of snap.basePlans) {
     if (!bp.autoRenewing || bp.state !== 'ACTIVE') continue;
+    if (excluded.has(playProductKey(bp))) continue;
     const trials = bp.offers.filter(isTrialOffer);
     if (!trials.length) continue;
     const active = trials.filter((o) => o.state === 'ACTIVE');
@@ -289,10 +298,16 @@ export function planPlayOps(snap: PlayOffersSnapshot, days: SupportedTrialDays):
   return { ops, warnings, errors };
 }
 
-/** Read-back check: every planned base plan has exactly one ACTIVE free-trial offer and it is `days` long. */
-export function verifyPlay(snap: PlayOffersSnapshot, days: SupportedTrialDays, basePlans: ReadonlyArray<{ productId: string; basePlanId: string }>): string[] {
+/** Read-back check: every planned (non-excluded) base plan has exactly one ACTIVE free-trial offer and it is `days` long. */
+export function verifyPlay(
+  snap: PlayOffersSnapshot,
+  days: SupportedTrialDays,
+  basePlans: ReadonlyArray<{ productId: string; basePlanId: string }>,
+  excluded: ReadonlySet<string> = NONE_EXCLUDED
+): string[] {
   const problems: string[] = [];
   for (const want of basePlans) {
+    if (excluded.has(playProductKey(want))) continue;
     const bp = snap.basePlans.find((b) => b.productId === want.productId && b.basePlanId === want.basePlanId);
     const active = (bp?.offers ?? []).filter((o) => isTrialOffer(o) && o.state === 'ACTIVE');
     if (active.length !== 1 || active[0].trialDays !== days) {

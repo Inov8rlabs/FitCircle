@@ -49,7 +49,8 @@ export async function GetAppPage({
   params: GetAppParams;
   eyebrow?: string;
   title: React.ReactNode;
-  subtitle: string;
+  /** Text, or (on /welcome/app) a component that swaps in the paid-state line. */
+  subtitle: React.ReactNode;
   continueHref?: string;
   continueLabel?: string;
 }) {

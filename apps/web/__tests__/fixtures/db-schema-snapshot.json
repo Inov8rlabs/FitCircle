@@ -667,6 +667,30 @@
     },
     {
       "columns": [
+        "offer_id"
+      ],
+      "name": "conversion_offer_events_offer_id_fkey",
+      "ref": "conversion_offers",
+      "table": "conversion_offer_events"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "conversion_offer_events_user_id_fkey",
+      "ref": "profiles",
+      "table": "conversion_offer_events"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "conversion_offers_user_id_fkey",
+      "ref": "profiles",
+      "table": "conversion_offers"
+    },
+    {
+      "columns": [
         "daily_challenge_id"
       ],
       "name": "daily_challenge_participants_daily_challenge_id_fkey",
@@ -1795,6 +1819,22 @@
     },
     {
       "columns": [
+        "offer_id"
+      ],
+      "name": "web_checkout_sessions_offer_id_fkey",
+      "ref": "conversion_offers",
+      "table": "web_checkout_sessions"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "name": "web_checkout_sessions_user_id_fkey",
+      "ref": "profiles",
+      "table": "web_checkout_sessions"
+    },
+    {
+      "columns": [
         "fitcircle_id"
       ],
       "name": "weekly_goals_fitcircle_id_fkey",
@@ -2629,6 +2669,44 @@
       "revoked_at",
       "revoked_by",
       "created_at"
+    ],
+    "conversion_offer_events": [
+      "id",
+      "offer_id",
+      "user_id",
+      "event",
+      "platform",
+      "app_version",
+      "surface",
+      "reason",
+      "created_at"
+    ],
+    "conversion_offers": [
+      "id",
+      "user_id",
+      "kind",
+      "anchor_at",
+      "variant",
+      "status",
+      "created_via",
+      "open_by",
+      "window_hours",
+      "opened_at",
+      "opened_surface",
+      "opened_platform",
+      "deadline_shown_at",
+      "expires_at",
+      "claimed_at",
+      "claimed_platform",
+      "redeemed_at",
+      "redeemed_event_id",
+      "redeemed_match",
+      "lockout_until",
+      "void_reason",
+      "push_sent_at",
+      "facts",
+      "created_at",
+      "updated_at"
     ],
     "current_weekly_goals": [
       "id",
@@ -4346,6 +4424,33 @@
       "created_at",
       "updated_at",
       "completed_at"
+    ],
+    "web_checkout_sessions": [
+      "id",
+      "user_id",
+      "stripe_session_id",
+      "flow",
+      "plan",
+      "offer_id",
+      "price_id",
+      "currency",
+      "unit_amount",
+      "quoted_first_amount",
+      "annual_amount_at_checkout",
+      "trial_days",
+      "disclosure_version",
+      "disclosure_text",
+      "promotion_codes_allowed",
+      "terms_consent_required",
+      "terms_consent_text",
+      "terms_consent_accepted",
+      "status",
+      "stripe_subscription_id",
+      "trial_ends_at",
+      "first_charge_at",
+      "first_amount",
+      "completed_at",
+      "created_at"
     ],
     "weekly_goals": [
       "id",

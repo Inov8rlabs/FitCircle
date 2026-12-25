@@ -4,7 +4,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FITZY_PLAN_UPDATE_TIMEOUT_MS, WorkoutApiError, WorkoutPremiumError, workoutsClient } from '@/lib/api/workouts-client';
+import { FITZY_PLAN_UPDATE_TIMEOUT_MS, WORKOUTS_CLIENT_FEATURES, WorkoutApiError, WorkoutPremiumError, workoutsClient } from '@/lib/api/workouts-client';
+import { declaresConversion } from '@/lib/conversion/client-feature';
+import { hasClientFeature } from '@/lib/integrity/contract';
 
 const fetchMock = vi.fn();
 
@@ -35,6 +37,57 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe('workoutsClient: request headers (CONVERSION_SPRINT_SPEC §3.1)', () => {
+  /** The tokens this client sent before the conversion sprint. */
+  const BEFORE = ['workouts_teaser@1', 'workout_today@1', 'streak_celebration_v1'];
+
+  it('keeps the tokens it has always sent, in their order, and gains conversion@1 once', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(ok({})));
+
+    await workoutsClient.getToday();
+
+    const tokens = lastCall().init.headers['X-Client-Features'].split(',');
+    expect(WORKOUTS_CLIENT_FEATURES).toEqual(BEFORE);
+    expect(tokens.slice(0, BEFORE.length)).toEqual(BEFORE);
+    expect(tokens.filter((t) => t === 'conversion@1')).toHaveLength(1);
+    expect(tokens).toEqual([...BEFORE, 'consents_v1', 'conversion@1']);
+    expect(new Set(tokens).size).toBe(tokens.length);
+    // The server's own parsers read it: every old token still matches, and conversion@1 is declared.
+    for (const token of BEFORE) expect(hasClientFeature(lastCall().init.headers['X-Client-Features'], token)).toBe(true);
+    expect(declaresConversion({ headers: new Headers(lastCall().init.headers) })).toBe(true);
+  });
+
+  it('never declares paywall_exit_save@1', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(ok({})));
+
+    await workoutsClient.getToday();
+    await workoutsClient.fitzyPlanUpdate('I joined a gym');
+
+    for (const [, init] of fetchMock.mock.calls as Array<[string, { headers: Record<string, string> }]>) {
+      expect(hasClientFeature(init.headers['X-Client-Features'], 'paywall_exit_save@1')).toBe(false);
+    }
+  });
+
+  it('sends platform web and the browser time zone on GET and POST calls', async () => {
+    const zone = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation((() => ({
+      resolvedOptions: () => ({ timeZone: 'Europe/Lisbon' }),
+    })) as unknown as typeof Intl.DateTimeFormat);
+    fetchMock.mockImplementation(() => Promise.resolve(ok({})));
+
+    await workoutsClient.getToday();
+    expect(lastCall().init.headers['X-App-Platform']).toBe('web');
+    expect(lastCall().init.headers['x-client-timezone']).toBe('Europe/Lisbon');
+
+    await workoutsClient.markEndedSheetSeen();
+    expect(lastCall().init.method).toBe('POST');
+    expect(lastCall().init.headers['X-App-Platform']).toBe('web');
+    expect(lastCall().init.headers['x-client-timezone']).toBe('Europe/Lisbon');
+    expect(lastCall().init.headers['X-Client-Features']).toContain('conversion@1');
+
+    zone.mockRestore();
+  });
 });
 
 describe('workoutsClient: something changed', () => {

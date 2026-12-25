@@ -1,9 +1,11 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { declaresConversion } from '@/lib/conversion/client-feature';
 import { checkIntegrity } from '@/lib/integrity/enforcement';
 import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { EntitlementService } from '@/lib/services/entitlement-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
+import { resolveClientTimezone } from '@/lib/streaks/client-timezone';
 
 /** Never cacheable: per-user (account-switch cache leak, 2026-09-15). */
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -19,6 +21,11 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
  * `meta.synced` is false when REVENUECAT_SECRET_API_KEY is not configured or the
  * RevenueCat call failed; `data` is then simply the current entitlements, so a client
  * can always render what it gets back.
+ *
+ * Both apps cache this response as their entitlements, so a caller that declares `conversion@1`
+ * gets the same options as GET /api/mobile/entitlements (CONVERSION_SPRINT_SPEC §3.3): without
+ * them a 1.2.2 app would lose clientConfig.conversion after every purchase and restore. A caller
+ * without the token gets exactly the call shipped apps get today.
  */
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
@@ -39,7 +46,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const entitlements = await EntitlementService.getEntitlements(user.id);
+    const entitlements = declaresConversion(request)
+      ? await EntitlementService.getEntitlements(user.id, { timezone: resolveClientTimezone(request), conversion: true })
+      : await EntitlementService.getEntitlements(user.id);
     return NextResponse.json(
       {
         success: true,

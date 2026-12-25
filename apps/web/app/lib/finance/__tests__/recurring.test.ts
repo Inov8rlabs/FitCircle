@@ -66,6 +66,64 @@ describe('planOf', () => {
   });
 });
 
+/**
+ * Tiered pricing + exit-save: more than one annual price point. The ids are FIXTURES (the placeholders of
+ * the pricing addendum, in every shape a store can give them); production code never names them and
+ * classifies by the words in the id plus the billing period.
+ */
+describe('more than one annual price point', () => {
+  const APP_STORE = ['com.inov8rlabs.fitcircle.pro.annual_3999', 'com.inov8rlabs.fitcircle.pro.annual_2999_save'];
+  const PLAY = [
+    // Separate subscriptions, each with an `annual` base plan.
+    'com.inov8rlabs.fitcircle.pro.annual_3999:annual',
+    'com.inov8rlabs.fitcircle.pro.annual_2999_save:annual',
+    // Extra base plans on the existing annual subscription.
+    'com.inov8rlabs.fitcircle.pro.annual:annual-3999',
+    'com.inov8rlabs.fitcircle.pro.annual:annual-save',
+  ];
+
+  it('planOf: every new annual product id is annual (upfront with a yearly period, or with none reported)', () => {
+    for (const id of APP_STORE) {
+      expect(planOf(ev('INITIAL_PURCHASE', id, { at: T0, price: 39.99, periodMs: YEAR }))).toBe('annual_upfront');
+      expect(planOf(ev('RENEWAL', id, { at: T0, price: 39.99 }))).toBe('annual_upfront');
+      expect(planOf(ev('RENEWAL', id, { at: T0, price: 39.99, periodMs: 3_600_000, env: 'SANDBOX' }))).toBe('annual_upfront');
+    }
+    for (const id of PLAY) {
+      expect(planOf(ev('INITIAL_PURCHASE', id, { at: T0, price: 29.99, periodMs: YEAR, store: 'PLAY_STORE' }))).toBe('annual_upfront');
+      expect(planOf(ev('RENEWAL', id, { at: T0, price: 29.99, store: 'PLAY_STORE' }))).toBe('annual_upfront');
+    }
+    // None of them is mistaken for the installment plan, a monthly plan or lifetime.
+    for (const id of [...APP_STORE, ...PLAY]) expect(['monthly', 'annual_installments', 'lifetime', 'other']).not.toContain(planOf(ev('INITIAL_PURCHASE', id, { at: T0, price: 39.99, periodMs: YEAR })));
+  });
+
+  it('planOf: an annual product billed monthly is still the installment plan, whatever its id', () => {
+    for (const id of APP_STORE) expect(planOf(ev('RENEWAL', id, { at: T0, price: 3.99, periodMs: MONTH }))).toBe('annual_installments');
+  });
+
+  it('planOf: the Stripe annual product is annual at either price (the exit-save plan is another Price on it)', () => {
+    expect(planOf(ev('INITIAL_PURCHASE', 'prod_VMJ9kSPmFHVHNn', { at: T0, price: 39.99, periodMs: YEAR, store: 'STRIPE' }))).toBe('annual_upfront');
+    expect(planOf(ev('INITIAL_PURCHASE', 'prod_VMJ9kSPmFHVHNn', { at: T0, price: 29.99, periodMs: YEAR, store: 'STRIPE' }))).toBe('annual_upfront');
+    expect(planOf(ev('RENEWAL', 'prod_VMJ9kSPmFHVHNn', { at: T0, price: 29.99, store: 'STRIPE' }))).toBe('annual_upfront');
+  });
+
+  it('cash and MRR use the amount each subscriber was charged, never one annual price', () => {
+    const events = [
+      ev('INITIAL_PURCHASE', 'com.inov8rlabs.fitcircle.pro.annual', { at: T0, price: 29.99, periodMs: YEAR, user: 'legacy' }),
+      ev('INITIAL_PURCHASE', APP_STORE[0], { at: T0, price: 39.99, periodMs: YEAR, user: 'tiered' }),
+      ev('INITIAL_PURCHASE', PLAY[3], { at: T0, price: 29.99, periodMs: YEAR, user: 'exit', store: 'PLAY_STORE' }),
+      ev('INITIAL_PURCHASE', 'prod_VMJ9kSPmFHVHNn', { at: T0, price: 39.99, periodMs: YEAR, user: 'web', store: 'STRIPE' }),
+    ];
+    const cash = cashByDayAndPlan(events, (iso) => iso.slice(0, 10));
+    expect([...cash.get('2026-10-01')!.byPlan.keys()]).toEqual(['annual_upfront']);
+    expect(cash.get('2026-10-01')!.byPlan.get('annual_upfront')).toMatchObject({ gross: 139.96, charges: 4 });
+
+    const s = recurringAsOf(byUser(events), T0 + 5 * DAY);
+    expect(s.activePaidSubs).toEqual({ monthly: 0, annual_upfront: 4, annual_installments: 0, other: 0, total: 4 });
+    expect(s.mrr.gross).toBe(11.66); // (29.99 + 39.99 + 29.99 + 39.99) ÷ 12
+    expect(s.annualCommittedContractValue.gross).toBe(139.96);
+  });
+});
+
 describe('cash by plan', () => {
   it('splits gross / net / charges by plan and store; a refund takes its charge’s plan', () => {
     const charge = ev('INITIAL_PURCHASE', 'com.inov8rlabs.fitcircle.pro.annual', { at: T0, price: 29.99, periodMs: YEAR, tx: 'A' });

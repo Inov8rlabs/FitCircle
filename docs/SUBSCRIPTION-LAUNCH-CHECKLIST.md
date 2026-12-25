@@ -47,7 +47,12 @@ UPDATE feature_flags SET is_enabled = false WHERE name = 'subscriptions';
 - [ ] Create the launch coupon (e.g. **$20 off, duration "once"** → first year $39.99) — optional until you run the promo
 - [ ] Enable the Customer Portal (cancel + payment-method update)
 - [ ] Add webhook endpoint `https://<your-domain>/api/webhooks/stripe`, subscribe to `checkout.session.completed` and `invoice.payment_failed`; copy the signing secret
-- [ ] Set Vercel env vars: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_ANNUAL`, `STRIPE_PRICE_PRO_LIFETIME`, optionally `STRIPE_COUPON_LAUNCH` + `NEXT_PUBLIC_LAUNCH_PROMO_ANNUAL=39.99`, `NEXT_PUBLIC_LIFETIME_OFFER=true` when the lifetime window opens
+- [ ] Set Vercel env vars: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_ANNUAL`, `STRIPE_PRICE_PRO_LIFETIME`, optionally `STRIPE_COUPON_LAUNCH`, `NEXT_PUBLIC_LIFETIME_OFFER=true` when the lifetime window opens, and `STRIPE_PRICE_PRO_ANNUAL_SAVE` for the web exit-save offer (unset = the web exit offer is off)
+- [ ] Web pages take every price from the live Stripe Price objects these variables name (`GET /api/billing/offer`); no price is typed into the web code or into an env var. A Price must be active, per-unit, and bill every 1 month (monthly) or every 1 year (annual and annual-save); the lifetime Price is one-time. All of them must share one currency, and it must be one whose amounts print exactly (USD, CAD, EUR, GBP and most others; not ISK or UGX, and not a currency the server formats with a different minor unit than Stripe writes, such as HUF or IDR on the current runtime). A Price that does not fit is treated as unavailable: the page shows no figure and no checkout button for it
+- [ ] **Before deploying a build that reads live Prices** (the tiered-pricing build and every later one): the pricing page and `POST /api/billing/checkout` now need a successful Stripe Price read, and no flag switches that off. Confirm in the Stripe Dashboard that the production `STRIPE_SECRET_KEY` may read Prices (a restricted key needs the Prices read permission), and that the Prices named by `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_ANNUAL` and, when the lifetime window is open, `STRIPE_PRICE_PRO_LIFETIME` are each active, per-unit and bill every 1 month / every 1 year (lifetime: one-time), in one currency, **at the amounts the web charges today** (the page now prints whatever amount the Price holds, so a variable that points at a different Price changes the figure people see the moment the build is live). If the key cannot read them, every web visitor sees "Pricing is unavailable right now", the landing page states no Pro price, and checkout answers 500. Nothing in code can check this ahead of the deploy: the previous build never read a Price, so a key or a Price that does not fit only shows once this build is live
+- [ ] **Right after that deploy:** sign in on the web with a free test account and open `/upgrade`. The plans must show with figures and a checkout button (`GET /api/billing/offer` answers a non-null `plans`), at the same amounts as before the deploy. Then open the landing page signed out: the Pro block must show the annual and the monthly price. **If `/upgrade` says "Pricing is unavailable right now" (or the landing page shows no Pro price), roll back to the previous deployment at once** and fix the key or the Prices before deploying again: until then nobody can start a web checkout. `scripts/smoke/prod-smoke.mjs` does not cover this route (it signs in as the apps do, and this route needs a web session), so this is a manual step
+- [ ] **Before that deploy as well:** confirm in the Stripe Dashboard that Adaptive Pricing is off and that no Price has extra currencies (`currency_options`). The page prints "Prices in USD." and exact amounts due, and the Checkout Session does not pin the currency, so with Adaptive Pricing on Stripe could present a converted amount that the page did not show
+- [ ] **Changing a price:** a Stripe Price amount cannot be edited. Create a new Price on the same Product and repoint the env var; the page and Checkout pick the new amount up within five minutes (per-instance cache). A browser tab that still shows the old figure gets "Prices were updated. Reload this page to continue." on its next checkout attempt
 
 ## Phase C — App Store Connect (iOS)
 
@@ -105,7 +110,7 @@ Then:
 
 1. [ ] Flag → staged rollout (10% → 50% → 100%) while watching: purchases, renewals, webhook error logs, reconcile-cron corrected count (should stay ~0)
 2. [ ] When conversion loop is proven end-to-end: apply **migration 083** (free-tier quotas begin; ads gate on entitlement; watch the guardrail metrics — K-factor ≥ 0.4, D1/D7/D30 ≥ 40/20/10, week-1 circle-join ≥ 35%; if they drop, loosen free limits before touching the paywall)
-3. [ ] Launch promo: switch RC current offering to `launch`, set `STRIPE_COUPON_LAUNCH` + `NEXT_PUBLIC_LAUNCH_PROMO_ANNUAL`, enable the Play/App Store intro offers; time-box and reverse the same way
+3. [ ] Launch promo: switch RC current offering to `launch`, set `STRIPE_COUPON_LAUNCH`, enable the Play/App Store intro offers; time-box and reverse the same way. While the coupon is set the web shows no struck-through price: the annual card says a launch discount is applied at checkout (only for people whose checkout carries no free trial), and the web exit-save offer and the monthly comparison are off
 4. [ ] Lifetime window: `NEXT_PUBLIC_LIFETIME_OFFER=true` (web) + include the lifetime package in the current RC offering; retire after the window
 5. [ ] Post-launch: RevenueCat Experiments on price/trial/copy; weekly review vs the calculator's Base scenario (`SUBSCRIPTION-MODEL-CALCULATOR.html`); recalibrate monthly
 
@@ -114,9 +119,9 @@ Then:
 ```
 STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET / NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 STRIPE_PRICE_PRO_MONTHLY / STRIPE_PRICE_PRO_ANNUAL / STRIPE_PRICE_PRO_LIFETIME
+STRIPE_PRICE_PRO_ANNUAL_SAVE            (optional, web exit-save offer; unset = the web exit offer is off)
 STRIPE_COUPON_LAUNCH                    (optional, promo window only)
 STRIPE_TRIAL_DAYS                       (on/off: any value > 0 = web free trial on; unset = no trial. Length = remote config trial_days)
-NEXT_PUBLIC_LAUNCH_PROMO_ANNUAL=39.99   (optional, promo display)
 NEXT_PUBLIC_LIFETIME_OFFER=true         (optional, lifetime window)
 REVENUECAT_WEBHOOK_AUTH_TOKEN           (must match RC webhook config header)
 REVENUECAT_SECRET_API_KEY               (RC REST v2 secret key — reconcile cron, transfers, sync fallback)

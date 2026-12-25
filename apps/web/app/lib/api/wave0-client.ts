@@ -6,14 +6,7 @@ import type { PlanTargets } from '@/lib/onboarding/plan';
 import type { QuickSaveActionKind, QuickSaveCompleteResult, QuickSaveSource } from '@/lib/quick-save/types';
 import type { SquadJoinResult, SquadMatchPreview, SquadTrack } from '@/lib/squads/types';
 
-function tzHeader(): Record<string, string> {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return tz ? { 'x-client-timezone': tz } : {};
-  } catch {
-    return {};
-  }
-}
+import { webClientHeaders } from './web-client-headers';
 
 async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -22,8 +15,8 @@ async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      'X-App-Platform': 'web',
-      ...tzHeader(),
+      // X-Client-Features (incl. conversion@1), X-App-Platform: web, x-client-timezone (CONVERSION_SPRINT_SPEC §3.1).
+      ...webClientHeaders(),
       ...(init?.headers ?? {}),
     },
   });
@@ -89,7 +82,7 @@ export const wave0Client = {
     await fetch('/api/mobile/home-feed/events', {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', 'X-App-Platform': 'web', ...tzHeader() },
+      headers: { 'Content-Type': 'application/json', ...webClientHeaders() },
       body: JSON.stringify({
         decision_id: decisionId,
         events: [{ card_id: cardId, card_type: cardType, position, event: 'dismiss', at: new Date().toISOString() }],

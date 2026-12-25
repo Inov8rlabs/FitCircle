@@ -82,6 +82,45 @@ describe('card + push copy', () => {
     const out = renderCardCopy(copy, input({ state: 'pro_expired', usage: { aiMeals: 12, meals: 12, fitzyChats: 4, plans: 0 } }));
     expect(out).toEqual({ copy: expect.objectContaining({ usedUsage: false, body: DEFAULT_CONFIG.states.pro_expired.copy.body }) });
   });
+  // Founder rule (ENGAGEMENT_115_SPEC §13.5, CONVERSION_SPRINT_SPEC §8.6): Pro scans have a fair-use
+  // ceiling, so the code defaults never call them "unlimited". Copy saved from Admin Tools
+  // overrides these defaults and is checked by the owner (spec §15, E5).
+  it('no code-default string says "unlimited"; scans read "AI scans for every meal"', () => {
+    const strings: string[] = [];
+    const walk = (value: unknown) => {
+      if (typeof value === 'string') strings.push(value);
+      else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+    };
+    walk(DEFAULT_CONFIG);
+    expect(strings.length).toBeGreaterThan(20);
+    for (const text of strings) expect(text).not.toMatch(/unlimited/i);
+
+    // The five strings of spec §8.6, word for word.
+    const { pro_expiring, pro_expired, trial_expiring } = DEFAULT_CONFIG.states;
+    expect(pro_expiring.copy.body).toBe('Keep AI scans for every meal, your full history and weekly plans from Fitzy.');
+    expect(pro_expiring.push.body).toBe('Keep AI scans for every meal and weekly plans from Fitzy. Start your {{trial_days}}-day free trial in the app.');
+    expect(pro_expiring.push.bodyNoTrial).toBe('Keep AI scans for every meal and weekly plans from Fitzy. Keep Pro from your Home screen.');
+    expect(pro_expired.copy.body).toBe('Get back AI scans for every meal, your full history and weekly plans from Fitzy.');
+    expect(trial_expiring.copy.body).toBe('Renewal is off. Keep Pro to hold on to AI scans for every meal and your full history.');
+  });
+  it('what a person is shown from the defaults never says "unlimited" (every state, trial or not, with or without usage)', () => {
+    const shown: string[] = [];
+    for (const state of ['pro_expiring', 'pro_expired', 'trial_expiring'] as const) {
+      for (const trialAvailable of [true, false]) {
+        for (const usage of [null, { aiMeals: 5, meals: 6, fitzyChats: 3, plans: 1 }]) {
+          const card = renderCardCopy(DEFAULT_CONFIG.states[state].copy, input({ state, trialAvailable, usage }));
+          expect(card).toHaveProperty('copy');
+          shown.push(JSON.stringify(card));
+          const push = renderPushCopy(DEFAULT_CONFIG.states[state].push, input({ state, trialAvailable, usage }));
+          expect(push).not.toHaveProperty('error');
+          shown.push(JSON.stringify(push));
+        }
+      }
+    }
+    expect(shown).toHaveLength(24);
+    for (const text of shown) expect(text).not.toMatch(/unlimited/i);
+    expect(shown.some((text) => text.includes('AI scans for every meal'))).toBe(true);
+  });
   it('rejects a title that overflows once filled, and unknown placeholders', () => {
     expect(renderCardCopy({ ...DEFAULT_CONFIG.states.pro_expiring.copy, title: 'Hey {{first_name}}, your {{period}} ends {{ends}} for real' }, input())).toEqual({ error: expect.stringMatching(/title is \d+ characters/) });
     expect(fill('Hi {{nope}}', {})).toBeNull();

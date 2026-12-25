@@ -7,8 +7,10 @@ import { requireMobileAuth } from '@/lib/middleware/mobile-auth';
 import { AiConsentRequiredError, ConsentService } from '@/lib/services/consent-service';
 import { NutritionIntelligenceService } from '@/lib/services/nutrition-intelligence-service';
 import { UpgradeRequiredError } from '@/lib/services/usage-service';
-import { safeParseLenient } from '@/lib/validation/lenient-parse';
 import { readAnalysisJobId } from '@/lib/validation/analysis-job-id';
+import { safeParseLenient } from '@/lib/validation/lenient-parse';
+
+import { parseConversionFields, withConversionFields } from '../photo-parse/conversion-fields';
 
 // LLM parse can exceed the platform default function timeout; give it room.
 export const maxDuration = 60;
@@ -24,6 +26,11 @@ export const maxDuration = 60;
  *
  * Text-only (no premium vision call), but still counts toward the shared per-user daily
  * paid-parse cap — exceeding it returns 429 (handled below).
+ *
+ * Callers that declare `conversion@1` (docs/CONVERSION_SPRINT_SPEC.md §6.1), while
+ * `conversion_sprint_enabled` is on, get one additive field beside the item fields: `allowance`
+ * (entitlements.allowances.foodScans after this estimate was counted). No meal note here.
+ * Every other caller gets exactly the item above.
  * Thin route: all nutrition logic lives in NutritionIntelligenceService (§7.2.1).
  */
 
@@ -84,9 +91,12 @@ export async function POST(request: NextRequest) {
         { jobId: readAnalysisJobId(request) },
       );
 
+      // conversion@1 only (never throws; `{}` for every other caller, who gets today's `data`).
+      const conversionFields = await parseConversionFields(request, user.id);
+
       return NextResponse.json({
         success: true,
-        data: item,
+        data: withConversionFields(item, conversionFields),
         meta: { requestTime: Date.now() - startTime },
         error: null,
       });

@@ -60,6 +60,33 @@ describe('swrCache', () => {
     warn.mockRestore();
   });
 
+  it('getFresh() never answers from a stale value: it awaits the reload, and rejects when the reload fails', async () => {
+    const c = clock();
+    let n = 0;
+    let fail = false;
+    const load = vi.fn(async () => {
+      if (fail) throw new Error('db down');
+      return `v${++n}`;
+    });
+    const cache = swrCache(load, { ttlMs: 100, maxStaleMs: 1000, label: 't', now: c.now });
+    expect(await cache.getFresh()).toBe('v1'); // cold: loads
+    c.advance(50);
+    expect(await cache.getFresh()).toBe('v1'); // fresh: memory
+    expect(load).toHaveBeenCalledTimes(1);
+    c.advance(200); // stale: get() would answer v1; getFresh() waits for v2
+    expect(await cache.getFresh()).toBe('v2');
+    expect(await cache.get()).toBe('v2');
+    expect(load).toHaveBeenCalledTimes(2);
+    fail = true;
+    c.advance(200);
+    await expect(cache.getFresh()).rejects.toThrow('db down');
+    // The stale value is still there for callers that accept it.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await cache.get()).toBe('v2');
+    await new Promise((r) => setTimeout(r, 0));
+    warn.mockRestore();
+  });
+
   it('clear() forces the next get to load', async () => {
     const load = vi.fn(async () => 'v');
     const cache = swrCache(load, { ttlMs: 100, maxStaleMs: 1000, label: 't' });

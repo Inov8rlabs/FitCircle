@@ -94,8 +94,12 @@ export function offerTitle(offer: RewardedOffer, cfg: RewardedConfig): string {
 
 export const WATCH_CTA = 'Watch a video';
 
-/** What a Pro pass unlocks, for the celebratory feed card. Real Pro features only. */
-export const PRO_PASS_PERKS: string[] = ['Unlimited AI meal scans', 'Weekly plans from Fitzy', 'No ads'];
+/**
+ * What a Pro pass unlocks, for the celebratory feed card. Real Pro features only.
+ * Scans are never called "unlimited" (founder rule, ENGAGEMENT_115_SPEC §13.5; Pro has a fair-use
+ * ceiling): the wording is "scan every meal" (docs/CONVERSION_SPRINT_SPEC.md §8.6).
+ */
+export const PRO_PASS_PERKS: string[] = ['Scan every meal with AI', 'Weekly plans from Fitzy', 'No ads'];
 
 export function offerView(d: OfferDecision, cfg: RewardedConfig): OfferView {
   return {
@@ -153,7 +157,7 @@ export function feedCardProps(decisions: OfferDecision[], cfg: RewardedConfig, p
       offer: 'pro_pass',
       title: day ? 'Get Pro free for today' : `Get Pro free for ${hoursLabel(cfg.proPassHours)}`,
       // Older clients draw only title / body / cta.
-      body: `Watch one short video to unlock unlimited AI meal scans, weekly plans from Fitzy and no ads for ${hoursLabel(cfg.proPassHours)}.`,
+      body: `Watch one short video to scan every meal with AI, get weekly plans from Fitzy and remove ads for ${hoursLabel(cfg.proPassHours)}.`,
       cta: 'Unlock Pro free',
       reward,
       style: 'celebrate',

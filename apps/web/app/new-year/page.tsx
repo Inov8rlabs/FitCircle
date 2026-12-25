@@ -64,7 +64,7 @@ const CONTENT: AdLandingContent = {
       tone: 'pink',
     },
   ],
-  note: 'Free to download. Some features need FitCircle Pro, which you can try free for 7 days.',
+  note: 'Free to download. Some features need FitCircle Pro. New subscribers may get a free trial; its length is shown before you subscribe.',
   closingHeadline: 'Bring a friend into the new year.',
 };
 

@@ -44,6 +44,16 @@ export const SYSTEM_PROMO_LABELS: Record<string, { label: string; description: s
     description:
       'Trial-first teaser from session 1: free members with onboarding complete, a goal set and a real Fitzy plan preview (made at onboarding completion). Trial copy when trial-eligible; replaces pro_value and meet_fitzy while it shows (banner, opens the paywall).',
   },
+  trial_comeback: {
+    label: 'Comeback offer',
+    description:
+      'Members whose trial ended without a subscription and who have a comeback offer, on apps 1.2.2 and later. Names the saved plan or the trial counts, never a price or a date; replaces pro_value, fitzy_recommendations and the saved-plan Workouts card while it shows (banner, opens the offer).',
+  },
+  trial_recap: {
+    label: 'Trial recap',
+    description:
+      'Members in a trial of 5 days or more, from one day before the trial-ending reminder until the trial ends. Their own counts in the trial (meals, workouts, streak, Circle rank), or a nudge to log one meal; never a price. Reach is set by the trial_recap key (banner, opens the meal logger).',
+  },
 };
 
 export const SYSTEM_PROMO_STYLE_KEYS = SYSTEM_PROMOS.map((p) => p.key) as [string, ...string[]];
@@ -73,6 +83,18 @@ export function sampleMatchInput(now: Date = new Date()): PromoMatchInput {
       trialEligible: true,
       fitzyPlanReady: true,
       healthSyncAway: { title: 'Your 32-min run synced from Health Connect', body: "That counts toward today's streak. Tap to see your week.", kind: 'workout' },
+      // A sample comeback offer and a sample recap so `trial_comeback` and `trial_recap` list their
+      // creatives (no real person's facts).
+      conversion: {
+        client: true,
+        offer: {
+          id: '00000000-0000-4000-8000-000000000001',
+          status: 'ready',
+          variant: 'saved_plan',
+          hero: { kind: 'saved_plan', planName: 'Full Body 3x', weekNumber: 2, nextDayName: 'Full Body A' },
+        },
+        recap: { variant: 'active', dayNumber: 5, mealsLogged: 9, workoutsCompleted: 3, streakDays: 4 },
+      },
     },
     liveProFeatures: new Set(['food_ai_unlimited', 'history_extended', 'ads_removed']),
   };

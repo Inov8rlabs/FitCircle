@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { EXIT_OFFERING, OffersDb, PRIMARY_OFFERING, offerRow, offersOf } from '../../conversion/offers/__tests__/fake-db';
+import { ConversionOfferService } from '../../conversion/offers/service';
+import type { OfferRow } from '../../conversion/offers/types';
+import { SubscriptionService, type RevenueCatEvent } from '../subscription-service';
+
 import { FakeDb, getDb, setDb } from './fake-supabase-admin';
 
 const sentry = vi.hoisted(() => ({ captureMessage: vi.fn() }));
@@ -9,8 +14,6 @@ vi.mock('../../supabase-admin', async () => {
   const { getDb } = await import('./fake-supabase-admin');
   return { createAdminSupabase: () => getDb().client() };
 });
-
-import { SubscriptionService, type RevenueCatEvent } from '../subscription-service';
 
 const USER = '11111111-2222-3333-4444-555555555555';
 const T0 = Date.UTC(2026, 7, 1, 12, 0, 0); // event_timestamp base
@@ -39,8 +42,24 @@ function profile() {
   return getDb().profiles.get(USER)!;
 }
 
+/**
+ * The billing FakeDb plus the comeback offer tables (migrations 153 and 154), which the purchase
+ * follower reads after a stored purchase event. They are served by the offers suites' database, so
+ * the reconcile below is the real ConversionOfferService against rows shaped like migration 153.
+ */
+const OFFER_TABLES = new Set(['conversion_offers', 'conversion_offer_events', 'web_checkout_sessions']);
+class BillingDb extends FakeDb {
+  readonly offers = new OffersDb();
+  override client() {
+    const billing = super.client();
+    return { from: (table: string) => (OFFER_TABLES.has(table) ? this.offers.from(table) : billing.from(table)) } as ReturnType<FakeDb['client']>;
+  }
+}
+let offers: OffersDb;
+
 beforeEach(() => {
-  const db = new FakeDb();
+  const db = new BillingDb();
+  offers = db.offers;
   db.profiles.set(USER, {
     id: USER,
     subscription_tier: 'free',
@@ -348,5 +367,235 @@ describe('SubscriptionService.processRevenueCatEvent — unknown users', () => {
     );
     expect(outcome).toBe('unknown_user');
     expect(getDb().subscription_events.size).toBe(1);
+  });
+});
+
+describe('SubscriptionService.syncFromRevenueCat: trial dates when the app syncs before the webhook', () => {
+  const DAY = 86_400_000;
+  const iso = (offset: number) => new Date(Date.now() + offset).toISOString();
+  const syncTrial = async (expiresAt: string) => {
+    vi.spyOn(SubscriptionService, 'fetchRevenueCatState').mockResolvedValue({ active: true, trialing: true, expiresAt, willRenew: true, platform: 'play_store', productId: 'test.pro.annual' });
+    await SubscriptionService.syncFromRevenueCat(USER);
+  };
+
+  it('a second trial starts now; the start of the first one is not kept', async () => {
+    Object.assign(profile(), { trial_started_at: iso(-42 * DAY), trial_ends_at: iso(-35 * DAY) });
+    const ends = iso(3 * DAY);
+    await syncTrial(ends);
+    expect(profile().trial_ends_at).toBe(ends);
+    expect(Date.now() - Date.parse(String(profile().trial_started_at))).toBeLessThan(60_000);
+  });
+
+  it('the running trial keeps its start when only its end moves', async () => {
+    const started = iso(-2 * DAY);
+    Object.assign(profile(), { trial_started_at: started, trial_ends_at: iso(1 * DAY) });
+    const ends = iso(5 * DAY);
+    await syncTrial(ends);
+    expect(profile()).toMatchObject({ trial_started_at: started, trial_ends_at: ends });
+  });
+});
+
+describe('SubscriptionService.processRevenueCatEvent: comeback offer follower (CONVERSION_SPRINT_SPEC §4.4)', () => {
+  const HOUR = 3_600_000;
+  const iso = (ms: number) => new Date(ms).toISOString();
+  /** When the store purchase happened: one hour after T0. */
+  const PURCHASED = T0 + HOUR;
+  const purchase = (overrides: Partial<RevenueCatEvent> = {}) =>
+    rcEvent({ id: 'evt_buy', store: 'PLAY_STORE', event_timestamp_ms: PURCHASED, purchased_at_ms: PURCHASED, price: 29.99, ...overrides });
+  /** An offer for a trial that ended three days before T0, opened two hours before T0. `claimedAt` null = never claimed. */
+  const seedOffer = (claimedAt: number | null = T0, over: Record<string, unknown> = {}) => {
+    offers.seed('conversion_offers', [
+      offerRow({
+        user_id: USER,
+        anchor_at: iso(T0 - 72 * HOUR),
+        open_by: iso(T0 + 11 * 24 * HOUR),
+        status: 'open',
+        opened_at: iso(T0 - 2 * HOUR),
+        opened_surface: 'card',
+        expires_at: iso(T0 + 46 * HOUR),
+        claimed_at: claimedAt === null ? null : iso(claimedAt),
+        claimed_platform: claimedAt === null ? null : 'android',
+        created_at: iso(T0 - 48 * HOUR),
+        updated_at: iso(T0 - 2 * HOUR),
+        ...over,
+      }),
+    ]);
+  };
+  const offer = () => offersOf(offers, USER)[0] as unknown as OfferRow;
+  /** The app's POST /subscriptions/sync, with RevenueCat's answer stubbed: it stamps subscription_synced_at = now. */
+  const appSyncsFirst = async () => {
+    vi.spyOn(SubscriptionService, 'fetchRevenueCatState').mockResolvedValue({
+      active: true,
+      trialing: false,
+      expiresAt: iso(PURCHASED + 365 * 24 * HOUR),
+      willRenew: true,
+      platform: 'play_store',
+      productId: 'pro_annual_5999',
+    });
+    await SubscriptionService.syncFromRevenueCat(USER);
+    expect(profile().subscription_tier).toBe('premium');
+    expect(Date.parse(String(profile().subscription_synced_at))).toBeGreaterThan(PURCHASED);
+  };
+
+  it('the app syncs first, then the webhook arrives with the earlier purchase timestamp: stale_event, and the claimed offer is redeemed', async () => {
+    seedOffer();
+    await appSyncsFirst();
+    const outcome = await SubscriptionService.processRevenueCatEvent(purchase({ presented_offering_id: EXIT_OFFERING }));
+    expect(outcome).toBe('stale_event');
+    expect(getDb().payments).toHaveLength(0); // the stale exit returns before mapEvent and the payments insert
+    expect(getDb().subscription_events.has('evt_buy')).toBe(true); // but the purchase event is stored
+    expect(offer()).toMatchObject({ status: 'redeemed', redeemed_match: 'offering', redeemed_event_id: 'evt_buy', redeemed_at: iso(PURCHASED), lockout_until: null });
+  });
+
+  it('the webhook arrives first: applied, the payments row exists, and the claimed offer is redeemed', async () => {
+    seedOffer();
+    const outcome = await SubscriptionService.processRevenueCatEvent(purchase({ presented_offering_id: EXIT_OFFERING }));
+    expect(outcome).toBe('applied');
+    expect(getDb().payments).toHaveLength(1);
+    expect(profile().subscription_tier).toBe('premium');
+    expect(offer()).toMatchObject({ status: 'redeemed', redeemed_match: 'offering', redeemed_event_id: 'evt_buy' });
+  });
+
+  it('both orders give the same answer for every row of the table', async () => {
+    const cases: Array<{ name: string; claimedAt: number | null; event: Partial<RevenueCatEvent>; expected: Record<string, unknown> }> = [
+      { name: 'no presented offering, claimed', claimedAt: T0, event: {}, expected: { status: 'redeemed', redeemed_match: 'claim_only' } },
+      { name: 'another offering, claimed', claimedAt: T0, event: { presented_offering_id: PRIMARY_OFFERING }, expected: { status: 'void', void_reason: 'purchased_other' } },
+      { name: 'the exit-save offering, never claimed', claimedAt: null, event: { presented_offering_id: EXIT_OFFERING }, expected: { status: 'void', void_reason: 'purchased_other' } },
+      { name: 'a claim older than 24 hours', claimedAt: PURCHASED - 25 * HOUR, event: { presented_offering_id: EXIT_OFFERING }, expected: { status: 'void', void_reason: 'purchased_other' } },
+      { name: 'lifetime', claimedAt: T0, event: { type: 'NON_RENEWING_PURCHASE', presented_offering_id: EXIT_OFFERING }, expected: { status: 'void', void_reason: 'purchased_other' } },
+      { name: 'a renewal of the exit-save offering, claimed', claimedAt: T0, event: { type: 'RENEWAL', store: 'APP_STORE', presented_offering_id: EXIT_OFFERING }, expected: { status: 'redeemed', redeemed_match: 'offering' } },
+    ];
+    for (const syncFirst of [true, false]) {
+      for (const c of cases) {
+        const db = new BillingDb();
+        db.profiles.set(USER, { id: USER, subscription_tier: 'free', subscription_status: null, subscription_expires_at: null, subscription_will_renew: false, subscription_synced_at: null });
+        setDb(db);
+        offers = db.offers;
+        vi.restoreAllMocks();
+        seedOffer(c.claimedAt);
+        if (syncFirst) await appSyncsFirst();
+        const outcome = await SubscriptionService.processRevenueCatEvent(purchase(c.event));
+        expect(outcome, `${c.name}, sync first ${syncFirst}`).toBe(syncFirst ? 'stale_event' : 'applied');
+        expect(offer(), `${c.name}, sync first ${syncFirst}`).toMatchObject(c.expected);
+      }
+    }
+  });
+
+  it('nothing keys on a product id: one product under two offerings gives two outcomes', async () => {
+    seedOffer();
+    await SubscriptionService.processRevenueCatEvent(purchase({ product_id: 'one.shared.subscription', presented_offering_id: PRIMARY_OFFERING }));
+    expect(offer().status).toBe('void');
+
+    const db = new BillingDb();
+    db.profiles.set(USER, { id: USER, subscription_tier: 'free', subscription_status: null, subscription_expires_at: null, subscription_will_renew: false, subscription_synced_at: null });
+    setDb(db);
+    offers = db.offers;
+    seedOffer();
+    await SubscriptionService.processRevenueCatEvent(purchase({ product_id: 'one.shared.subscription', presented_offering_id: EXIT_OFFERING }));
+    expect(offer().status).toBe('redeemed');
+  });
+
+  it('when the reconcile rejects on the applied path, the outcome is still applied and the payments row exists', async () => {
+    seedOffer();
+    const reconcile = vi.spyOn(ConversionOfferService, 'reconcilePurchases').mockRejectedValue(new Error('offers service down'));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const outcome = await SubscriptionService.processRevenueCatEvent(purchase({ presented_offering_id: EXIT_OFFERING }));
+    expect(outcome).toBe('applied');
+    expect(reconcile).toHaveBeenCalledWith(USER);
+    expect(getDb().payments).toHaveLength(1);
+    expect(getDb().payments[0]).toMatchObject({ metadata: { rc_event_id: 'evt_buy' } });
+    expect(profile().subscription_tier).toBe('premium');
+    expect(profile().subscription_status).toBe('active');
+    expect(offer().status).toBe('open'); // left for the next reconcile (the offers fetch, the cron)
+    expect(logged).toHaveBeenCalledWith('[SubscriptionService] comeback offer reconcile failed:', 'offers service down');
+  });
+
+  it('when the reconcile rejects on the stale path, the outcome is still stale_event', async () => {
+    seedOffer();
+    await appSyncsFirst();
+    vi.spyOn(ConversionOfferService, 'reconcilePurchases').mockRejectedValue(new Error('offers service down'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(SubscriptionService.processRevenueCatEvent(purchase({ presented_offering_id: EXIT_OFFERING }))).resolves.toBe('stale_event');
+    expect(profile().subscription_tier).toBe('premium');
+  });
+
+  it('a database failure inside the reconcile changes nothing either: applied, payments row, offer left open', async () => {
+    seedOffer();
+    offers.failOn('conversion_offers', 'update');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const outcome = await SubscriptionService.processRevenueCatEvent(purchase({ presented_offering_id: EXIT_OFFERING }));
+    expect(outcome).toBe('applied');
+    expect(getDb().payments).toHaveLength(1);
+    expect(offer().status).toBe('open');
+    // The next stored-row reconcile closes it.
+    offers.heal();
+    expect(await ConversionOfferService.reconcilePurchases(USER)).toMatchObject({ redeemed: 1 });
+  });
+
+  it('migration 153 not applied: the webhook is unaffected', async () => {
+    offers.dropTable('conversion_offers');
+    const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await SubscriptionService.processRevenueCatEvent(purchase())).toBe('applied');
+    expect(getDb().payments).toHaveLength(1);
+    // A missing table is "no offers": one warning at most, and no error from the follower.
+    const about = (calls: unknown[][]) => calls.filter((c) => /comeback offer|conversion\/offers|conversion_offers/.test(String(c[0])));
+    expect(about(errors.mock.calls)).toEqual([]);
+    expect(about(warnings.mock.calls).length).toBeLessThanOrEqual(1);
+  });
+
+  it('runs after the payments insert, once, for the person of the event', async () => {
+    let paymentsAtCall = -1;
+    const reconcile = vi.spyOn(ConversionOfferService, 'reconcilePurchases').mockImplementation(() => {
+      paymentsAtCall = getDb().payments.length;
+      return Promise.resolve({ checked: 0, redeemed: 0, voided: 0 });
+    });
+    await SubscriptionService.processRevenueCatEvent(purchase());
+    expect(reconcile).toHaveBeenCalledTimes(1);
+    expect(reconcile).toHaveBeenCalledWith(USER);
+    expect(paymentsAtCall).toBe(1);
+  });
+
+  it('a purchase by a person with no live offer costs one read of conversion_offers and writes nothing there', async () => {
+    offers.clearLog();
+    expect(await SubscriptionService.processRevenueCatEvent(purchase())).toBe('applied');
+    expect(offers.reads).toEqual(['conversion_offers']);
+    expect(offers.writes).toEqual([]);
+  });
+
+  it.each([
+    ['a promotional grant', { store: 'PROMOTIONAL', price: 0 }],
+    ['a plan change', { type: 'PRODUCT_CHANGE', new_product_id: 'pro_monthly_999' }],
+    ['a resumed renewal', { type: 'UNCANCELLATION' }],
+    ['a cancellation', { type: 'CANCELLATION', cancel_reason: 'UNSUBSCRIBE' }],
+    ['an expiration', { type: 'EXPIRATION' }],
+    ['a billing issue', { type: 'BILLING_ISSUE' }],
+    ['a test event', { type: 'TEST' }],
+    ['an Amazon purchase', { store: 'AMAZON' }],
+  ] as Array<[string, Partial<RevenueCatEvent>]>)('%s never runs the reconcile and leaves a claimed offer as it is', async (_name, overrides) => {
+    seedOffer();
+    const before = { ...offer() };
+    const reconcile = vi.spyOn(ConversionOfferService, 'reconcilePurchases');
+    await SubscriptionService.processRevenueCatEvent(purchase({ presented_offering_id: EXIT_OFFERING, ...overrides }));
+    expect(reconcile).not.toHaveBeenCalled();
+    expect(offer()).toEqual(before);
+  });
+
+  it('a promotional grant never counts, even when the reconcile runs later for another reason', async () => {
+    seedOffer();
+    await SubscriptionService.processRevenueCatEvent(purchase({ store: 'PROMOTIONAL', price: 0, presented_offering_id: EXIT_OFFERING }));
+    expect(await ConversionOfferService.reconcilePurchases(USER)).toEqual({ checked: 1, redeemed: 0, voided: 0 });
+    expect(offer().status).toBe('open');
+  });
+
+  it('an event that is recorded but not applied (unknown person, sandbox in production, a duplicate) never runs it', async () => {
+    seedOffer();
+    const reconcile = vi.spyOn(ConversionOfferService, 'reconcilePurchases');
+    expect(await SubscriptionService.processRevenueCatEvent(purchase({ id: 'evt_anon', app_user_id: '$RCAnonymousID:xyz' }))).toBe('unknown_user');
+    expect(await SubscriptionService.processRevenueCatEvent(purchase({ id: 'evt_sandbox', environment: 'SANDBOX' }), { apply: false })).toBe('ignored');
+    expect(reconcile).not.toHaveBeenCalled();
+    expect(await SubscriptionService.processRevenueCatEvent(purchase({ presented_offering_id: EXIT_OFFERING }))).toBe('applied');
+    expect(await SubscriptionService.processRevenueCatEvent(purchase({ presented_offering_id: EXIT_OFFERING }))).toBe('already_processed');
+    expect(reconcile).toHaveBeenCalledTimes(1);
   });
 });

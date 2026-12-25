@@ -75,6 +75,12 @@ export interface FeedRequestInfo {
   appBuild: number | null;
   /** x-client-timezone (already validated) or null. */
   clientTimezone: string | null;
+  /**
+   * ISO alpha-2 from Vercel's edge (x-vercel-ip-country), upper-case; absent when the header is
+   * missing or malformed. The comeback offer read uses it so the Home card is decided for the
+   * same country as GET /api/mobile/offers (docs/CONVERSION_SPRINT_SPEC.md §4.7).
+   */
+  ipCountry?: string | null;
 }
 
 export interface CampaignHint {
@@ -222,11 +228,13 @@ export function readRequestInfo(request: HeaderSource): FeedRequestInfo {
   const buildRaw = (h.get('x-app-build') ?? '').trim();
   const build = /^\d{1,9}$/.test(buildRaw) ? Number(buildRaw) : null;
   const tz = h.get('x-client-timezone');
+  const country = (h.get('x-vercel-ip-country') ?? '').trim().toUpperCase();
   return {
     platform: parsePlatform(h.get('x-app-platform') ?? h.get('x-platform')),
     appVersion: version,
     appBuild: build,
     clientTimezone: isValidTimezone(tz) ? tz : null,
+    ...(/^[A-Z]{2}$/.test(country) ? { ipCountry: country } : {}),
   };
 }
 

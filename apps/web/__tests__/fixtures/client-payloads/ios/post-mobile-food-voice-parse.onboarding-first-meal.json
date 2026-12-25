@@ -1,0 +1,15 @@
+{
+  "body" : {
+    "analysisContext" : "onboarding_first_meal",
+    "skip_fallback_save" : true,
+    "source" : "text",
+    "transcript" : "two eggs and toast"
+  },
+  "expect" : {
+    "analysisContext" : "onboarding_first_meal",
+    "source" : "text",
+    "transcript" : "two eggs and toast"
+  },
+  "method" : "POST",
+  "path" : "/api/mobile/food/voice-parse"
+}

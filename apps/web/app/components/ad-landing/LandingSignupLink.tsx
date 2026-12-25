@@ -17,6 +17,10 @@ export const VERCEL_SIGNUP_TAP_EVENT = 'Signup Tap';
  * whether the visit was ChatGPT-tagged; no query value from the ad is carried over). A full-page navigation on purpose: the OpenAI pixel that
  * may be running on the landing page must not come along to the sign-up form (signup-handoff.ts).
  *
+ * `funnel` (docs/CONVERSION_SPRINT_SPEC.md §5.1): the server resolved remote-config key `web_funnel`
+ * on, so the same plain link opens the quiz at `/start?lp=<page>[&lpt=1]`. Left out or false, the
+ * link is exactly as before; this component never decides it on its own.
+ *
  * The tap is measured only with analytics consent (this is new campaign measurement, so unlike the
  * long-standing Store Tap it is gated): Signup Tap to Vercel Web Analytics `{campaign, placement,
  * tagged}` and Ad Landing Signup Clicked to our analytics (categories only). Without consent the link
@@ -29,6 +33,7 @@ export function LandingSignupLink({
   className,
   children,
   testId,
+  funnel = false,
 }: {
   page: AdLandingPage;
   tagged: boolean;
@@ -36,6 +41,8 @@ export function LandingSignupLink({
   className?: string;
   children: React.ReactNode;
   testId?: string;
+  /** The web funnel is on (resolved on the server): link to the quiz instead of the sign-up form. */
+  funnel?: boolean;
 }) {
   const onClick = () => {
     if (!analyticsConsentNow()) return;
@@ -47,7 +54,7 @@ export function LandingSignupLink({
   };
 
   return (
-    <a href={signupHref(page, tagged)} onClick={onClick} className={className} data-testid={testId ?? `lp-signup-${placement}`} data-placement={placement}>
+    <a href={signupHref(page, tagged, { funnel })} onClick={onClick} className={className} data-testid={testId ?? `lp-signup-${placement}`} data-placement={placement}>
       {children}
     </a>
   );

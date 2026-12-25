@@ -13,14 +13,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { applyFoodScanAllowance } from '@/hooks/useEntitlements';
 import { AnalyticsEvents, analytics } from '@/lib/analytics';
 import { trackedPhotoParse } from '@/lib/analytics/meal';
 import { nutritionClient, PHOTO_PARSE_MAX_IMAGES, type NutritionDraft, type NutritionDraftItem } from '@/lib/api/nutrition-client';
 import { canShareEntry, isEntryShared } from '@/lib/food-sharing';
-import { compressImagesForUpload } from '@/lib/utils/image-compression';
 import { cn } from '@/lib/utils';
+import { compressImagesForUpload } from '@/lib/utils/image-compression';
 
 import { EstimateWithAi } from '../nutrition/AiTextEstimate';
+import { FoodScanLimitPrompt, applyRefusalAllowance, foodScanRefusalOf } from '../nutrition/food-scan-limit';
+import { useFoodScanGate } from '../nutrition/food-scan-meter';
 import { NutritionConfirm } from '../nutrition/NutritionConfirm';
 
 import { MealSharingControl } from './meal-sharing-control';
@@ -106,6 +109,10 @@ export function NutritionDetailDialog({ entry, children }: { entry: any; childre
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const addRef = useRef<HTMLInputElement>(null);
+  const scanGate = useFoodScanGate();
+  // The scan limit (docs/CONVERSION_SPRINT_SPEC.md §8.1, §8.4), as in PhotoLog: `serverMessage` is
+  // the server's refusal, or null when the scan was stopped here.
+  const [limit, setLimit] = useState<{ serverMessage: string | null } | null>(null);
 
   // Only meals/snacks carry AI nutrition; don't offer it on water/supplement.
   const canAddPhoto = canAddPhotoFor(entry);
@@ -141,24 +148,37 @@ export function NutritionDetailDialog({ entry, children }: { entry: any; childre
     setSeedSource('photo');
     setAddFiles([]);
     setAddError(null);
+    setLimit(null);
+  };
+
+  /** No free scan is left: no picker, no upload. Shows the limit prompt and re-reads the allowance. */
+  const stopIfOutOfScans = (): boolean => {
+    if (!scanGate.blockedNow()) return false;
+    setAddError(null);
+    setLimit({ serverMessage: null });
+    scanGate.recheck();
+    return true;
   };
 
   const onAddPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (picked.length === 0) return;
+    if (picked.length === 0 || stopIfOutOfScans()) return;
     // The parse endpoint takes at most PHOTO_PARSE_MAX_IMAGES per request; analyze the
     // first batch and tell the user about anything dropped rather than failing the lot.
     const files = await compressImagesForUpload(picked.slice(0, PHOTO_PARSE_MAX_IMAGES));
     const dropped = picked.length - files.length;
     setAdding(true);
     setAddError(null);
+    setLimit(null);
     try {
       // One request, one vision call — the server analyzes all photos together.
       const merged = await trackedPhotoParse(() => nutritionClient.photoParse(files), {
         imageCount: files.length,
         source: 'meal_detail_add_photo',
       });
+      // The count after this scan, for every mounted meter (a photo without food counts too).
+      applyFoodScanAllowance(merged.allowance);
       const newItems = merged.items.filter((i) => i.name.trim());
       if (dropped > 0) {
         setAddError(`Only ${PHOTO_PARSE_MAX_IMAGES} photos can be analyzed at once — ${dropped} ${dropped === 1 ? 'photo was' : 'photos were'} skipped.`);
@@ -196,10 +216,18 @@ export function NutritionDetailDialog({ entry, children }: { entry: any; childre
         cached: false,
         totals: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 },
         healthScore: score ?? merged.healthScore ?? null,
+        allowance: merged.allowance,
       });
       setSeedSource('photo');
       setAddFiles(files);
     } catch (err) {
+      const refusal = foodScanRefusalOf(err);
+      if (refusal) {
+        // The event is tracked by trackedPhotoParse. The prompt never repeats a trial promise.
+        applyRefusalAllowance(refusal);
+        setLimit({ serverMessage: refusal.message });
+        return;
+      }
       setAddError(err instanceof Error ? err.message : 'Could not analyze that photo.');
     } finally {
       setAdding(false);
@@ -227,6 +255,7 @@ export function NutritionDetailDialog({ entry, children }: { entry: any; childre
               draft={seedDraft}
               method={seedSource === 'text' ? 'manual' : 'photo_library'}
               initialImages={addFiles}
+              scanBlocked={scanGate.blocked}
               editEntry={{ id: entry.id, mealType: entry?.meal_type as MealType | undefined, shared }}
               onCommitted={() => {
                 resetAdd();
@@ -361,7 +390,9 @@ export function NutritionDetailDialog({ entry, children }: { entry: any; childre
             <input ref={addRef} type="file" accept="image/*" multiple className="hidden" onChange={onAddPhotos} />
             <button
               type="button"
-              onClick={() => addRef.current?.click()}
+              onClick={() => {
+                if (!stopIfOutOfScans()) addRef.current?.click();
+              }}
               disabled={adding}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-indigo-700 px-4 py-2.5 text-sm font-semibold text-white hover:from-indigo-700 hover:to-indigo-800 disabled:opacity-50"
             >
@@ -371,6 +402,9 @@ export function NutritionDetailDialog({ entry, children }: { entry: any; childre
             <p className="-mt-1 text-center text-[11px] text-muted-foreground">
               Snap a later course or dessert — we&apos;ll add its calories to this meal.
             </p>
+            {limit !== null && (limit.serverMessage !== null || scanGate.blocked) && (
+              <FoodScanLimitPrompt feature="photo_log" surface="meal_detail_add_photo" serverMessage={limit.serverMessage} />
+            )}
             {addError && <p className="text-center text-xs text-red-400">{addError}</p>}
           </>
         )}

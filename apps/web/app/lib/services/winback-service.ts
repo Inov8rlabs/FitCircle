@@ -5,7 +5,13 @@
  * data (lib/journey/winback.ts) and sent through NotificationOrchestrator, which
  * applies the audience gate, category toggle (journey), daily cap, quiet hours
  * and dedupe. `dryRun` returns the same decisions without sending.
+ *
+ * Suppression pair with the comeback push (docs/CONVERSION_SPRINT_SPEC.md §7.2): a person who
+ * received `trial_comeback` in the last 24 h is skipped (`recent_trial_comeback`); the comeback
+ * cron skips a person who received a `winback_*` push in the last 24 h.
  */
+import { confirmedOnly } from '@/lib/meal-drafts/config';
+
 import { loadLiveCircles } from '../circles/live-circles';
 import {
   WINBACK_STEPS,
@@ -28,11 +34,10 @@ import { createAdminSupabase } from '../supabase-admin';
 import { CampaignService, featuredCampaign } from './campaign-service';
 import { NotificationOrchestrator } from './notification-orchestrator';
 import { UsageService } from './usage-service';
+import { UserAudienceService, type UserAudience } from './user-audience-service';
 
 /** Largest free-scan allowance a win-back push will quote (trial-first rule today: 21). */
 const MAX_QUOTED_FREE_SCANS = 100;
-import { UserAudienceService, type UserAudience } from './user-audience-service';
-import { confirmedOnly } from '@/lib/meal-drafts/config';
 
 type Row = Record<string, any>;
 
@@ -42,7 +47,7 @@ export interface WinbackDecision {
   daysSinceSeen: number | null;
   lapseStart: string | null;
   step?: WinbackStep;
-  skip?: WinbackSkip;
+  skip?: WinbackSkip | typeof RECENT_TRIAL_COMEBACK_SKIP;
   copy?: WinbackCopy;
   /** Set when actually sent: the orchestrator's verdict. */
   result?: { sent: boolean; reason?: string };
@@ -71,6 +76,20 @@ const TRIGGER_TYPES = ['leaderboard_overtaken', 'health_sync_update'];
 const DMT_TYPES = ['dont_miss_twice', 'streak_save_offer'];
 const WINBACK_TYPE_LIST = WINBACK_STEPS.map(typeForStep);
 const HISTORY_LOOKBACK_DAYS = 40;
+/** The post-trial comeback push (lib/conversion/comeback-push-service.ts). */
+const TRIAL_COMEBACK_TYPE = 'trial_comeback';
+/** No win-back step this soon after a delivered comeback push (§7.2). */
+export const TRIAL_COMEBACK_SUPPRESSION_HOURS = 24;
+export const RECENT_TRIAL_COMEBACK_SKIP = 'recent_trial_comeback' as const;
+
+interface WinbackUserHistory {
+  winback: Array<{ step: WinbackStep; lapseStart: string | null }>;
+  lastWinbackAt: string | null;
+  lastTriggerAt: string | null;
+  lastDontMissTwiceAt?: string | null;
+  /** The latest delivered `trial_comeback` push. */
+  lastTrialComebackAt?: string | null;
+}
 
 const chunks = <T>(list: T[], size: number): T[][] => {
   const out: T[][] = [];
@@ -140,6 +159,14 @@ export class WinbackService {
         if (verdict.skip !== 'not_lapsed' && verdict.skip !== 'unknown_stage') result.decisions.push(decision);
         continue;
       }
+      // The comeback push went out in the last 24 h: this step waits (it is due again on the next run after that).
+      const comebackMs = h?.lastTrialComebackAt ? Date.parse(h.lastTrialComebackAt) : NaN;
+      if (Number.isFinite(comebackMs) && now.getTime() - comebackMs < TRIAL_COMEBACK_SUPPRESSION_HOURS * 3_600_000) {
+        decision.skip = RECENT_TRIAL_COMEBACK_SKIP;
+        result.skipped[RECENT_TRIAL_COMEBACK_SKIP] = (result.skipped[RECENT_TRIAL_COMEBACK_SKIP] ?? 0) + 1;
+        result.decisions.push(decision);
+        continue;
+      }
       decision.step = verdict.step;
       result.due[verdict.step]++;
       result.decisions.push(decision);
@@ -177,26 +204,24 @@ export class WinbackService {
   }
 
   /** Delivered win-back steps (with their episode) and the last trigger push, per user. */
-  static async loadHistory(
-    userIds: string[],
-    now: Date
-  ): Promise<Map<string, { winback: Array<{ step: WinbackStep; lapseStart: string | null }>; lastWinbackAt: string | null; lastTriggerAt: string | null; lastDontMissTwiceAt?: string | null }>> {
+  static async loadHistory(userIds: string[], now: Date): Promise<Map<string, WinbackUserHistory>> {
     const db = createAdminSupabase();
     const since = new Date(now.getTime() - HISTORY_LOOKBACK_DAYS * 86_400_000).toISOString();
-    const out = new Map<string, { winback: Array<{ step: WinbackStep; lapseStart: string | null }>; lastWinbackAt: string | null; lastTriggerAt: string | null; lastDontMissTwiceAt?: string | null }>();
+    const out = new Map<string, WinbackUserHistory>();
     for (const part of chunks(userIds, 150)) {
       const { data, error } = await db
         .from('notification_log')
         .select('user_id, notification_type, data, sent_at')
         .in('user_id', part)
-        .in('notification_type', [...WINBACK_TYPE_LIST, ...TRIGGER_TYPES, ...DMT_TYPES])
+        .in('notification_type', [...WINBACK_TYPE_LIST, ...TRIGGER_TYPES, ...DMT_TYPES, TRIAL_COMEBACK_TYPE])
         .eq('suppressed', false)
         .gte('sent_at', since);
       if (error) throw new Error(`notification_log read failed: ${error.message}`);
       for (const r of (data ?? []) as Row[]) {
-        const h = out.get(r.user_id) ?? { winback: [], lastWinbackAt: null, lastTriggerAt: null };
+        const h: WinbackUserHistory = out.get(r.user_id) ?? { winback: [], lastWinbackAt: null, lastTriggerAt: null };
         const later = (a: string | null, b: string) => (!a || Date.parse(b) > Date.parse(a) ? b : a);
-        if (TRIGGER_TYPES.includes(r.notification_type)) h.lastTriggerAt = later(h.lastTriggerAt, r.sent_at);
+        if (r.notification_type === TRIAL_COMEBACK_TYPE) h.lastTrialComebackAt = later(h.lastTrialComebackAt ?? null, r.sent_at);
+        else if (TRIGGER_TYPES.includes(r.notification_type)) h.lastTriggerAt = later(h.lastTriggerAt, r.sent_at);
         else if (DMT_TYPES.includes(r.notification_type)) h.lastDontMissTwiceAt = later(h.lastDontMissTwiceAt ?? null, r.sent_at);
         else {
           const step = String(r.notification_type).replace('winback_', '') as WinbackStep;

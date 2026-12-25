@@ -3,6 +3,7 @@ export * from './actions';
 export * from './creative';
 export * from './config';
 export * from './engine';
+export * from './conversion-promos';
 export * from './system-promos';
 export * from './journey-context';
 export * from './style';

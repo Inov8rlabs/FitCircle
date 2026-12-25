@@ -59,6 +59,45 @@ describe('catalog wiring', () => {
     expect(SYSTEM_PROMOS.filter((p) => p.kind === 'utility').map((p) => `promo:${p.key}`)).toEqual([...UTILITY_PROMO_IDS]);
   });
 
+  it('the 8 system promos, in order (CONVERSION_SPRINT_SPEC §4.7, §7.1: trial_comeback and trial_recap are appended)', () => {
+    expect(SYSTEM_PROMOS.map((p) => p.key)).toEqual(['first_meal', 'log_meal_now', 'fitzy_recommendations', 'pro_value', 'meet_fitzy', 'synced_while_away', 'trial_comeback', 'trial_recap']);
+    const recap = SYSTEM_PROMOS.find((p) => p.key === 'trial_recap')!;
+    expect(recap).toMatchObject({ kind: 'utility', score: 978, requiresState: true, caps: { cooldownHoursAfterDismiss: 336 } });
+    // Under the other two utility promos, above the campaign card (970).
+    expect(recap.score).toBeLessThan(PROMO_SCORES.synced_while_away);
+    expect(recap.score).toBeGreaterThan(970);
+    const comeback = SYSTEM_PROMOS.find((p) => p.key === 'trial_comeback')!;
+    expect(comeback).toMatchObject({ kind: 'promo', score: 968, requiresState: true, caps: { cooldownHoursAfterDismiss: 48, hideAfterConversion: true } });
+    // Under the campaign card (970), above the time-of-day meal card.
+    expect(comeback.score).toBeGreaterThan(PROMO_SCORES.log_meal_now);
+    expect(comeback.score).toBeLessThan(970);
+  });
+
+  it('no promo string says "unlimited" about scans (spec §8.6): a free scan allowance exists, so Pro is not described as unlimited', () => {
+    const everyLive = new Set(['food_ai_unlimited', 'history_extended', 'ads_removed']);
+    const variants: PromoMatchInput[] = [
+      input({ hasLoggedMeal: false }),
+      input({}, {}, everyLive),
+      input({}, {}, new Set()),
+      input({}, {}, null),
+      input({ conversion: { client: true, offer: { id: 'o1', status: 'ready', variant: 'generic' }, recap: null } }),
+    ];
+    let strings = 0;
+    for (const def of SYSTEM_PROMOS) {
+      for (const v of variants) {
+        for (const c of def.creatives(v)) {
+          for (const text of [c.eyebrow, c.title, c.body, c.primary.label, c.secondary?.label]) {
+            if (!text) continue;
+            strings++;
+            expect(text, `${def.key}/${c.id}`).not.toMatch(/unlimited/i);
+          }
+        }
+      }
+    }
+    expect(strings).toBeGreaterThan(20);
+    expect(proValueCreatives(everyLive).find((c) => c.id === 'pro_value_scans')!.body).toBe('With Pro, every photo and description gets its calories and macros.');
+  });
+
   it('every creative of every system promo is valid wire props (lengths, contrast, actions) for a full client', () => {
     const variants: PromoMatchInput[] = [
       input({ hasLoggedMeal: false }),
@@ -67,6 +106,14 @@ describe('catalog wiring', () => {
       ),
       input({ lastMeal: { title: 'x'.repeat(400), mealType: 'dinner' } }),
       input({}, {}, new Set()),
+      // trial_comeback: each offer variant, with names far past the wire limits.
+      ...(
+        [
+          { id: 'o1', status: 'ready', variant: 'saved_plan', hero: { kind: 'saved_plan', planName: 'p'.repeat(60), weekNumber: 2, nextDayName: 'd'.repeat(60) } },
+          { id: 'o1', status: 'open', variant: 'trial_activity', hero: { kind: 'trial_activity', mealsLogged: 12, workoutsCompleted: 3 } },
+          { id: 'o1', status: 'ready', variant: 'generic' },
+        ] as const
+      ).map((offer) => input({ conversion: { client: true, offer, recap: null } })),
     ];
     let checked = 0;
     for (const def of SYSTEM_PROMOS) {
@@ -78,6 +125,10 @@ describe('catalog wiring', () => {
       }
     }
     expect(checked).toBeGreaterThan(15);
+    // The comeback card has a creative only with an offer, and each of its three variants was checked.
+    const comeback = SYSTEM_PROMOS.find((p) => p.key === 'trial_comeback')!;
+    expect(comeback.creatives(variants[0])).toEqual([]);
+    expect(new Set(variants.flatMap((v) => comeback.creatives(v).map((c) => c.id)))).toEqual(new Set(['trial_comeback_saved_plan', 'trial_comeback_trial_activity', 'trial_comeback_generic']));
   });
 });
 

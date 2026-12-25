@@ -207,23 +207,36 @@ export function ascCreateBody(
   };
 }
 
-/** Territories that currently have a free trial on ANY subscription: the set every subscription should cover. */
-export function ascTrialTerritories(snap: AscOffersSnapshot): string[] {
+/**
+ * Products trial sync must leave alone (remote config `trial_sync_excluded_products`, docs/TRIAL_SYNC.md §3.4):
+ * App Store entries are the subscription's `productId`. Every function below skips a listed
+ * subscription completely; the default (nothing excluded) is the behaviour before the list existed.
+ */
+export type ExcludedProducts = ReadonlySet<string>;
+const NONE_EXCLUDED: ExcludedProducts = new Set<string>();
+
+/** Territories that currently have a free trial on ANY (non-excluded) subscription: the set every subscription should cover. */
+export function ascTrialTerritories(snap: AscOffersSnapshot, excluded: ExcludedProducts = NONE_EXCLUDED): string[] {
   const set = new Set<string>();
-  for (const s of snap.subscriptions) for (const o of s.offers) if (o.timing === 'current' && o.offerMode === 'FREE_TRIAL') set.add(o.territory);
+  for (const s of snap.subscriptions) {
+    if (excluded.has(s.productId)) continue;
+    for (const o of s.offers) if (o.timing === 'current' && o.offerMode === 'FREE_TRIAL') set.add(o.territory);
+  }
   return [...set].sort();
 }
 
 /**
  * Operations that make every subscription's free trial exactly `days` in every trial territory.
  * A territory already on a current FREE_TRIAL of that duration, with no future offer queued, is left alone.
+ * An excluded subscription gets no operation and does not add territories.
  */
-export function planAscOps(snap: AscOffersSnapshot, days: SupportedTrialDays): { ops: AscOp[]; warnings: string[] } {
+export function planAscOps(snap: AscOffersSnapshot, days: SupportedTrialDays, excluded: ExcludedProducts = NONE_EXCLUDED): { ops: AscOp[]; warnings: string[] } {
   const duration = ascDurationFor(days);
-  const territories = ascTrialTerritories(snap);
+  const territories = ascTrialTerritories(snap, excluded);
   const ops: AscOp[] = [];
   const warnings: string[] = [];
   for (const s of snap.subscriptions) {
+    if (excluded.has(s.productId)) continue;
     for (const territory of territories) {
       const live = s.offers.filter((o) => o.territory === territory && o.timing !== 'ended');
       const current = live.filter((o) => o.timing === 'current');
@@ -251,11 +264,12 @@ export function planAscOps(snap: AscOffersSnapshot, days: SupportedTrialDays): {
   return { ops, warnings };
 }
 
-/** Read-back check: every subscription × trial territory has exactly one current FREE_TRIAL of `days`. */
-export function verifyAsc(snap: AscOffersSnapshot, days: SupportedTrialDays, territories: readonly string[]): string[] {
+/** Read-back check: every (non-excluded) subscription × trial territory has exactly one current FREE_TRIAL of `days`. */
+export function verifyAsc(snap: AscOffersSnapshot, days: SupportedTrialDays, territories: readonly string[], excluded: ExcludedProducts = NONE_EXCLUDED): string[] {
   const duration = ascDurationFor(days);
   const problems: string[] = [];
   for (const s of snap.subscriptions) {
+    if (excluded.has(s.productId)) continue;
     for (const t of territories) {
       const cur = s.offers.filter((o) => o.territory === t && o.timing === 'current');
       if (cur.length !== 1 || cur[0].offerMode !== 'FREE_TRIAL' || cur[0].duration !== duration) {

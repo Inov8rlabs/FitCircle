@@ -224,10 +224,13 @@ describe('promo_style@1 clients (1.1.3+)', () => {
 });
 
 describe('Pro lifecycle defaults unchanged', () => {
-  it('DEFAULT_CONFIG has no style, validates, and keeps its content version (pl1-562e61950e849e46 since the 7-day trial copy; was pl1-ee6710073d47a7a6 on main 950b9fe)', () => {
+  // The version is a hash of the default copy, so it moves when that copy is corrected on purpose:
+  // pl1-ee6710073d47a7a6 (main 950b9fe) → pl1-562e61950e849e46 (7-day trial copy) → pl1-0146f01099af69de
+  // (scans are no longer called "unlimited": "AI scans for every meal", CONVERSION_SPRINT_SPEC §8.6).
+  it('DEFAULT_CONFIG has no style, validates, and keeps its content version (pl1-0146f01099af69de since the §8.6 scan copy correction; was pl1-562e61950e849e46)', () => {
     for (const s of Object.values(DEFAULT_CONFIG.states)) expect(s.style).toBeUndefined();
     expect(validateConfig(DEFAULT_CONFIG).issues).toEqual([]);
-    expect(configVersion(true, DEFAULT_CONFIG)).toBe('pl1-562e61950e849e46');
+    expect(configVersion(true, DEFAULT_CONFIG)).toBe('pl1-0146f01099af69de');
   });
 
   it('a stored pre-style config (no style keys) still parses; a blocked look is rejected with its path', () => {

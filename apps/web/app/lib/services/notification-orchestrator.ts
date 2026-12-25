@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'crypto';
 
+import { CONVERSION_CLIENT_FEATURE } from '../conversion/client-feature';
 import { firstMealNudgeCopy } from '../journey/first-meal-nudge';
 import { mealReminderCopy } from '../journey/meal-reminders';
 import { audienceSuppression } from '../notifications/audience';
@@ -123,6 +124,21 @@ export interface NotificationData {
   /** Cross-circle rally: the achievement line used as the title. */
   headline?: string;
 
+  // Conversion sprint (docs/CONVERSION_SPRINT_SPEC.md §7.1, §7.2, §5.8)
+  /** trial_recap: local days since the trial started, inclusive (copy only; never forwarded to the device). */
+  dayNumber?: number;
+  /** trial_recap: confirmed meals / completed workouts inside the trial (copy only). */
+  mealsLogged?: number;
+  workoutsCompleted?: number;
+  /** trial_comeback: the conversion_offers row the push is about (forwarded as data.offerId). */
+  offerId?: string;
+  /**
+   * trial_ending_reminder: true ONLY for a person billed through Stripe (web checkout). The body then
+   * points at Settings, Billing on the web instead of the store's subscription settings. Anything
+   * else, including absent, keeps the wording every other trialist gets.
+   */
+  stripeBilled?: boolean;
+
   [key: string]: any;
 }
 
@@ -230,7 +246,12 @@ export type NotificationType =
   | 'workout_recap'
   // Workouts 1.2.0 Pro gate (docs/WORKOUTS_SPEC.md §10.6; WorkoutTrialEndedPushService): the day after a
   // trial / Pro pass ends, users with a saved plan. Only to devices declaring workouts@1.
-  | 'workouts_trial_ended';
+  | 'workouts_trial_ended'
+  // Conversion sprint (docs/CONVERSION_SPRINT_SPEC.md §7.1, §7.2, §11). Only to devices declaring conversion@1.
+  // trial_recap: the day before the trial reminder (/api/cron/trial-recap). Copy from counts; opens Home.
+  // trial_comeback: the day after a trial ended, people with a saved plan (/api/cron/trial-comeback). Opens the offer.
+  | 'trial_recap'
+  | 'trial_comeback';
 
 interface NotificationContent {
   title: string;
@@ -358,6 +379,10 @@ export const TYPE_SCREEN_MAP: Record<NotificationType, NotificationScreen> = {
   workout_recap: 'exercise_log',
   // data.deepLink = fitcircle://workouts (the Workouts tab, locked state + "Keep training").
   workouts_trial_ended: 'exercise_log',
+  // Home, where the recap card is. No data.deepLink (Android's sanitiser would drop fitcircle://home anyway).
+  trial_recap: 'dashboard',
+  // Home on a client that does not know the link; data.deepLink = fitcircle://offer/trial_comeback opens the offer.
+  trial_comeback: 'dashboard',
 };
 
 /** Coach pushes: Android "Coach" channel (FCM falls back to the default channel on older builds). */
@@ -389,6 +414,8 @@ export const REQUIRED_CLIENT_FEATURE: Partial<Record<NotificationType, string>> 
   workout_reminder: 'workouts@1',
   workout_recap: 'workouts@1',
   workouts_trial_ended: 'workouts@1',
+  trial_recap: CONVERSION_CLIENT_FEATURE,
+  trial_comeback: CONVERSION_CLIENT_FEATURE,
 };
 
 /** Extra string data keys forwarded for these types (all values stringified; absent keys omitted). */
@@ -399,6 +426,21 @@ const STREAK_PUSH_DATA_KEYS: Partial<Record<NotificationType, readonly string[]>
   workout_reminder: ['planDayId', 'localDate'],
   workout_recap: ['week'],
   workouts_trial_ended: ['endedAt', 'accessState'],
+  // `variant` only: dayNumber is not in Android's ALLOWED_DATA_KEYS and is not sent.
+  trial_recap: ['variant'],
+  trial_comeback: ['offerId', 'variant'],
+};
+
+/** Where the trial_comeback push opens (iOS DeepLinkRouter `.offer`; Android NotificationDeepLink maps it to a fixed route). */
+export const TRIAL_COMEBACK_DEEP_LINK = 'fitcircle://offer/trial_comeback';
+
+/**
+ * Types whose `data.deepLink` is decided here, whatever a caller passes: a string is always sent,
+ * null is never sent. Every other type forwards the caller's data.deepLink as before.
+ */
+const FIXED_DEEP_LINK: Partial<Record<NotificationType, string | null>> = {
+  trial_recap: null,
+  trial_comeback: TRIAL_COMEBACK_DEEP_LINK,
 };
 
 export function screenFor(type: NotificationType, data: NotificationData): NotificationScreen {
@@ -560,6 +602,10 @@ export const NOTIFICATION_TEMPLATES: Record<
     body: trialEndedBodyCopy(typeof data.nextDayName === 'string' ? stripEmoji(data.nextDayName) : null),
     category: 'journey',
   }),
+  // CONVERSION_SPRINT_SPEC §7.1 / §7.2. Built from counts and the plan's day name only: no price,
+  // percent or deadline can reach either push (data.title / data.body are not read).
+  trial_recap: (data) => trialRecapPushCopy(data),
+  trial_comeback: (data) => trialComebackPushCopy(data),
   workout_recap: (data) => ({
     title: 'Your training week is in',
     body:
@@ -816,6 +862,17 @@ export const NOTIFICATION_TEMPLATES: Record<
     const when = /^(today|tomorrow|on [A-Z][a-z]+( \d{1,2})?)$/.test(raw) ? raw : 'tomorrow';
     // Workouts 1.2.0 (WORKOUTS_SPEC §10.6): name the saved plan when there is one (data.planName).
     const plan = typeof data.planName === 'string' ? stripEmoji(data.planName).trim().slice(0, 60) : '';
+    // Billed through Stripe (CONVERSION_SPRINT_SPEC §5.8): the store's Settings → Subscriptions does not list
+    // the subscription, so point at the web. Only when the caller says so explicitly.
+    if (data.stripeBilled === true) {
+      return {
+        title: `Your trial ends ${when}`,
+        body: plan
+          ? `Your FitCircle Pro trial ends ${when}. Keep it to keep training with your ${plan} plan. ${TRIAL_REMINDER_STRIPE_MANAGE_LINE}`
+          : `Your FitCircle Pro trial ends ${when}. ${TRIAL_REMINDER_STRIPE_MANAGE_LINE}`,
+        category: 'journey',
+      };
+    }
     return {
       title: `Your trial ends ${when}`,
       body: plan
@@ -840,7 +897,7 @@ export const NOTIFICATION_TEMPLATES: Record<
   // Copy is rendered per user by ProLifecyclePushService from the Admin Tools config (data.title / data.body).
   pro_expiring_reminder: (data) => ({
     title: stripEmoji(String(data.title || 'Your free Pro ends tomorrow')),
-    body: stripEmoji(String(data.body || 'Keep unlimited AI meal scans and weekly plans from Fitzy. Keep Pro from your Home screen.')),
+    body: stripEmoji(String(data.body || 'Keep scanning every meal and your weekly plans from Fitzy. Keep Pro from your Home screen.')),
     category: 'journey',
   }),
   pro_expired: (data) => ({
@@ -849,7 +906,7 @@ export const NOTIFICATION_TEMPLATES: Record<
     category: 'journey',
   }),
   // Rewarded Pro pass ending (copy in data.title / data.body from RewardedProService; journey toggle).
-  pro_pass_ending: (data) => prebuilt(data, 'Your Pro pass ends in 3 hours', 'Keep Fitzy plans and unlimited food AI. Tap to keep Pro.', 'journey'),
+  pro_pass_ending: (data) => prebuilt(data, 'Your Pro pass ends in 3 hours', 'Keep Fitzy plans and scan every meal. Tap to keep Pro.', 'journey'),
   // Win-back ladder: copy built from the user's real data by lib/journey/winback.ts (journey toggle).
   winback_day3: (data) => prebuilt(data, 'Log tonight in 2 taps', 'Snap your dinner and FitCircle does the counting.', 'journey'),
   winback_day7: (data) => prebuilt(data, 'Pick up where you left off', 'One log tonight gets your week going again.', 'journey'),
@@ -884,6 +941,62 @@ export function momentumAtRiskCopy(data: NotificationData): NotificationContent 
     body: `One meal or workout logged today makes it ${n + 1} days.${net}`,
     category: 'momentum',
   };
+}
+
+/** trial_ending_reminder for a person billed through Stripe: where they manage the subscription (§5.8). */
+export const TRIAL_REMINDER_STRIPE_MANAGE_LINE = 'Manage it in Settings, Billing on fitcircle.ai.';
+
+/** A whole count from 0 to 999 out of anything a caller passes (not a number → 0). */
+function pushCount(value: unknown): number {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 999) : 0;
+}
+
+const KICKSTART_RECAP_BODY = 'Log one meal today and watch your day add up.';
+
+/**
+ * trial_recap copy (CONVERSION_SPRINT_SPEC §7.1). Pure. Reads only data.variant ('active' |
+ * 'kickstart'), data.dayNumber, data.mealsLogged and data.workoutsCompleted, all as whole counts.
+ *   active     "Your first {n} days of Pro" / "{meals} meals logged and {workouts} workouts done. See your recap."
+ *              (a part that is zero is dropped)
+ *   kickstart  "Day {n} of your Pro trial" / "Log one meal today and watch your day add up."
+ * The cron sends nothing for the renewal_off variant. With no usable day number the title names
+ * no number; with nothing logged the body is the kickstart one, so no line is ever untrue.
+ */
+export function trialRecapPushCopy(data: NotificationData): NotificationContent {
+  const n = pushCount(data.dayNumber);
+  const meals = pushCount(data.mealsLogged);
+  const workouts = pushCount(data.workoutsCompleted);
+  if (data.variant === 'kickstart' || (meals === 0 && workouts === 0)) {
+    return { title: n > 0 ? `Day ${n} of your Pro trial` : 'Your Pro trial', body: KICKSTART_RECAP_BODY, category: 'journey' };
+  }
+  const parts: string[] = [];
+  if (meals > 0) parts.push(`${meals} ${meals === 1 ? 'meal' : 'meals'} logged`);
+  if (workouts > 0) parts.push(`${workouts} ${workouts === 1 ? 'workout' : 'workouts'} done`);
+  return {
+    title: n > 1 ? `Your first ${n} days of Pro` : n === 1 ? 'Your first day of Pro' : 'Your Pro trial so far',
+    body: `${parts.join(' and ')}. See your recap.`,
+    category: 'journey',
+  };
+}
+
+/**
+ * A plan day name that may be repeated in the trial_comeback push. The name is the person's own
+ * label, so anything in it that could read as a price, a percent, a deadline or an offer drops the
+ * name (the push then says "Pick up where you left off.").
+ */
+const COMEBACK_DAY_NAME_BLOCKED =
+  /[%\p{Sc}]|\b(offers?|discount(ed|s)?|deals?|sale|prices?|percent|pct|deadline|expir(es?|ing|y)|until|ends|ending|limited|hurry|last chance|today only|(hours?|days?) left)\b|\d[.,]\d{2}(?!\d)/iu;
+
+/**
+ * trial_comeback copy (CONVERSION_SPRINT_SPEC §7.2). Pure. "Your plan is saved" /
+ * "Pick up {nextDayName} where you left off." (no day: "Pick up where you left off.").
+ * No price, percent, deadline or the word "offer": the only input read is data.nextDayName.
+ */
+export function trialComebackPushCopy(data: NotificationData): NotificationContent {
+  const raw = typeof data.nextDayName === 'string' ? stripEmoji(data.nextDayName) : '';
+  const day = COMEBACK_DAY_NAME_BLOCKED.test(raw) ? null : raw;
+  return { title: TRIAL_ENDED_TITLE, body: trialEndedBodyCopy(day), category: 'journey' };
 }
 
 /** Copy built per user by a service (data.title / data.body), emoji stripped, with a fallback. */
@@ -1526,7 +1639,10 @@ export class NotificationOrchestrator {
     if (data.circleId) pushData.circleId = String(data.circleId);
     if (data.challengeId) pushData.challengeId = String(data.challengeId);
     if (data.messageId) pushData.messageId = String(data.messageId);
-    if (data.deepLink) pushData.deepLink = data.deepLink;
+    const fixedDeepLink = FIXED_DEEP_LINK[type];
+    if (fixedDeepLink !== undefined) {
+      if (fixedDeepLink) pushData.deepLink = fixedDeepLink;
+    } else if (data.deepLink) pushData.deepLink = data.deepLink;
     if (data.campaignSlug) pushData.campaignSlug = String(data.campaignSlug);
     // Meal-slot reminders: the slot, so 1.1.0 opens the logger preselected (older apps ignore it).
     if ((MEAL_REMINDER_TYPES.has(type) || type === 'first_meal_nudge') && typeof data.mealType === 'string') pushData.mealType = data.mealType;

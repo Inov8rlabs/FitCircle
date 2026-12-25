@@ -1,0 +1,14 @@
+{
+  "body": {
+    "event": "unavailable",
+    "reason": "offering_missing",
+    "surface": "auto"
+  },
+  "expect": {
+    "event": "unavailable",
+    "reason": "offering_missing",
+    "surface": "auto"
+  },
+  "method": "POST",
+  "path": "/api/mobile/offers/66666666-6666-4666-8666-666666666666/events"
+}

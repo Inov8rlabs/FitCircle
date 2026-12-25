@@ -8,6 +8,14 @@
  * e.g. CA$3.99 / £2.99), lifetime $179.99 (…pro.lifetime, one-time), web purchases via Stripe
  * (Stripe product ids prod_VMJ7… monthly, prod_VMJ9… annual, prod_VMJA… lifetime).
  *
+ * More than one annual price point exists (tiered pricing + exit-save, docs/PAYWALL_DEFAULT_PLAN.md §6):
+ * the $29.99 annual above stays for existing subscribers and older apps, next to a higher-priced annual
+ * and a discounted exit-save annual. On the App Store these are separate products in the same group, on
+ * Google Play separate subscriptions or extra base plans (`…annual:<basePlanId>`), on Stripe extra Prices
+ * on the one annual Product. So nothing here may assume ONE annual price: the plan comes from the words
+ * in the product id (`annual` / `year`, see planOf) plus the billing period, and every amount is the
+ * charge RevenueCat reports. The dollar figures in this comment are examples, not inputs.
+ *
  * RevenueCat sends no installment flag (verified on every raw key in subscription_events,
  * 2026-11-10). An annual-product charge is classed as installments when its billing period
  * (expiration_at_ms − purchased_at_ms) is about a month, upfront when about a year; a Play base

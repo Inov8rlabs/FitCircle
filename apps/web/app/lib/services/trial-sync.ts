@@ -12,12 +12,18 @@
  *   written to remote_config_changes (config_key 'trial_sync') with the admin actor; the remote
  *   config writes audit themselves under 'trial_days'. Re-running after a partial failure plans
  *   only what is still missing (each step is derived from the live state), so retries are safe.
+ *
+ * Excluded products (docs/TRIAL_SYNC.md §3.4): remote config `trial_sync_excluded_products` lists
+ * store products whose trial is set by hand (for example the exit-save annual plan, which keeps a
+ * 3-day trial or none). Its DEFAULT value is read once per status / plan / apply; rules on that key
+ * are ignored. A listed product is skipped by the in-sync check, the plan, the apply and the
+ * read-back. An empty list (the code default) behaves exactly as before the list existed.
  */
 import { createHash, randomUUID } from 'node:crypto';
 
 import { webTrialEnabled } from '../config/trial';
 import { type RcPlatform } from '../remote-config/audience';
-import { codeDefault } from '../remote-config/registry';
+import { codeDefault, validValue } from '../remote-config/registry';
 import { RemoteConfigError, RemoteConfigService } from '../remote-config/service';
 import {
   AscOffersClient,
@@ -30,11 +36,13 @@ import {
   type AscOffersSnapshot,
   type AscOp,
 } from '../stores/asc-offers';
-import { PlayOffersClient, describePlayOp, isTrialOffer, planPlayOps, verifyPlay, type PlayOffersSnapshot, type PlayOp } from '../stores/play-offers';
+import { PlayOffersClient, describePlayOp, isTrialOffer, planPlayOps, playProductKey, verifyPlay, type PlayOffersSnapshot, type PlayOp } from '../stores/play-offers';
 import { SUPPORTED_TRIAL_DAYS, ascDurationFor, isSupportedTrialDays, type SupportedTrialDays } from '../stores/trial-durations';
 import { createAdminSupabase } from '../supabase-admin';
 
 const KEY = 'trial_days' as const;
+/** Store products trial sync leaves alone: App Store `productId`, Google Play `productId:basePlanId`. */
+const EXCLUDED_KEY = 'trial_sync_excluded_products' as const;
 const AUDIT_KEY = 'trial_sync';
 const PLATFORMS: RcPlatform[] = ['ios', 'android', 'web'];
 
@@ -62,7 +70,8 @@ export interface TrialSyncStatus {
     days: number | null;
     consistent: boolean;
     territories: string[];
-    subscriptions: Array<{ subscriptionId: string; productId: string; name: string; state: string | null; offers: AscIntroOffer[] }>;
+    /** `excluded: true` (only then present): the productId is in trial_sync_excluded_products. */
+    subscriptions: Array<{ subscriptionId: string; productId: string; name: string; state: string | null; offers: AscIntroOffer[]; excluded?: boolean }>;
   };
   googlePlay: {
     configured: boolean;
@@ -75,6 +84,8 @@ export interface TrialSyncStatus {
       basePlanId: string;
       state: string;
       offers: Array<{ offerId: string; state: string; trialDays: number | null; trialDuration: string | null; regions: string[]; tags: string[] }>;
+      /** `excluded: true` (only then present): `productId:basePlanId` is in trial_sync_excluded_products. */
+      excluded?: boolean;
     }>;
   };
   remoteConfig: {
@@ -85,6 +96,8 @@ export interface TrialSyncStatus {
     /** What a request from each platform resolves to (conditional rules ignored). */
     effective: Record<RcPlatform, number>;
     webTrialEnabled: boolean;
+    /** The resolved trial_sync_excluded_products default (no audience). Present only when it is not empty. */
+    excludedProducts?: string[];
   };
   inSync: boolean;
   issues: string[];
@@ -142,7 +155,17 @@ interface Live {
   status: TrialSyncStatus;
   asc: AscOffersSnapshot | null;
   play: PlayOffersSnapshot | null;
+  /** trial_sync_excluded_products as read for this status; the plan, the apply and the read-back all use this one set. */
+  excluded: ReadonlySet<string>;
+  /**
+   * A default is stored for trial_sync_excluded_products but it is not a valid list, so nothing is
+   * excluded. The owner meant to protect something: no plan is valid (and nothing is applied) until
+   * the value is fixed.
+   */
+  excludedInvalid: boolean;
 }
+
+const NONE_EXCLUDED: ReadonlySet<string> = new Set<string>();
 
 export interface TrialSyncDeps {
   asc: AscOffersClient | null;
@@ -183,10 +206,11 @@ export function effectiveTrialDays(rules: readonly RcTrialRule[], defaultValue: 
   return out;
 }
 
-function uniformAscDays(snap: AscOffersSnapshot, territories: string[]): { days: number | null; consistent: boolean } {
+function uniformAscDays(snap: AscOffersSnapshot, territories: string[], excluded: ReadonlySet<string> = NONE_EXCLUDED): { days: number | null; consistent: boolean } {
   const seen = new Set<string>();
   let complete = territories.length > 0;
   for (const s of snap.subscriptions) {
+    if (excluded.has(s.productId)) continue;
     for (const t of territories) {
       const cur = s.offers.filter((o) => o.territory === t && o.timing === 'current');
       if (cur.length !== 1 || cur[0].offerMode !== 'FREE_TRIAL') complete = false;
@@ -199,12 +223,13 @@ function uniformAscDays(snap: AscOffersSnapshot, territories: string[]): { days:
   return { days, consistent: days !== null };
 }
 
-function uniformPlayDays(snap: PlayOffersSnapshot): { days: number | null; consistent: boolean; any: boolean } {
+function uniformPlayDays(snap: PlayOffersSnapshot, excluded: ReadonlySet<string> = NONE_EXCLUDED): { days: number | null; consistent: boolean; any: boolean } {
   const seen = new Set<number | null>();
   let complete = true;
   let any = false;
   for (const bp of snap.basePlans) {
     if (!bp.autoRenewing || bp.state !== 'ACTIVE') continue;
+    if (excluded.has(playProductKey(bp))) continue;
     const trials = bp.offers.filter(isTrialOffer);
     if (!trials.length) continue;
     any = true;
@@ -237,11 +262,23 @@ export class TrialSyncService {
       RemoteConfigService.listKeys(),
     ]);
 
+    // Remote config is needed first: the exclusion list decides which store products count below.
+    if (keysRes.status === 'rejected') throw keysRes.reason;
+    const excludedKey = keysRes.value.keys.find((k) => k.key === EXCLUDED_KEY);
+    const storedExcluded = excludedKey?.default ? validValue(EXCLUDED_KEY, excludedKey.default.value) : null;
+    const excludedList = [...new Set((Array.isArray(storedExcluded) ? storedExcluded : (codeDefault(EXCLUDED_KEY) as string[])))].sort();
+    const excluded: ReadonlySet<string> = new Set(excludedList);
+    const excludedInvalid = Boolean(excludedKey?.default) && !Array.isArray(storedExcluded);
+    if (excludedInvalid) warnings.push(`Remote config ${EXCLUDED_KEY} holds an invalid value; no product is excluded, and nothing can be applied until it is fixed in Remote config.`);
+    for (const r of (excludedKey?.rules ?? []).filter((x) => x.enabled)) {
+      warnings.push(`Remote config rule "${r.name}" on ${EXCLUDED_KEY} is ignored: trial sync reads only that key's default value.`);
+    }
+
     // App Store
     const asc = ascRes.status === 'fulfilled' ? ascRes.value : null;
     const ascError = !this.deps.asc ? 'App Store Connect is not configured (ASC_KEY_ID / ASC_ISSUER_ID / ASC_PRIVATE_KEY)' : ascRes.status === 'rejected' ? errText(ascRes.reason) : null;
-    const territories = asc ? ascTrialTerritories(asc) : [];
-    const ascU = asc ? uniformAscDays(asc, territories) : { days: null, consistent: false };
+    const territories = asc ? ascTrialTerritories(asc, excluded) : [];
+    const ascU = asc ? uniformAscDays(asc, territories, excluded) : { days: null, consistent: false };
     if (ascError) issues.push(`App Store: ${ascError}`);
     else if (!territories.length) issues.push('App Store: no subscription has a current free-trial introductory offer.');
     else if (!ascU.consistent) issues.push('App Store: the free trial is not the same length on every subscription and territory.');
@@ -253,13 +290,29 @@ export class TrialSyncService {
       : playRes.status === 'rejected'
         ? errText(playRes.reason)
         : null;
-    const playU = play ? uniformPlayDays(play) : { days: null, consistent: false, any: false };
+    const playU = play ? uniformPlayDays(play, excluded) : { days: null, consistent: false, any: false };
     if (playError) issues.push(`Google Play: ${playError}`);
     else if (!playU.any) issues.push('Google Play: no active base plan has a free-trial offer.');
     else if (!playU.consistent) issues.push('Google Play: base plans do not have exactly one active free-trial offer of the same length.');
 
+    // Excluded products: one line each, and a line for an entry that names nothing in a store that was read
+    // (a typo would otherwise let trial sync rewrite the very product the list is meant to protect).
+    for (const s of asc?.subscriptions ?? []) {
+      if (excluded.has(s.productId)) warnings.push(`App Store ${s.name} (${s.productId}) is excluded from trial sync (${EXCLUDED_KEY}); its introductory offers are left as they are.`);
+    }
+    for (const bp of play?.basePlans ?? []) {
+      if (bp.autoRenewing && excluded.has(playProductKey(bp))) warnings.push(`Google Play ${bp.productId}/${bp.basePlanId} is excluded from trial sync (${EXCLUDED_KEY}); its offers are left as they are.`);
+    }
+    for (const entry of excludedList) {
+      // A Play entry is productId:basePlanId; an App Store product id has no colon.
+      if (entry.includes(':')) {
+        if (play && !play.basePlans.some((bp) => playProductKey(bp) === entry)) warnings.push(`${EXCLUDED_KEY}: "${entry}" matches no Google Play base plan (expected productId:basePlanId).`);
+      } else if (asc && !asc.subscriptions.some((s) => s.productId === entry)) {
+        warnings.push(`${EXCLUDED_KEY}: "${entry}" matches no App Store subscription.`);
+      }
+    }
+
     // Remote config
-    if (keysRes.status === 'rejected') throw keysRes.reason;
     const key = keysRes.value.keys.find((k) => k.key === KEY);
     const code = codeDefault(KEY) as number;
     const rules: RcTrialRule[] = (key?.rules ?? []).map((r) => {
@@ -291,7 +344,14 @@ export class TrialSyncService {
         days: ascU.days,
         consistent: ascU.consistent,
         territories,
-        subscriptions: (asc?.subscriptions ?? []).map((s) => ({ subscriptionId: s.subscriptionId, productId: s.productId, name: s.name, state: s.state, offers: s.offers.filter((o) => o.timing !== 'ended') })),
+        subscriptions: (asc?.subscriptions ?? []).map((s) => ({
+          subscriptionId: s.subscriptionId,
+          productId: s.productId,
+          name: s.name,
+          state: s.state,
+          offers: s.offers.filter((o) => o.timing !== 'ended'),
+          ...(excluded.has(s.productId) ? { excluded: true } : {}),
+        })),
       },
       googlePlay: {
         configured: this.deps.play.canRead,
@@ -306,14 +366,23 @@ export class TrialSyncService {
             basePlanId: bp.basePlanId,
             state: bp.state,
             offers: bp.offers.map((o) => ({ offerId: o.offerId, state: o.state, trialDays: o.trialDays, trialDuration: o.trialDuration, regions: o.regions, tags: o.tags })),
+            ...(excluded.has(playProductKey(bp)) ? { excluded: true } : {}),
           })),
       },
-      remoteConfig: { key: KEY, codeDefault: code, default: def ? { value: def.value, updatedBy: def.updatedBy ?? null, updatedAt: def.updatedAt ?? null } : null, rules, effective, webTrialEnabled: webOn },
+      remoteConfig: {
+        key: KEY,
+        codeDefault: code,
+        default: def ? { value: def.value, updatedBy: def.updatedBy ?? null, updatedAt: def.updatedAt ?? null } : null,
+        rules,
+        effective,
+        webTrialEnabled: webOn,
+        ...(excludedList.length ? { excludedProducts: excludedList } : {}),
+      },
       inSync,
       issues,
       warnings,
     };
-    return { status, asc, play };
+    return { status, asc, play, excluded, excludedInvalid };
   }
 
   async status(): Promise<TrialSyncStatus> {
@@ -330,6 +399,8 @@ export class TrialSyncService {
       play: s.googlePlay.error ?? s.googlePlay.basePlans.map((b) => [b.productId, b.basePlanId, b.state, b.offers.map((o) => [o.offerId, o.state, o.trialDuration, o.regions, o.tags])]),
       rc: { default: s.remoteConfig.default?.value ?? null, rules: s.remoteConfig.rules.map((r) => [r.id, r.enabled, r.priority, r.value, r.audience, r.updatedAt]) },
       creds: { asc: s.appStore.configured, playWrite: s.googlePlay.canWrite },
+      // Only when something is excluded, so a plan previewed before the list existed stays valid.
+      ...(live.excluded.size ? { excluded: [...live.excluded].sort() } : {}),
     };
     return createHash('sha256').update(stable(state)).digest('hex');
   }
@@ -347,12 +418,14 @@ export class TrialSyncService {
     }
     if (s.appStore.error) errors.push(`Can't read the App Store: ${s.appStore.error}`);
     if (s.googlePlay.error) errors.push(`Can't read Google Play: ${s.googlePlay.error}`);
+    // Fail closed: an unreadable exclusion list must not let Apply rewrite the products it was meant to protect.
+    if (live.excludedInvalid) errors.push(`Remote config ${EXCLUDED_KEY} holds an invalid value. Fix it in Remote config before applying: until then no product is excluded and nothing is changed.`);
 
     if (isSupportedTrialDays(days)) {
       const d: SupportedTrialDays = days;
       if (live.asc) {
         if (!s.appStore.territories.length) errors.push('App Store: no current free-trial introductory offer to base the change on. Set one up in App Store Connect first.');
-        const { ops, warnings: w } = planAscOps(live.asc, d);
+        const { ops, warnings: w } = planAscOps(live.asc, d, live.excluded);
         warnings.push(...w);
         for (const op of ops) items.push({ kind: 'asc', op, step: { id: id(), store: 'app_store', action: op.kind === 'asc.delete' ? 'delete_offer' : 'create_offer', description: describeAscOp(op), request: ascOpRequest(op) } });
         if (ops.length) {
@@ -364,7 +437,7 @@ export class TrialSyncService {
         }
       }
       if (live.play) {
-        const { ops, warnings: w, errors: e } = planPlayOps(live.play, d);
+        const { ops, warnings: w, errors: e } = planPlayOps(live.play, d, live.excluded);
         warnings.push(...w);
         errors.push(...e);
         for (const op of ops) items.push({ kind: 'play', op, step: { id: id(), store: 'google_play', action: op.kind.replace('play.', '') + '_offer', description: describePlayOp(op, d), request: this.deps.play.opRequest(op) } });
@@ -492,12 +565,14 @@ export class TrialSyncService {
       try {
         after = await this.live();
         const problems = [
-          ...(after.asc ? verifyAsc(after.asc, days, live.status.appStore.territories) : ['App Store: read-back failed']),
+          // The exclusion list of the PLAN (live), so the read-back checks exactly what was planned.
+          ...(after.asc ? verifyAsc(after.asc, days, live.status.appStore.territories, live.excluded) : ['App Store: read-back failed']),
           ...(after.play
             ? verifyPlay(
                 after.play,
                 days,
-                (live.play?.basePlans ?? []).filter((bp) => bp.autoRenewing && bp.state === 'ACTIVE' && bp.offers.some(isTrialOffer))
+                (live.play?.basePlans ?? []).filter((bp) => bp.autoRenewing && bp.state === 'ACTIVE' && bp.offers.some(isTrialOffer)),
+                live.excluded
               )
             : ['Google Play: read-back failed']),
         ];

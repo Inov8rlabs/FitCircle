@@ -7,6 +7,11 @@
  * Content rules: the end date in the user's timezone, the plan when known, the price ONLY
  * when the caller knows it (never guessed: store prices vary by territory and the trial
  * event itself carries price 0), and how to cancel on the store that bills the trial.
+ *
+ * Stripe-billed trials (docs/CONVERSION_SPRINT_SPEC.md §5.8, remote-config key web_billing_emails):
+ * the caller passes `charge`, the first charge it read from the checkout ledger
+ * (web_checkout_sessions), and the email then states that amount and its date. Without `charge`
+ * the email is word for word what it was before.
  * Pure: no I/O.
  */
 import type { TrialPlan } from '../trials/types';
@@ -28,7 +33,22 @@ export interface TrialReminderEmailInput {
   plan: TrialPlan | null;
   /** Store-formatted post-trial price, e.g. "$29.99". Omitted when unknown — never guessed. */
   price?: string | null;
+  /**
+   * Stripe-billed trials only: the first charge from the checkout ledger, already formatted by the
+   * caller. `amount` and `date` are both required; `renewAmount` only when the ledger knows what
+   * each renewal costs. Omitted or incomplete: today's wording, with no figure.
+   */
+  charge?: TrialReminderCharge | null;
   postalAddress?: string | null;
+}
+
+export interface TrialReminderCharge {
+  /** The first charge, formatted in its currency. */
+  amount: string;
+  /** The calendar date of the first charge, in the reader's zone. */
+  date: string;
+  /** What each renewal costs, formatted; null when not known. */
+  renewAmount?: string | null;
 }
 
 export interface RenderedTrialReminderEmail {
@@ -88,11 +108,28 @@ export function trialReminderEmail(i: TrialReminderEmailInput): RenderedTrialRem
   const period = i.plan ? PERIOD[i.plan] : undefined;
   const price = typeof i.price === 'string' && i.price.trim() ? i.price.trim() : null;
 
-  const planLine = planName
+  const clean = (v: string | null | undefined) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const chargeAmount = clean(i.charge?.amount);
+  const chargeDate = clean(i.charge?.date);
+  const renewAmount = clean(i.charge?.renewAmount);
+
+  const defaultPlanLine = planName
     ? price && period
       ? `After that, your ${planName} plan starts at ${price}/${period} and renews automatically.`
       : `After that, your ${planName} plan starts and renews automatically.`
     : 'After that, your FitCircle Pro subscription starts and renews automatically.';
+  // The first charge from the checkout ledger (Stripe-billed trials): the amount and its date,
+  // then what the plan renews at when the ledger knows it.
+  const renewsAt = renewAmount ? ` at ${renewAmount}` : '';
+  const chargePlanLine =
+    chargeAmount && chargeDate
+      ? `Your card will be charged ${chargeAmount} on ${chargeDate}. ${
+          planName && period
+            ? `Your ${planName} plan then renews${renewsAt} every ${period} until you cancel.`
+            : 'Your FitCircle Pro subscription then renews automatically until you cancel.'
+        }`
+      : null;
+  const planLine = chargePlanLine ?? defaultPlanLine;
   const keepLine = 'Want to keep Pro? You don\'t need to do anything. Not for you? Cancel any time before the trial ends and you won\'t be charged.';
   const preheader = `Your free trial of FitCircle Pro ends ${endText}. Cancel any time before then.`;
   const steps = cancelSteps(i.store);

@@ -7,11 +7,17 @@
  */
 import { z } from 'zod';
 
+import { CONVERSION_CLIENT_FEATURE } from '@/lib/conversion/client-feature';
+import { recapPossible, type RecapTrialFields, type TrialRecapRequest } from '@/lib/conversion/trial-recap/rules';
 import {
   CATALOG,
+  COMEBACK_PROMO_KEY,
+  COMEBACK_SUPERSEDED_PROMO_KEYS,
+  COMEBACK_SUPERSEDED_REASON,
   DEFAULT_ORDER,
   LIFECYCLE_SUPERSEDED_CARD_TYPES,
   TEASER_SUPERSEDED_PROMO_KEYS,
+  comebackSupersededTypes,
   areRulesEnabled,
   composeFeed,
   isFeedEnabled,
@@ -40,11 +46,12 @@ import {
 } from '@/lib/home-feed/context';
 import { localParts, resolveTimezone } from '@/lib/home-feed/context';
 import { HomeFeedError } from '@/lib/home-feed/http';
-import { LIFECYCLE_PROMO_KEY_SET, SUPERSEDED_CARD_TYPES, SUPERSEDED_PROMO_KEYS, lifecyclePromoDefinitions } from '@/lib/pro-lifecycle';
+import { LIFECYCLE_PROMO_KEY_SET, PRO_LIFECYCLE_PROMO_KEYS, SUPERSEDED_CARD_TYPES, SUPERSEDED_PROMO_KEYS, lifecyclePromoDefinitions } from '@/lib/pro-lifecycle';
 import {
   PROMO_CARD_TYPE,
   PROMO_CARD_VERSION,
   PROMO_EXCLUSIONS,
+  TRIAL_RECAP_PROMO_KEY,
   fitzyRecommendationsReadyFrom,
   SYSTEM_PROMOS,
   buildJourneyContext,
@@ -56,6 +63,8 @@ import {
   promoStylesEnabled,
   withPromoStyles,
   PROMO_FEATURES_PARAM,
+  type JourneyComebackOffer,
+  type JourneyTrialRecap,
   type PromoClientSupport,
   type PromoStylesConfig,
   type PromoTraceEntry,
@@ -65,7 +74,16 @@ import { runAfterResponse } from '@/lib/utils/after-response';
 
 import { normalizeTier } from './entitlement-service';
 import { lifecycleConfigCache, lifecycleLive } from './pro-lifecycle-service';
-import { PromoService, defaultPromoLoaders, liveProFeaturesCache, type LifecycleRound, type PromoLoaders } from './promo-service';
+import {
+  PromoService,
+  comebackOfferReadWanted,
+  defaultPromoLoaders,
+  liveProFeaturesCache,
+  trialRecapReadWanted,
+  type ComebackOfferRequest,
+  type LifecycleRound,
+  type PromoLoaders,
+} from './promo-service';
 import { promoStylesCache } from './promo-style-store';
 
 /** Rules: fresh 30 s, then served stale (≤ 10 min) while one refresh runs — never blocks a warm request. */
@@ -317,7 +335,27 @@ export class HomeFeedService {
     const wantPlan = !!planLoader && profileIsFreeForTeaser(profile);
     const trialDaysLoader = loaders.trialDays;
     const syncLoader = loaders.healthSyncAway;
-    const [facts, state, liveProFeatures, lifecycle, styles, fitzyPlanReady, trialDays, healthSyncAway] = await Promise.all([
+    // Comeback offer card (CONVERSION_SPRINT_SPEC §4.7): the offer read only for a request that
+    // declared conversion@1, and then only for a profile that can have an offer
+    // (comebackOfferReadWanted). Every other request, which is every shipped app, pays nothing.
+    const offerLoader = declaresConversionFeature(client) ? loaders.comebackOffer : undefined;
+    // The same three values GET /api/mobile/offers resolves the offer with (offerContext), so the
+    // card and the endpoint it opens agree.
+    const offerRequest: ComebackOfferRequest = { platform: info.platform, appVersion: info.appVersion, country: info.ipCountry ?? null, now };
+    // Trial recap card (CONVERSION_SPRINT_SPEC §7.1): its reads only for a profile in a trial that
+    // could have a live recap now (recapPossible needs no read), and then only when the request
+    // qualifies for the card and recapAt has passed (trialRecapReadWanted). Everyone else pays nothing.
+    // (FeedProfile is an untyped profiles row; recapPossible checks each column it reads.)
+    const recapLoader = recapPossible(profile as RecapTrialFields, now) ? loaders.trialRecap : undefined;
+    const recapRequest: TrialRecapRequest = {
+      platform: info.platform,
+      appVersion: info.appVersion,
+      country: info.ipCountry ?? null,
+      timezone,
+      now,
+      conversionClient: declaresConversionFeature(client),
+    };
+    const [facts, state, liveProFeatures, lifecycle, styles, fitzyPlanReady, trialDays, healthSyncAway, comebackOffer, trialRecap] = await Promise.all([
       softly(() => loaders.journeyFacts(profile.id, localDate), PROMO_LOADER_TIMEOUT_MS),
       softly(() => loaders.promoState(profile.id), PROMO_LOADER_TIMEOUT_MS),
       softly(() => loaders.liveProFeatures()),
@@ -329,6 +367,17 @@ export class HomeFeedService {
       trialDaysLoader ? softly(() => trialDaysLoader.call(loaders, profile.id)) : Promise.resolve(null),
       // "Synced while you were away" (docs/PUSH_NOTIFICATIONS.md §8.5): the unopened health-sync push, if any.
       syncLoader ? softly(() => syncLoader.call(loaders, profile.id, now), PROMO_LOADER_TIMEOUT_MS) : Promise.resolve(null),
+      // A failed or slow offer read is "no offer": the feed is the one the person gets without the card.
+      offerLoader
+        ? softly(async () => ((await comebackOfferReadWanted(profile, offerRequest)) ? offerLoader.call(loaders, profile.id, offerRequest) : null), PROMO_LOADER_TIMEOUT_MS)
+        : Promise.resolve(null),
+      // A failed or slow recap read is "no recap": unknown never shows the card.
+      recapLoader
+        ? softly(async () => {
+            const plan = await trialRecapReadWanted(profile, recapRequest);
+            return plan ? recapLoader.call(loaders, profile.id, plan) : null;
+          }, PROMO_LOADER_TIMEOUT_MS)
+        : Promise.resolve(null),
     ]);
     // No real preview yet (e.g. onboarding finished before this shipped): produce one after the
     // response so the teaser can show next session. Never blocks the feed.
@@ -336,7 +385,7 @@ export class HomeFeedService {
       const warm = loaders.warmFitzyPlan;
       runAfterResponse(() => warm.call(loaders, profile.id, timezone), 'fitzy plan preview');
     }
-    return { facts, state, liveProFeatures, timezone, localDate, lifecycle, styles, fitzyPlanReady, trialDays, healthSyncAway };
+    return { facts, state, liveProFeatures, timezone, localDate, lifecycle, styles, fitzyPlanReady, trialDays, healthSyncAway, comebackOffer, trialRecap };
   }
 
   /** Pure-ish: promo candidates + what they replace, for composeFeed. */
@@ -353,11 +402,20 @@ export class HomeFeedService {
     const promoV1 = client.promoCard;
     if (!cfg.enabled || !client.promoCard || !data) return { compose: { promoV1 }, trace: null };
     const trialDays = data.trialDays ?? undefined;
+    // Conversion sprint facts (CONVERSION_SPRINT_SPEC §4.7): promo definitions cannot see the client
+    // token, so it travels on the journey with the offer the round read. Without the token the
+    // offer is dropped here too, whatever the round data holds.
+    const conversionClient = declaresConversionFeature(client);
+    // The recap (§7.1) is for conversion@1 requests, and for every promo@1 request when the round
+    // read it under `trial_recap = all_clients`. Anything else is dropped here.
+    const recap = data.trialRecap ?? null;
+    const recapForClient = recap && (conversionClient || recap.allClients === true) ? recap : null;
     const journey = {
       ...buildJourneyContext(profile, data.facts, { now: ctx.now, timezone: data.timezone, localDate: data.localDate }),
       fitzyPlanReady: data.fitzyPlanReady ?? null,
       healthSyncAway: data.healthSyncAway ?? null,
       ...(trialDays !== undefined ? { trialDays } : {}),
+      conversion: { client: conversionClient, offer: conversionClient ? (data.comebackOffer ?? null) : null, recap: recapForClient },
     };
     const lc = data.lifecycle ?? null;
     const lifecycleDefs = lc ? lifecyclePromoDefinitions(lc.input, lc.pub.config, { enabled: lifecycleLive(lc.pub), now: ctx.now, trialDays }) : [];
@@ -375,9 +433,28 @@ export class HomeFeedService {
     });
     let { candidates } = selected;
     const { trace } = selected;
-    // One upsell at a time, by priority (WORKOUTS_SPEC §10.5, owner 2026-12-11): Pro lifecycle card >
-    // workouts_teaser > fitzy_recommendations > pro_value / pro_upsell. rewarded_offer is never superseded.
+    // Trial recap (CONVERSION_SPRINT_SPEC §7.1): it steps aside for the `trial_expiring` lifecycle card
+    // and for another utility promo, before the upsell priorities below (it is not an upsell).
+    const recapYields = candidates.some((c) => c.promoKey === TRIAL_RECAP_PROMO_KEY) ? trialRecapYieldsTo(recapForClient, lc, candidates) : null;
+    if (recapYields) {
+      candidates = candidates.filter((c) => c.promoKey !== TRIAL_RECAP_PROMO_KEY);
+      for (const t of trace) if (t.key === TRIAL_RECAP_PROMO_KEY && t.outcome === 'selected') t.outcome = recapYields;
+    } else if (candidates.some((c) => c.promoKey === TRIAL_RECAP_PROMO_KEY)) {
+      // The recap stays: `first_meal` asks for the same tap (log a meal), so it waits instead.
+      candidates = candidates.filter((c) => c.promoKey !== FIRST_MEAL_PROMO_KEY);
+      for (const t of trace) if (t.key === FIRST_MEAL_PROMO_KEY && t.outcome === 'selected') t.outcome = `superseded_by_${TRIAL_RECAP_PROMO_KEY}`;
+    }
+    // One upsell at a time, by priority (WORKOUTS_SPEC §10.5, owner 2026-12-11; CONVERSION_SPRINT_SPEC §4.7):
+    // Pro lifecycle card > trial_comeback > workouts_teaser > fitzy_recommendations > pro_value / pro_upsell.
+    // rewarded_offer is never superseded.
     const lifecycleShown = candidates.some((c) => LIFECYCLE_PROMO_KEY_SET.has(c.promoKey));
+    // The comeback offer card is the paywall card of a lapsed trialist while it is a candidate. Under a
+    // lifecycle card the lifecycle step below removes the same cards and names itself as the winner.
+    const comebackWins = !lifecycleShown && candidates.some((c) => c.promoKey === COMEBACK_PROMO_KEY);
+    if (comebackWins) {
+      candidates = candidates.filter((c) => !COMEBACK_SUPERSEDED_PROMO_KEYS.has(c.promoKey));
+      for (const t of trace) if (COMEBACK_SUPERSEDED_PROMO_KEYS.has(t.key) && t.outcome === 'selected') t.outcome = COMEBACK_SUPERSEDED_REASON;
+    }
     // The Workouts teaser (unless a lifecycle card outranks it) beats the evergreen promo upsells; applied
     // before the Fitzy-vs-pro_value exclusion so the trace names the card that actually won.
     if (ctx.workoutsTeaser && !lifecycleShown) {
@@ -393,6 +470,14 @@ export class HomeFeedService {
     // pro_value replaces the legacy pro_upsell card for promo@1 clients (while pro_value is live).
     const replacedTypes = new Set<string>(isPromoLive('pro_value', cfg) ? ['pro_upsell'] : []);
     const supersededTypes = new Map<string, string>();
+    // Comeback card: the legacy pro_upsell card steps aside (whether or not pro_value is live), and so
+    // does the Workouts teaser in its plan_saved variant only. The reason names the comeback card.
+    if (comebackWins) {
+      for (const [type, reason] of comebackSupersededTypes(ctx)) {
+        replacedTypes.delete(type);
+        supersededTypes.set(type, reason);
+      }
+    }
     // A Pro lifecycle card is THE paywall card while it shows: the evergreen upsells and the Workouts teaser step aside.
     if (lifecycleShown) {
       candidates = candidates.filter((c) => !SUPERSEDED_PROMO_KEYS.has(c.promoKey));
@@ -580,6 +665,51 @@ export interface PromoRoundData {
   trialDays?: number | null;
   /** The unopened health-sync push of the last 24 h (null = none / not read). */
   healthSyncAway?: { title: string; body: string; kind: string } | null;
+  /** The person's comeback offer (conversion@1 requests only; null = none, not read, failed or timed out → no card). */
+  comebackOffer?: JourneyComebackOffer | null;
+  /** The person's live trial recap (§7.1; null = no live recap for this request, not read, failed or timed out → no card). */
+  trialRecap?: JourneyTrialRecap | null;
+}
+
+const FIRST_MEAL_PROMO_KEY = 'first_meal';
+const TRIAL_EXPIRING_PROMO_KEY = PRO_LIFECYCLE_PROMO_KEYS.trial_expiring;
+
+/**
+ * Why the trial recap card is not shown although it was selected (CONVERSION_SPRINT_SPEC §7.1), or
+ * null when it stays. Pure.
+ *
+ *  - `superseded_by_trial_expiring`: the `trial_expiring` lifecycle promo is eligible for the person
+ *    (prompts live, the state enabled, the person in it), whether or not its card is shown: that
+ *    card speaks about the same trial.
+ *  - `lifecycle_unknown`: a trial that will not renew (the only trial `trial_expiring` is for) while
+ *    the lifecycle round is missing, so the rule above cannot be checked.
+ *  - `superseded_by_<key>`: another utility promo is a candidate. Utility promos are pinned to the
+ *    top two positions (guardrail G9) and only one fits under the header, so the recap, the lowest
+ *    of them, waits. Not for `first_meal`: both open the meal logger, and hiding the recap from
+ *    everyone who has not logged a meal would hide its kickstart text from the people it is for.
+ */
+export function trialRecapYieldsTo(
+  recap: Pick<JourneyTrialRecap, 'variant'> | null,
+  lifecycle: LifecycleRound | null,
+  candidates: ReadonlyArray<{ promoKey: string; kind: 'promo' | 'utility' }>
+): string | null {
+  if (lifecycle) {
+    const eligible = lifecycleLive(lifecycle.pub) && lifecycle.pub.config.states.trial_expiring.enabled && lifecycle.input?.result.state === 'trial_expiring';
+    if (eligible) return `superseded_by_${TRIAL_EXPIRING_PROMO_KEY}`;
+  } else if (recap?.variant === 'renewal_off') {
+    return 'lifecycle_unknown';
+  }
+  const utility = candidates.find((c) => c.kind === 'utility' && c.promoKey !== TRIAL_RECAP_PROMO_KEY && c.promoKey !== FIRST_MEAL_PROMO_KEY);
+  return utility ? `superseded_by_${utility.promoKey}` : null;
+}
+
+/**
+ * The feed request declared `conversion@1` (CONVERSION_SPRINT_SPEC §3.1) in the `features=` query or
+ * in X-Client-Features, the two lists the route parses into `PromoClientSupport.features`.
+ */
+export function declaresConversionFeature(client: Pick<PromoClientSupport, 'features'>): boolean {
+  const [name, version] = CONVERSION_CLIENT_FEATURE.split('@');
+  return (client.features?.get(name) ?? 0) >= (Number(version) || 1);
 }
 
 /** Free (known) + onboarding complete + a goal: the only users the fitzy_recommendations teaser can target. */

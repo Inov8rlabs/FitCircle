@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { signupConfirmationPath } from '@/lib/funnel/links';
 import { isRegionRestricted, regionNotAvailableBody } from '@/lib/geo/region-restriction';
 import { CLEAR_FC_REF_COOKIE, PENDING_INVITE_METADATA_KEY, claimWebInvite, resolveWebInvite } from '@/lib/referrals/web-claim';
 import { enforceAbuseLimits } from '@/lib/security/abuse-limits';
@@ -55,6 +56,10 @@ const registerSchema = z.object({
   circle: z.string().max(32).optional(),
   // 18+ (docs/PRIVACY_COMPLIANCE_SPEC.md §5): optional here; under 18 → 400 AGE_REQUIREMENT.
   birthYear: z.number().int().min(1900).max(3000).optional(),
+  // Web funnel (docs/CONVERSION_SPRINT_SPEC.md §5.4): the exact value 'funnel' sends the
+  // email-confirmation link to /start/ready (signupConfirmationPath). Any other value, of any
+  // type, is accepted and ignored, so it can never fail a sign-up or choose another destination.
+  flow: z.unknown().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -167,7 +172,7 @@ export async function POST(request: NextRequest) {
         email: validatedData.email,
         password: validatedData.password,
         userId: authData.user.id,
-        redirectTo: process.env.NEXT_PUBLIC_APP_URL ? `${process.env.NEXT_PUBLIC_APP_URL}/onboarding` : undefined,
+        redirectTo: process.env.NEXT_PUBLIC_APP_URL ? `${process.env.NEXT_PUBLIC_APP_URL}${signupConfirmationPath(validatedData.flow)}` : undefined,
       });
     }
 

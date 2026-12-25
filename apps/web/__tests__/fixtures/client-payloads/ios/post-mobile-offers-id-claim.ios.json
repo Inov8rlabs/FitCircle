@@ -1,0 +1,10 @@
+{
+  "body" : {
+    "platform" : "ios"
+  },
+  "expect" : {
+    "platform" : "ios"
+  },
+  "method" : "POST",
+  "path" : "/api/mobile/offers/33333333-3333-4333-8333-333333333333/claim"
+}

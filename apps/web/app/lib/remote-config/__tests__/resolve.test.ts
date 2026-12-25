@@ -90,6 +90,23 @@ describe('resolution order', () => {
     const broken = rule({ priority: 50, audience: { countries: ['USA'] }, value: 1 });
     expect(resolveWithFacts(snap([broken]), KEY, facts())).toEqual({ value: 5, source: 'code' });
   });
+
+  it('a value filter skips rules and defaults it rejects, like invalid ones; the code default is never filtered', () => {
+    const high = rule({ priority: 9, value: 40 });
+    const low = rule({ priority: 1, value: 3 });
+    const small = (v: unknown) => typeof v === 'number' && v < 10;
+    // No filter: today's resolution.
+    expect(resolveWithFacts(snap([high, low], { [KEY]: 9 }), KEY, facts())).toMatchObject({ value: 40, ruleId: high.id });
+    // The rejected rule is skipped; the next matching rule applies.
+    expect(resolveWithFacts(snap([high, low], { [KEY]: 9 }), KEY, facts(), small)).toEqual({ value: 3, source: 'rule', ruleId: low.id, ruleName: low.name });
+    // No other rule: the admin default.
+    expect(resolveWithFacts(snap([high], { [KEY]: 9 }), KEY, facts(), small)).toEqual({ value: 9, source: 'default' });
+    // A rejected default: the code default, even when the filter would reject that too.
+    expect(resolveWithFacts(snap([high], { [KEY]: 50 }), KEY, facts(), small)).toEqual({ value: 5, source: 'code' });
+    expect(resolveWithFacts(snap([high], { [KEY]: 50 }), KEY, facts(), () => false)).toEqual({ value: 5, source: 'code' });
+    // A filter that accepts everything changes nothing.
+    expect(resolveWithFacts(snap([high, low], { [KEY]: 9 }), KEY, facts(), () => true)).toMatchObject({ value: 40, ruleId: high.id });
+  });
 });
 
 describe('audience fields (all AND; unknown never matches)', () => {

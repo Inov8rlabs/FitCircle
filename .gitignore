@@ -107,3 +107,6 @@ apps/web/.fitzy-eval/
 
 # Local test reports (scripts/ci/run-tests.sh)
 .ci-reports/
+
+# Generated local test environment (scripts/testenv)
+/.testenv/

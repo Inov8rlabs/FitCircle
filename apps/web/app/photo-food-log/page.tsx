@@ -64,7 +64,7 @@ const CONTENT: AdLandingContent = {
       tone: 'green',
     },
   ],
-  note: 'Free to download, with free AI meal scans to try it; FitCircle Pro (free for 7 days) adds more. AI estimates are approximate and not medical or dietary advice.',
+  note: 'Free to download, with free AI meal scans to try it; FitCircle Pro adds more. New subscribers may get a free trial; its length is shown before you subscribe. AI estimates are approximate and not medical or dietary advice.',
   closingHeadline: 'Your next meal takes one photo.',
 };
 

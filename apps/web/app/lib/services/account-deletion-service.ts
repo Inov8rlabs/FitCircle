@@ -155,6 +155,29 @@ const USER_DATA_TABLES: ReadonlyArray<readonly [table: string, column: string]> 
   // payments.user_id is ON DELETE CASCADE, so they go with the profile.
 ];
 
+/**
+ * Records that OUTLIVE the profile. Their `user_id` is nullable with ON DELETE SET NULL, so the
+ * profile delete keeps the row and only clears the link to the person. They are billing records,
+ * and the day an account is deleted is the day a billing dispute is most likely. Nothing in this
+ * service deletes them, and no table named here may be added to the lists above.
+ *  - subscription_events: the store and Stripe webhook events. The identifiers inside `raw` are
+ *    scrubbed just before the profile delete (ProcessorDeletionService.scrubSubscriptionEvents).
+ *  - web_checkout_sessions (migration 154; docs/CONVERSION_SPRINT_SPEC.md §9.2): the web checkout
+ *    ledger: the disclosure that was shown, the Terms consent that was given and what Stripe was
+ *    to charge. It holds no card data, no health data and no address; `stripe_session_id` and
+ *    `stripe_subscription_id` still tie the row to Stripe's own record. Retention: the longer of
+ *    three years, or one year after the subscription ends.
+ */
+export const RECORDS_THAT_OUTLIVE_THE_PROFILE: ReadonlyArray<readonly [table: string, column: string]> = [
+  ['subscription_events', 'user_id'],
+  ['web_checkout_sessions', 'user_id'],
+];
+
+/** Every table this service deletes the user's rows from, for the guard test of the list above. */
+export function tablesClearedOnDeletion(): string[] {
+  return [...new Set([...BLOCKING_USER_ROWS, ...USER_DATA_TABLES].map(([table]) => table))];
+}
+
 // ============================================================================
 // STORAGE FACTS (every `.storage.from(` in apps/web/app)
 // ============================================================================
@@ -376,6 +399,8 @@ export class AccountDeletionService {
     // subscription_events outlive the profile (user_id SET NULL) as financial
     // records; strip the identifiers in the raw webhook payloads while user_id
     // still finds the rows. Never throws.
+    // The web checkout ledger (web_checkout_sessions) outlives it the same way and holds no
+    // identifier to scrub: see RECORDS_THAT_OUTLIVE_THE_PROFILE.
     await ProcessorDeletionService.scrubSubscriptionEvents(userId, processorSubject.email, db);
 
     const { error: profileDeleteError } = await db.from('profiles').delete().eq('id', userId);

@@ -40,13 +40,19 @@
  * The authenticated user is FIXTURE_USER_ID below; use it in seeds and paths. Every key
  * a client sends that the schema strips fails the fixture unless listed in `droppedKeys`
  * or in HARMLESS_DROPS for the route (that list is the reviewed contract).
+ * Multipart: a body value of "<file>" is a file part, so the whole body is sent as
+ * multipart/form-data. A `<name>.multipart.txt` file is the raw multipart body itself (boundary
+ * BOUNDARY, LF line ends as committed by the client); it is replayed as a POST to the route its
+ * name encodes (see MULTIPART_ROUTES). The iOS sync script copies *.json only, so copy that
+ * file by hand when the app's golden file changes.
  * No secrets: fake UUIDs and user@example.com only (this repo is public).
  */
+import { File as NodeFile } from 'node:buffer';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { NextRequest } from 'next/server';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MobileAPIService } from '@/lib/services/mobile-api-service';
 import { NutritionIntelligenceService } from '@/lib/services/nutrition-intelligence-service';
@@ -81,6 +87,23 @@ const HARMLESS_DROPS: Record<string, string[]> = {
   // credit itself (workout-claim-policy) and ignores it at the top level too.
   '/api/mobile/exercises/sync': ['exercises[].autoClaimStreak'],
 };
+
+/**
+ * X-Client-Features of the two 1.2.2 apps, as far as these routes read it. Without it the offers
+ * endpoints answer 404 before reading the body and a parse carries no onboarding note, so the
+ * replay would prove nothing (docs/CONVERSION_SPRINT_SPEC.md §3.1).
+ */
+const CONVERSION_FEATURES = 'paywall_exit_save@1,conversion@1';
+const OFFERS_ROUTE = '/api/mobile/offers';
+const usesConversionContract = (fixture: { path: string }, name: string) =>
+  fixture.path.startsWith(OFFERS_ROUTE) || name.includes('.onboarding-first-meal.');
+
+/** Raw multipart golden files → the endpoint they are sent to. */
+const MULTIPART_ROUTES: Record<string, string> = {
+  'post-mobile-food-photo-parse': '/api/mobile/food/photo-parse',
+};
+const MULTIPART_TYPE = 'multipart/form-data; boundary=BOUNDARY';
+const FILE_PART = '<file>';
 
 // ── Harness state ─────────────────────────────────────────────────────────────────
 const state = vi.hoisted(() => ({
@@ -174,6 +197,8 @@ interface Fixture {
   method: string;
   path: string;
   body?: unknown;
+  /** The raw body of a `.multipart.txt` golden file. */
+  rawMultipart?: string;
   description?: string;
   now?: string;
   headers?: Record<string, string>;
@@ -199,7 +224,7 @@ function fixtures(): { client: string; name: string; file: string }[] {
       for (const name of readdirSync(d).sort()) {
         const full = join(d, name);
         if (statSync(full).isDirectory()) walk(full);
-        else if (name.endsWith('.json')) out.push({ client, name: relative(dir, full), file: full });
+        else if (name.endsWith('.json') || name.endsWith('.multipart.txt')) out.push({ client, name: relative(dir, full), file: full });
       }
     };
     walk(dir);
@@ -380,11 +405,37 @@ function withSidecar(fixture: Fixture, extra: SidecarEntry | undefined): Fixture
   };
 }
 
+function readFixture(file: string, name: string): Fixture {
+  const text = readFileSync(file, 'utf8');
+  if (name.endsWith('.json')) return JSON.parse(text) as Fixture;
+  const path = MULTIPART_ROUTES[name.split('.')[0]];
+  if (!path) throw new Error(`${name}: add its endpoint to MULTIPART_ROUTES`);
+  return { method: 'POST', path, rawMultipart: text.replace(/\r?\n/g, '\r\n') };
+}
+
+/** The multipart body of a fixture, or null when it is sent as JSON. */
+function multipartBody(fixture: Fixture): string | null {
+  if (fixture.rawMultipart !== undefined) return fixture.rawMultipart;
+  const body = fixture.body;
+  if (!body || typeof body !== 'object' || !Object.values(body).includes(FILE_PART)) return null;
+  const parts = Object.entries(body as Record<string, unknown>).map(([name, value]) =>
+    value === FILE_PART
+      ? `--BOUNDARY\r\nContent-Disposition: form-data; name="${name}"; filename="${name}.jpg"\r\nContent-Type: image/jpeg\r\n\r\nJPEG\r\n`
+      : `--BOUNDARY\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${String(value)}\r\n`
+  );
+  return `${parts.join('')}--BOUNDARY--\r\n`;
+}
+
 // ── The suite ─────────────────────────────────────────────────────────────────────
 const all = fixtures();
 
 describe('client payload replay', () => {
   const realDate = Date;
+  // jsdom replaces the global File; formData() needs Node's own to build the parts.
+  const jsdomFile = globalThis.File;
+  beforeAll(() => {
+    globalThis.File = NodeFile as unknown as typeof File;
+  });
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     // Tokens are signed with secrets the tests do not have.
@@ -394,6 +445,10 @@ describe('client payload replay', () => {
     vi.spyOn(NutritionIntelligenceService, 'parseVoice').mockImplementation(async (...args: unknown[]) => {
       state.ai.push({ method: 'parseVoice', args });
       return { items: [{ name: 'Oatmeal', grams: 200, calories: 300 }], totals: { calories: 300 }, confidence: 0.9 } as never;
+    });
+    vi.spyOn(NutritionIntelligenceService, 'parsePhoto').mockImplementation(async (...args: unknown[]) => {
+      state.ai.push({ method: 'parsePhoto', args });
+      return { items: [{ name: 'Salmon', grams: 200, calories: 420 }], totals: { calories: 420, proteinG: 45 }, confidence: 0.9 } as never;
     });
     vi.spyOn(NutritionIntelligenceService, 'estimateItem').mockImplementation(async (...args: unknown[]) => {
       state.ai.push({ method: 'estimateItem', args });
@@ -405,6 +460,7 @@ describe('client payload replay', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterAll(() => {
+    globalThis.File = jsdomFile;
     vi.useRealTimers();
     void realDate;
   });
@@ -414,9 +470,18 @@ describe('client payload replay', () => {
     expect(all.some((f) => f.client === 'android')).toBe(true);
   });
 
+  it.each(['ios', 'android'])('has the 1.2.2 offers and onboarding-meal requests of %s', (client) => {
+    const slugs = new Set(all.filter((f) => f.client === client).map((f) => f.name.split('.')[0]));
+    for (const slug of ['get-mobile-offers', 'post-mobile-offers-id-open', 'post-mobile-offers-id-claim', 'post-mobile-offers-id-events']) {
+      expect(slugs, slug).toContain(slug);
+    }
+    const onboarding = all.filter((f) => f.client === client && f.name.includes('.onboarding-first-meal.')).map((f) => f.name.split('.')[0]);
+    expect(onboarding.sort()).toEqual(['post-mobile-food-photo-parse', 'post-mobile-food-voice-parse']);
+  });
+
   // First import of a route module compiles its whole dependency graph: allow for it.
   it.each(all.map((f) => [`${f.client}/${f.name}`, f] as const))('%s', { timeout: 60_000 }, async (label, f) => {
-    const fileFixture = JSON.parse(readFileSync(f.file, 'utf8')) as Fixture;
+    const fileFixture = readFixture(f.file, f.name);
     const fixture = withSidecar(fileFixture, SIDECAR[label]);
     expect(typeof fixture.method, 'fixture.method').toBe('string');
     expect(typeof fixture.path, 'fixture.path').toBe('string');
@@ -470,17 +535,23 @@ describe('client payload replay', () => {
     }
     const { route, params } = resolved;
 
+    const multipart = multipartBody(fixture);
     const headers: Record<string, string> = {
       authorization: 'Bearer replay-token',
       'x-client-timezone': DEFAULT_TIMEZONE,
       'x-app-platform': f.client,
-      ...(fixture.body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...(multipart !== null
+        ? { 'content-type': MULTIPART_TYPE }
+        : fixture.body !== undefined
+          ? { 'content-type': 'application/json' }
+          : {}),
+      ...(usesConversionContract(fixture, f.name) ? { 'x-client-features': CONVERSION_FEATURES } : {}),
       ...(fixture.headers ?? {}),
     };
     const request = new NextRequest(new URL(fixture.path, 'http://localhost'), {
       method,
       headers,
-      body: fixture.body !== undefined && method !== 'GET' ? JSON.stringify(fixture.body) : undefined,
+      body: multipart !== null ? multipart : fixture.body !== undefined && method !== 'GET' ? JSON.stringify(fixture.body) : undefined,
     });
     const res: Response = await handler(request, { params: Promise.resolve(params) });
     const text = await res.text();
@@ -552,6 +623,11 @@ describe('client payload replay', () => {
       }
     }
 
+    // An offers body must have reached its schema, and come out whole: a 404 for a missing
+    // capability or offer is an accepted answer above and would hide an unread body.
+    if (route.pattern.startsWith(OFFERS_ROUTE) && method === 'POST' && !state.parsed.some((p) => matches(p, fixture.body))) {
+      failures.push({ kind: 'parsed', message: `the offers schema did not read ${show(fixture.body)}\nparsed: ${show(state.parsed)}\n${context}` });
+    }
     if (exp.parsed !== undefined && !state.parsed.some((p) => matches(p, exp.parsed))) {
       failures.push({ kind: 'parsed', message: `no guarded parse produced ${show(exp.parsed)}\nparsed: ${show(state.parsed)}` });
     }

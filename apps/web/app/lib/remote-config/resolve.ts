@@ -8,6 +8,8 @@
  *
  * Values are re-validated here (on read) against the registry bounds, so a bad row
  * written outside the API, or a bound tightened in code, falls through to the next source.
+ * A caller may also pass a ValueFilter: a stored value it rejects falls through the same way
+ * (used to withhold the tiered paywall offerings from apps that cannot present them).
  */
 import { z } from 'zod';
 
@@ -83,23 +85,31 @@ export function candidateRules(snapshot: ConfigSnapshot, key: RemoteConfigKey): 
   return snapshot.rules.filter((r) => r.config_key === key && r.enabled).sort(compareRules);
 }
 
-/** Non-rule fallback: the admin default when valid, else the code default. */
-export function fallbackResolution(snapshot: ConfigSnapshot, key: RemoteConfigKey): Resolution {
+/**
+ * Optional per-caller filter on stored values. A rule or admin default whose (valid) value it
+ * rejects is skipped exactly like an invalid one, so resolution moves on to the next source.
+ * The code default is never filtered: it is the last resort. Omitted = every valid value is accepted.
+ */
+export type ValueFilter = (value: RemoteConfigValue) => boolean;
+
+/** Non-rule fallback: the admin default when valid (and accepted), else the code default. */
+export function fallbackResolution(snapshot: ConfigSnapshot, key: RemoteConfigKey, accept?: ValueFilter): Resolution {
   const row = snapshot.defaults.get(key);
   const v = row ? validValue(key, row.value) : null;
-  if (v !== null) return { value: v, source: 'default' };
+  if (v !== null && (!accept || accept(v))) return { value: v, source: 'default' };
   return { value: codeDefault(key), source: 'code' };
 }
 
 /** Synchronous resolution when every fact a candidate needs is already in `facts`. */
-export function resolveWithFacts(snapshot: ConfigSnapshot, key: RemoteConfigKey, facts: AudienceFacts): Resolution {
+export function resolveWithFacts(snapshot: ConfigSnapshot, key: RemoteConfigKey, facts: AudienceFacts, accept?: ValueFilter): Resolution {
   for (const rule of candidateRules(snapshot, key)) {
     if (audienceMismatch(rule.parsedAudience, facts, rule.id)) continue;
     const v = validValue(key, rule.value);
     if (v === null) continue; // invalid on read → next source
+    if (accept && !accept(v)) continue; // not usable for this caller → next source
     return { value: v, source: 'rule', ruleId: rule.id, ruleName: rule.name };
   }
-  return fallbackResolution(snapshot, key);
+  return fallbackResolution(snapshot, key, accept);
 }
 
 // ---------------------------------------------------------------------------- admin input schemas

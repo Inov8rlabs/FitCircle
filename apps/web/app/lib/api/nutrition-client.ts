@@ -1,6 +1,9 @@
 import { clientTimezone, extractStreakMeta, type StreakAutoClaimMeta } from '@/lib/streaks/auto-claim-events';
 import { PHOTO_PARSE_MAX_IMAGES, PHOTO_PARSE_MAX_NOTE_CHARS } from '@/lib/types/nutrition';
+import type { FoodScanAllowance } from '@/lib/usage/allowance';
 import { useAuthStore } from '@/stores/auth-store';
+
+import { webClientFeatures, webClientHeaders } from './web-client-headers';
 
 // Shared per-request caps for photo-parse (defined once in types/nutrition.ts and
 // re-exported here for UI surfaces).
@@ -44,6 +47,14 @@ export interface NutritionDraftItem {
   unitOptions?: UnitOption[];
 }
 
+/**
+ * What `estimateItem` answers with: the item, plus the person's free-scan allowance after this
+ * estimate was counted (CONVERSION_SPRINT_SPEC §8.1). `allowance` is sent only to callers that
+ * declare `conversion@1` while the server switch is on; it is not part of the item and must not be
+ * copied into a saved entry. Absent = show nothing new; do not work it out on the client.
+ */
+export type EstimatedNutritionItem = NutritionDraftItem & { allowance?: FoodScanAllowance };
+
 export interface NutritionTotals {
   calories: number;
   proteinG: number;
@@ -69,6 +80,13 @@ export interface NutritionDraft {
    * (quantity, size, preparation). 0–3 short strings; [] when the text was specific.
    */
   assumptions?: string[];
+  /**
+   * The person's free-scan allowance after this scan was counted (CONVERSION_SPRINT_SPEC §6.1,
+   * §8.1). Sent only to callers that declare `conversion@1` while the server switch is on. The scan
+   * meter refreshes from it (`applyFoodScanAllowance` in hooks/useEntitlements.ts). Absent = show
+   * nothing new; do not work it out on the client.
+   */
+  allowance?: FoodScanAllowance;
 }
 
 export interface FoodPer100g {
@@ -429,8 +447,11 @@ interface ApiEnvelope<T> {
  * Error that preserves the API envelope's `code` + `details` (plain Error loses them).
  * Lets callers act on e.g. PARSE_FAILED with details.savedEntryId (Option B fallback).
  */
-/** Capabilities the web client declares on AI-capable requests. */
-export const WEB_CLIENT_FEATURES = 'consents_v1';
+/**
+ * Capabilities the web declares on every /api/mobile/* call: `consents_v1,conversion@1`
+ * (lib/api/web-client-headers.ts, CONVERSION_SPRINT_SPEC §3.1). Never `paywall_exit_save@1`.
+ */
+export const WEB_CLIENT_FEATURES = webClientFeatures();
 
 /** True for the 403 the server returns when an AI feature runs without AI consent. */
 export function isAiConsentRequired(err: unknown): boolean {
@@ -461,10 +482,10 @@ async function authedFetchEnvelope<T>(path: string, init?: RequestInit): Promise
     headers: {
       Authorization: `Bearer ${authToken()}`,
       'Content-Type': 'application/json',
-      'x-client-timezone': clientTimezone() ?? '',
-      // The web syncs AI consent with the server and handles 403 AI_CONSENT_REQUIRED
-      // (docs/PRIVACY_COMPLIANCE_SPEC.md §4), so it never gets the shipped-app compat pass.
-      'X-Client-Features': WEB_CLIENT_FEATURES,
+      // X-Client-Features (consents_v1: the web syncs AI consent with the server and handles 403
+      // AI_CONSENT_REQUIRED, docs/PRIVACY_COMPLIANCE_SPEC.md §4, so it never gets the shipped-app
+      // compat pass; conversion@1), X-App-Platform: web and x-client-timezone.
+      ...webClientHeaders(),
       ...(init?.headers ?? {}),
     },
     credentials: 'include',
@@ -486,11 +507,15 @@ async function authedFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return json.data as T;
 }
 
-/** Multipart variant — do NOT set Content-Type (browser sets the boundary). */
+/**
+ * Multipart variant — do NOT set Content-Type (browser sets the boundary). It carries the same
+ * capabilities, platform and time zone as the JSON calls, so a photo scan is metered with the
+ * inputs the scan meter was drawn from.
+ */
 async function authedFetchForm<T>(path: string, form: FormData): Promise<T> {
   const res = await fetch(path, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${authToken()}`, 'X-Client-Features': WEB_CLIENT_FEATURES },
+    headers: { Authorization: `Bearer ${authToken()}`, ...webClientHeaders() },
     body: form,
     credentials: 'include',
   });
@@ -545,7 +570,7 @@ export const nutritionClient = {
   // Single-item re-estimate ("tap to fix"): correct an ingredient's name/portion
   // and get fresh calories/macros for it, grounded against the foods DB.
   estimateItem: (input: { name: string; grams?: number; quantity?: number; servingUnit?: string }) =>
-    authedFetch<NutritionDraftItem>('/api/mobile/food/estimate-item', {
+    authedFetch<EstimatedNutritionItem>('/api/mobile/food/estimate-item', {
       method: 'POST',
       body: JSON.stringify(input),
     }),
